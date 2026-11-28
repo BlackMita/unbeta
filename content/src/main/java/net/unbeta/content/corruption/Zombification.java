@@ -47,9 +47,10 @@ public final class Zombification {
     public static void inflict(LivingEntity entity) {
         boolean fresh = !entity.hasStatusEffect(EFFECT);
         entity.addStatusEffect(new StatusEffectInstance(EFFECT, DURATION, 0, false, false, true));
-        // Only on a fresh infection - not every time rotten flesh resets the timer.
-        if (fresh && entity instanceof net.minecraft.entity.player.PlayerEntity player) {
-            player.sendMessage(net.minecraft.text.Text.literal("You've been infected.")
+        // A fresh infection says so; being infected again while already infected starts the
+        // countdown over, and says that instead.
+        if (entity instanceof net.minecraft.entity.player.PlayerEntity player) {
+            player.sendMessage(net.minecraft.text.Text.literal(fresh ? "You've been infected." : "Graciously refreshed your infection.")
                     .formatted(net.minecraft.util.Formatting.RED), true);
         }
     }
