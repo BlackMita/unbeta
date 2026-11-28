@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Locked chests survive explosions.
+ * Locked chests and placed Diamond Blocks survive explosions.
  *
  * <p>Hooked on Explosion's own call to behavior.canDestroyBlock rather than on
  * ExplosionBehavior itself: EntityExplosionBehavior overrides that method, so a mixin on
@@ -42,6 +42,8 @@ public abstract class LockedChestExplosionMixin {
                 && net.unbeta.content.lockey.LockeyState.isLocked(sw, pos)) {
             return false;
         }
+        // Diamond blocks are never blown up.
+        if (state.isOf(net.minecraft.block.Blocks.DIAMOND_BLOCK)) return false;
         // Inside a locked door's zone nothing is blown up.
         if (this.world instanceof net.minecraft.server.world.ServerWorld sw2
                 && net.unbeta.content.lockey.LockeyDoors.isProtected(sw2, pos)) {

@@ -28,8 +28,8 @@ import java.util.WeakHashMap;
 /**
  * Right-click a Diamond Block with a damaged diamond tool or piece of diamond armour and it
  * mends by one notch of its durability bar per click (a thirteenth of its full durability), with
- * a quiet, high anvil ring. Each point of durability mended makes that block 0.4% slower to mine
- * (twice what it once was per point), with no limit; it resets once the block is mined.
+ * a quiet, high anvil ring. Each point of durability mended makes that block 2.4% slower to mine
+ * (six times the old rate), with no limit; it resets once the block is mined.
  */
 public final class DiamondRepair {
 
@@ -37,7 +37,7 @@ public final class DiamondRepair {
 
     public static final Identifier SYNC = new Identifier("unbeta-content", "diamond_uses");
     /** Slower to mine per point of durability mended. */
-    private static final float PER_POINT = 0.004F;
+    private static final float PER_POINT = 0.024F;
     /** The durability bar is 13 notches long: each click mends one. */
     private static final int NOTCHES = 13;
     private static final int COOLDOWN = 5;

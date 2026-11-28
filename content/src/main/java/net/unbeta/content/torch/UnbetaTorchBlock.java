@@ -46,6 +46,13 @@ public class UnbetaTorchBlock extends TorchBlock implements BlockEntityProvider 
         };
     }
 
+    /** Never placed into lava (it would only be burnt away a moment later). */
+    @Nullable @Override
+    public BlockState getPlacementState(net.minecraft.item.ItemPlacementContext ctx) {
+        if (TorchLogic.isLava(ctx.getWorld(), ctx.getBlockPos())) return null;
+        return super.getPlacementState(ctx);
+    }
+
     @Override
     public ActionResult onUse(BlockState state, World world, BlockPos pos,
                               PlayerEntity player, Hand hand, BlockHitResult hit) {

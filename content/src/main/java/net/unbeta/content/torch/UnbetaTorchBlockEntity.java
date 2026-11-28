@@ -40,7 +40,16 @@ public class UnbetaTorchBlockEntity extends BlockEntity {
      * found lit with no clock at all (lit by some route that skipped it) starts a full burn.
      */
     public static void serverTick(World world, BlockPos pos, net.minecraft.block.BlockState state, UnbetaTorchBlockEntity be) {
-        if (world.isClient || !state.get(TorchLogic.LIT)) return;
+        if (world.isClient) return;
+        if (!state.get(TorchLogic.LIT)) {
+            // Unlit near lava: about once a second, a 1 in 10 chance the heat lights it
+            // (so roughly ten seconds on average, like wood slowly catching beside lava).
+            if ((world.getTime() + pos.hashCode()) % 20 == 0 && world.getFluidState(pos).isEmpty()
+                    && TorchLogic.nearLava(world, pos) && world.random.nextInt(10) == 0) {
+                TorchLogic.lightPlaced(world, pos, state);
+            }
+            return;
+        }
         // In water (or any fluid): out, so the torch that pops off drops unlit.
         if (!world.getFluidState(pos).isEmpty()) {
             TorchLogic.extinguishPlaced(world, pos, state);

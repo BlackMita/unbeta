@@ -35,7 +35,7 @@ import net.unbeta.content.torch.UnbetaWallTorchBlock;
  *       fire is lit against the face it hit.</li>
  *   <li>A coloured arrow landing on obsidian lights obsidian fire of that colour on top of the
  *       column - hitting up to 4 blocks below the top block still counts. A top already burning
- *       keeps its colour (snuff it with a snowball to change it).</li>
+ *       takes on the arrow's colour instead.</li>
  *   <li>A few ticks after landing alight, the arrow burns out: it turns black and can no
  *       longer be picked up (see FireArrowMixin).</li>
  * </ul>
@@ -107,8 +107,17 @@ public final class FireArrows {
             BlockPos top = pos;
             for (int i = 0; i < OBSIDIAN_AIM_BELOW && world.getBlockState(top.up()).isOf(Blocks.OBSIDIAN); i++) top = top.up();
             BlockPos up = top.up();
-            if (!world.isAir(up)) return;   // column runs on higher, or something (other fire too) is already on top
-            BlockState fire = UnbetaContent.OBSIDIAN_FIRE.getDefaultState().with(ObsidianFireBlock.COLOR, FireColor.VALUES[color]);
+            BlockState onTop = world.getBlockState(up);
+            FireColor want = FireColor.VALUES[color];
+            if (onTop.getBlock() instanceof ObsidianFireBlock) {
+                // Already burning: the arrow's colour takes over.
+                if (onTop.get(ObsidianFireBlock.COLOR) != want) {
+                    world.setBlockState(up, onTop.with(ObsidianFireBlock.COLOR, want), Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
+                }
+                return;
+            }
+            if (!world.isAir(up) && !(onTop.getBlock() instanceof AbstractFireBlock)) return;   // something else is on top
+            BlockState fire = UnbetaContent.OBSIDIAN_FIRE.getDefaultState().with(ObsidianFireBlock.COLOR, want);
             if (fire.canPlaceAt(world, up)) world.setBlockState(up, fire, Block.NOTIFY_ALL | Block.REDRAW_ON_MAIN_THREAD);
             return;
         }

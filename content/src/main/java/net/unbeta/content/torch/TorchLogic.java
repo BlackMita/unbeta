@@ -49,6 +49,24 @@ public final class TorchLogic {
         world.playSound(null, pos, SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.BLOCKS, 0.4F, 1.4F);
     }
 
+    // ---------------------------------------------------- lava
+
+    /** Any lava, still or flowing. */
+    public static boolean isLava(net.minecraft.world.WorldView world, BlockPos pos) {
+        return world.getFluidState(pos).isIn(net.minecraft.registry.tag.FluidTags.LAVA);
+    }
+
+    /** How far (in every direction) lava can light an unlit torch. */
+    public static final int LAVA_REACH = 2;
+
+    /** Is there lava within LAVA_REACH blocks of this spot, in any direction? */
+    public static boolean nearLava(World world, BlockPos pos) {
+        for (BlockPos p : BlockPos.iterate(pos.add(-LAVA_REACH, -LAVA_REACH, -LAVA_REACH), pos.add(LAVA_REACH, LAVA_REACH, LAVA_REACH))) {
+            if (isLava(world, p)) return true;
+        }
+        return false;
+    }
+
     // ---------------------------------------------------- right-click matrix
 
     /** Right-click rules: shared with every other placed light - see HeldLight. */
