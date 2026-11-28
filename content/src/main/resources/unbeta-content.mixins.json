@@ -164,6 +164,7 @@
     "defaultRequire": 1
   },
   "client": [
+    "LitJolOverlayMixin",
     "ClutterEarlyClientMixin",
     "BoatPaintTextureMixin",
     "IslandWorldTabMixin",

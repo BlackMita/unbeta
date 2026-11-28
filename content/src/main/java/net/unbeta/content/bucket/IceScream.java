@@ -27,7 +27,7 @@ import java.util.WeakHashMap;
  * unable to move for 2 seconds - before thawing out. Meanwhile a ripple of cold spreads from
  * where you stood: every 2 ticks it reaches one block further through a 9-wide sphere (4.5
  * blocks), nearest first - water sources become ice, lava (source or flowing) becomes
- * cobblestone, and every mob and other player it reaches freezes solid for 2 seconds too
+ * cobblestone, and every mob and other player it reaches freezes solid for 4 seconds
  * (no moving; mobs also no AI or attacks). Anything frozen shows a blue frozen sheen (FrozenSheenMixin) that fades as it thaws.
  */
 public final class IceScream {
@@ -35,11 +35,14 @@ public final class IceScream {
     public static final Identifier SOUND_ID = new Identifier("unbeta-content", "ice_scream");
     public static SoundEvent SOUND;
 
+    /** How long the eater stays frozen. */
     private static final int FROZEN_TICKS = 40;
+    /** How long everything the ripple reaches stays frozen: twice as long. */
+    private static final int RIPPLE_FROZEN_TICKS = 80;
     private static final double RADIUS = 4.5;
     private static final int TICKS_PER_SHELL = 2;
 
-    private record Freeze(ServerWorld world, Vec3d at, int[] left) {}
+    private record Freeze(ServerWorld world, Vec3d at, int[] left, int total) {}
     private record Ripple(ServerWorld world, BlockPos center, int[] age) {}
 
     private static final Map<LivingEntity, Freeze> FROZEN = new WeakHashMap<>();
@@ -58,16 +61,16 @@ public final class IceScream {
 
     public static void eaten(ServerWorld world, LivingEntity eater) {
         world.playSound(null, eater.getX(), eater.getY(), eater.getZ(), SOUND, SoundCategory.PLAYERS, 1.0F, 1.0F);
-        freeze(world, eater);
+        freeze(world, eater, FROZEN_TICKS);
         RIPPLES.add(new Ripple(world, eater.getBlockPos(), new int[]{0}));
     }
 
-    /** Freeze solid for 2 seconds: freezing damage, can't move, and (for mobs) no AI or attacks. */
-    public static void freeze(ServerWorld world, LivingEntity who) {
+    /** Freeze solid for this many ticks: freezing damage, can't move, and (for mobs) no AI or attacks. */
+    public static void freeze(ServerWorld world, LivingEntity who, int ticks) {
         who.damage(world.getDamageSources().freeze(), 2.0F);
-        who.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, FROZEN_TICKS, 7, false, false, false));
+        who.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, ticks, 7, false, false, false));
         who.setFrozenTicks(who.getMinFreezeDamageTicks());
-        FROZEN.put(who, new Freeze(world, who.getPos(), new int[]{FROZEN_TICKS}));
+        FROZEN.put(who, new Freeze(world, who.getPos(), new int[]{ticks}, ticks));
     }
 
     /** Mobs and players (not in creative or spectator); not armour stands. */
@@ -90,7 +93,7 @@ public final class IceScream {
             LivingEntity who = e.getKey();
             if (!who.isAlive() || --f.left()[0] < 0) { it.remove(); continue; }   // thaws from here on its own
             who.setFrozenTicks(who.getMinFreezeDamageTicks());
-            if (f.left()[0] == FROZEN_TICKS / 2) who.damage(world.getDamageSources().freeze(), 1.0F);
+            if (f.left()[0] == f.total() / 2) who.damage(world.getDamageSources().freeze(), 1.0F);
             // Frozen in place: anyone who moves (or jumps) is put back.
             if (who.getPos().squaredDistanceTo(f.at()) > 0.04) {
                 if (who instanceof ServerPlayerEntity p) {
@@ -138,7 +141,7 @@ public final class IceScream {
         for (LivingEntity who : world.getEntitiesByClass(LivingEntity.class,
                 new net.minecraft.util.math.Box(center).expand(RADIUS + 1), IceScream::freezable)) {
             double d = who.getPos().distanceTo(c);
-            if (d <= RADIUS + 0.5 && d <= shell + 0.5) freeze(world, who);
+            if (d <= RADIUS + 0.5 && d <= shell + 0.5) freeze(world, who, RIPPLE_FROZEN_TICKS);
         }
     }
 }
