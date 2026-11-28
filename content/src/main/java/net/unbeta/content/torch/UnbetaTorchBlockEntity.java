@@ -41,11 +41,13 @@ public class UnbetaTorchBlockEntity extends BlockEntity {
      */
     public static void serverTick(World world, BlockPos pos, net.minecraft.block.BlockState state, UnbetaTorchBlockEntity be) {
         if (world.isClient) return;
+        boolean second = Math.floorMod(world.getTime() + pos.hashCode(), 20L) == 0;
         if (!state.get(TorchLogic.LIT)) {
-            // Unlit near lava: about once a second, a 1 in 10 chance the heat lights it
-            // (so roughly ten seconds on average, like wood slowly catching beside lava).
-            if ((world.getTime() + pos.hashCode()) % 20 == 0 && world.getFluidState(pos).isEmpty()
-                    && TorchLogic.nearLava(world, pos) && world.random.nextInt(10) == 0) {
+            // Unlit with lava right beside it (corners included): once a second, a 1 in 15 chance
+            // the heat lights it - about 15 seconds on average, like wood slowly catching by lava.
+            // (A lit torch beside it does the same, from the lit torch's side: warmNeighbours.)
+            if (second && world.getFluidState(pos).isEmpty()
+                    && TorchLogic.nearLava(world, pos) && TorchLogic.heatCatches(world)) {
                 TorchLogic.lightPlaced(world, pos, state);
             }
             return;
@@ -59,7 +61,9 @@ public class UnbetaTorchBlockEntity extends BlockEntity {
             be.light(world, pos);
         } else if (world.getTime() >= be.burnoutAt) {
             TorchLogic.extinguishPlaced(world, pos, state);
+            return;
         }
+        if (second && world instanceof net.minecraft.server.world.ServerWorld sw) TorchLogic.warmNeighbours(sw, pos);
     }
 
     /** Extinguish: stop the clock. Remaining discarded. */

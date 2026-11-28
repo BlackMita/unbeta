@@ -139,7 +139,14 @@ public class GunpowderTrailBlock extends Block {
 
     @Override
     public void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-        if (Gunpowder.touchesFlame(world, pos)) Gunpowder.ignite(world, pos);
+        if (Gunpowder.touchesFlame(world, pos)) {
+            Gunpowder.ignite(world, pos);
+        } else if (net.unbeta.content.torch.TorchLogic.nearLava(world, pos)) {
+            // Lava right beside it (corners included): a 1 in 15 chance each second, so it
+            // catches after about 15 seconds on average. Keep checking while the lava is there.
+            if (net.unbeta.content.torch.TorchLogic.heatCatches(world)) Gunpowder.ignite(world, pos);
+            else world.scheduleBlockTick(pos, this, 20);
+        }
     }
 
     @Override

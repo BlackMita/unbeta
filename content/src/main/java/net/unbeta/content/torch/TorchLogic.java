@@ -56,15 +56,42 @@ public final class TorchLogic {
         return world.getFluidState(pos).isIn(net.minecraft.registry.tag.FluidTags.LAVA);
     }
 
-    /** How far (in every direction) lava can light an unlit torch. */
-    public static final int LAVA_REACH = 2;
+    /** How far (in every direction, corners included) lava or a lit torch's heat reaches. */
+    public static final int HEAT_REACH = 1;
+    /** Each second within reach of the heat: 1 chance in this many to catch (about 15 s on average). */
+    public static final int HEAT_CHANCE = 15;
 
-    /** Is there lava within LAVA_REACH blocks of this spot, in any direction? */
+    /** Is there lava within HEAT_REACH blocks of this spot, in any direction? */
     public static boolean nearLava(World world, BlockPos pos) {
-        for (BlockPos p : BlockPos.iterate(pos.add(-LAVA_REACH, -LAVA_REACH, -LAVA_REACH), pos.add(LAVA_REACH, LAVA_REACH, LAVA_REACH))) {
+        for (BlockPos p : BlockPos.iterate(pos.add(-HEAT_REACH, -HEAT_REACH, -HEAT_REACH), pos.add(HEAT_REACH, HEAT_REACH, HEAT_REACH))) {
             if (isLava(world, p)) return true;
         }
         return false;
+    }
+
+    /** One second's roll of the dice for something sitting in the heat. */
+    public static boolean heatCatches(World world) {
+        return world.random.nextInt(HEAT_CHANCE) == 0;
+    }
+
+    public static boolean isUnbetaTorch(BlockState s) {
+        return s.getBlock() instanceof UnbetaTorchBlock || s.getBlock() instanceof UnbetaWallTorchBlock;
+    }
+
+    /**
+     * Once a second, a lit torch's heat may light what sits right beside it (corners included):
+     * an unlit Unbeta torch, or a piece of gunpowder fuse - each a 1 in HEAT_CHANCE roll.
+     */
+    public static void warmNeighbours(ServerWorld world, BlockPos pos) {
+        for (BlockPos p : BlockPos.iterate(pos.add(-HEAT_REACH, -HEAT_REACH, -HEAT_REACH), pos.add(HEAT_REACH, HEAT_REACH, HEAT_REACH))) {
+            if (p.equals(pos)) continue;
+            BlockState s = world.getBlockState(p);
+            if (isUnbetaTorch(s) && !s.get(LIT)) {
+                if (world.getFluidState(p).isEmpty() && heatCatches(world)) lightPlaced(world, p.toImmutable(), s);
+            } else if (net.unbeta.content.gunpowder.Gunpowder.TRAIL != null && s.isOf(net.unbeta.content.gunpowder.Gunpowder.TRAIL)) {
+                if (heatCatches(world)) net.unbeta.content.gunpowder.Gunpowder.ignite(world, p.toImmutable());
+            }
+        }
     }
 
     // ---------------------------------------------------- right-click matrix

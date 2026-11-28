@@ -94,13 +94,16 @@ public final class Gunpowder {
         return s.isOf(Items.FLINT_AND_STEEL) || s.isOf(Items.FIRE_CHARGE) || TorchItems.isLitTorch(s) || JackOLanternItems.isLit(s);
     }
 
-    /** Fire or lava right beside it (but not the fuse's own flames). */
+    /**
+     * Fire right beside it (but not the fuse's own flames): catches at once. Lava and lit torches
+     * only warm it, with a chance each second (see GunpowderTrailBlock and TorchLogic).
+     */
     public static boolean touchesFlame(ServerWorld world, BlockPos pos) {
         Map<BlockPos, Fuse> own = FUSES.getOrDefault(world, Map.of());
         for (Direction d : Direction.values()) {
             BlockPos n = pos.offset(d);
             if (own.containsKey(n)) continue;
-            if (world.getFluidState(n).isIn(FluidTags.LAVA) || isFire(world.getBlockState(n))) return true;
+            if (isFire(world.getBlockState(n))) return true;
         }
         return false;
     }
