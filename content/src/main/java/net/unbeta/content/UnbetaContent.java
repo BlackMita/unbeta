@@ -130,6 +130,7 @@ public final class UnbetaContent implements ModInitializer {
         net.fabricmc.fabric.api.registry.FlammableBlockRegistry.getDefaultInstance().add(net.minecraft.block.Blocks.COAL_BLOCK, 0, 0);
         net.unbeta.content.glow.Glow.register();
         net.unbeta.content.island.Island.register();
+        net.unbeta.content.cube.Cube.register();
         LOG.info("Registered Bone Pile.");
 
         // Sullied chunks: zombie death marks chunk, rising zombie spawns on next player entry.

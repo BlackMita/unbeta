@@ -332,5 +332,17 @@
   "block.unbeta-content.red_stone_stairs": "Red Stone Stairs",
   "block.unbeta-content.red_stone_slab": "Red Stone Slab",
   "block.unbeta-content.black_stone_stairs": "Black Stone Stairs",
-  "block.unbeta-content.black_stone_slab": "Black Stone Slab"
+  "block.unbeta-content.black_stone_slab": "Black Stone Slab",
+  "generator.unbeta-content.cube": "Cube Planet",
+  "unbeta-content.cube": "Cube Planet Size",
+  "unbeta-content.cube.tooltip": "For the Cube Planet world type only. Each of the six faces is %s chunks across (%s blocks). Fixed once the world is made.",
+  "unbeta-content.cube.size.pocket_edition": "Pocket Edition",
+  "unbeta-content.cube.size.dwarf_planet": "Dwarf Planet",
+  "unbeta-content.cube.size.tiny": "Tiny",
+  "unbeta-content.cube.size.small": "Small",
+  "unbeta-content.cube.size.medium": "Medium",
+  "unbeta-content.cube.size.large": "Large",
+  "unbeta-content.cube.size.huge": "Huge",
+  "unbeta-content.cube.size.colossal": "Colossal",
+  "gamerule.unbetaCubeChunks": "Cube planet size (chunks across a face; fixed when the world is made)"
 }

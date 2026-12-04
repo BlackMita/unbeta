@@ -1,6 +1,7 @@
 {
   "replace": true,
   "values": [
+    "unbeta-content:cube",
     "moderner_beta:moderner_beta"
   ]
 }

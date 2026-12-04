@@ -47,7 +47,8 @@ public final class Island {
     public static final int DEAD_ZONE = 32;
 
     public static boolean active() {
-        return chunks > 0;
+        // A cube planet is never an island too.
+        return chunks > 0 && !net.unbeta.content.cube.Cube.active();
     }
 
     public static int chunks() {

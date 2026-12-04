@@ -1,0 +1,230 @@
+package net.unbeta.content.cube;
+
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * Where each face of the cube planet is stored in the overworld. Ported from Cubism (MIT, by Coolpick):
+ * every face is stored upright, as the pyramid wedge {@code max(|lx|, |z|) <= y - centerY}, in its own
+ * region along +X. A storage position maps to the cube with {@code cube = A_face * (storage - offset - C) + C},
+ * where {@code C = (0, centerY, 0)} and {@code A_face} is the rotation that turns the UP face onto the face.
+ * Each face is therefore an ordinary upright beta world, and the seams (the diagonals between wedges) are
+ * where the faces meet with a 90 degree turn.
+ */
+public final class CubeLayout {
+
+    /** Faces in storage order. UP and EAST are next to each other so that their shared edge is one seam. */
+    public static final Direction[] FACES = {Direction.UP, Direction.EAST, Direction.DOWN, Direction.WEST, Direction.SOUTH, Direction.NORTH};
+
+    /** The beta sea level and the surface of every face, in storage Y. */
+    public static final int SURFACE_Y = 64;
+    /** Open sky above the surface that a face region is wide enough to hold, near an edge. */
+    public static final int OPEN_HEIGHT = 96;
+    /** Bottom of the cube dimension (see dimension_type/cube_overworld.json). */
+    public static final int STORAGE_MIN_Y = -128;
+    /** The bedrock core's shell is this thick. */
+    public static final int CORE_SHELL = 5;
+    /** The full-size depth of the bedrock core below the surface. Smaller cubes get a shallower core. */
+    public static final int CORE_DEPTH = 128;
+
+    public final int diameterChunks;
+    public final int radius;
+    public final int centerY;
+    /** Distance between region centers along X; region edges are chunk-aligned. */
+    public final int spacing;
+    /** Depth below the surface of the top of the bedrock core, and the core's half size. */
+    public final int coreDepth;
+    public final int coreRadius;
+
+    private final int[][] rotations = new int[FACES.length][];
+    private final int[][][] motions = new int[FACES.length][FACES.length][];
+
+    public CubeLayout(int diameterChunks) {
+        this.diameterChunks = Math.max(CubeSizes.MIN, diameterChunks);
+        this.radius = this.diameterChunks * 8;
+        this.centerY = SURFACE_Y - this.radius;
+        this.spacing = (Math.floorDiv(this.radius + OPEN_HEIGHT, 16) + 1) * 32;
+        // A small cube keeps a thinner crust, in proportion (Cubism does the same below Tiny).
+        int depth = this.radius >= 192 ? CORE_DEPTH : Math.round(CORE_DEPTH * this.radius / 192.0F);
+        // The core must stay inside the storage column.
+        depth = Math.min(depth, SURFACE_Y - (STORAGE_MIN_Y + CORE_SHELL + 8));
+        this.coreDepth = Math.max(8, depth);
+        this.coreRadius = Math.max(1, this.radius - this.coreDepth);
+        for (int i = 0; i < FACES.length; i++) this.rotations[i] = rotation(FACES[i]);
+        for (int from = 0; from < FACES.length; from++) {
+            for (int to = 0; to < FACES.length; to++) this.motions[from][to] = computeMotion(from, to);
+        }
+    }
+
+    /** Row-major 3x3 matrix of the rotation that turns the UP face onto {@code face}. */
+    private static int[] rotation(Direction face) {
+        return switch (face) {
+            case UP -> new int[] {1, 0, 0, 0, 1, 0, 0, 0, 1};
+            case DOWN -> new int[] {-1, 0, 0, 0, -1, 0, 0, 0, 1};
+            case SOUTH -> new int[] {1, 0, 0, 0, 0, -1, 0, 1, 0};
+            case NORTH -> new int[] {1, 0, 0, 0, 0, 1, 0, -1, 0};
+            case EAST -> new int[] {0, 1, 0, -1, 0, 0, 0, 0, 1};
+            case WEST -> new int[] {0, -1, 0, 1, 0, 0, 0, 0, 1};
+        };
+    }
+
+    public static int indexOf(Direction face) {
+        for (int i = 0; i < FACES.length; i++) if (FACES[i] == face) return i;
+        throw new IllegalArgumentException(face.toString());
+    }
+
+    public int[] rotation(int face) {
+        return this.rotations[face];
+    }
+
+    public int offsetX(int face) {
+        return face * this.spacing;
+    }
+
+    /** Face region that contains storage X, clamped to a valid face. */
+    public int faceIndexAt(int storageX) {
+        return MathHelper.clamp(Math.floorDiv(storageX + this.spacing / 2, this.spacing), 0, FACES.length - 1);
+    }
+
+    /** True when the storage column lies in the region of some face. */
+    public boolean inRegion(int storageX, int storageZ) {
+        int index = Math.floorDiv(storageX + this.spacing / 2, this.spacing);
+        return index >= 0 && index < FACES.length && Math.abs(storageZ) < this.spacing / 2;
+    }
+
+    /** True when the whole chunk lies outside every face region. */
+    public boolean chunkOutside(int chunkX, int chunkZ) {
+        int x0 = chunkX << 4, z0 = chunkZ << 4;
+        return !inRegion(x0, z0) && !inRegion(x0 + 15, z0) && !inRegion(x0, z0 + 15) && !inRegion(x0 + 15, z0 + 15);
+    }
+
+    /** Writes the cube position of a storage position of the given face into {@code out}. */
+    public void toCube(int face, int sx, int sy, int sz, int[] out) {
+        int[] m = this.rotations[face];
+        int x = sx - this.offsetX(face);
+        int y = sy - this.centerY;
+        out[0] = m[0] * x + m[1] * y + m[2] * sz;
+        out[1] = m[3] * x + m[4] * y + m[5] * sz + this.centerY;
+        out[2] = m[6] * x + m[7] * y + m[8] * sz;
+    }
+
+    /** Writes the storage position of a cube position, in the region of the given face, into {@code out}. */
+    public void toStorage(int face, int cx, int cy, int cz, int[] out) {
+        int[] m = this.rotations[face];
+        int y = cy - this.centerY;
+        int ox = m[0] * cx + m[3] * y + m[6] * cz + this.offsetX(face);
+        int oy = m[1] * cx + m[4] * y + m[7] * cz + this.centerY;
+        int oz = m[2] * cx + m[5] * y + m[8] * cz;
+        out[0] = ox;
+        out[1] = oy;
+        out[2] = oz;
+    }
+
+    /** Face that owns a cube position. Ties on a diagonal go to the first axis in the order Y, X, Z. */
+    public int ownerFace(int cx, int cy, int cz) {
+        return dominantFace(cx, cy - this.centerY, cz);
+    }
+
+    /** Face index of the axis with the largest magnitude, with ties broken in the order Y, X, Z. */
+    public static int dominantFace(double x, double y, double z) {
+        double ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z);
+        Direction face;
+        if (ay >= ax && ay >= az) {
+            face = y >= 0 ? Direction.UP : Direction.DOWN;
+        } else if (ax >= az) {
+            face = x > 0 ? Direction.EAST : Direction.WEST;
+        } else {
+            face = z > 0 ? Direction.SOUTH : Direction.NORTH;
+        }
+        return indexOf(face);
+    }
+
+    /** True when the storage position is part of the wedge of the face whose region contains it. */
+    public boolean insideWedge(int sx, int sy, int sz) {
+        if (!this.inRegion(sx, sz)) return false;
+        int face = this.faceIndexAt(sx);
+        int[] cube = new int[3];
+        this.toCube(face, sx, sy, sz, cube);
+        return this.ownerFace(cube[0], cube[1], cube[2]) == face;
+    }
+
+    /**
+     * The lowest storage Y of a column that can be inside its wedge, give or take the tie rule on the diagonal:
+     * every position at least one block above it is inside, every position one block below it is outside.
+     */
+    public int wedgeFloor(int sx, int sz) {
+        return this.centerY + Math.max(Math.abs(sx - this.offsetX(this.faceIndexAt(sx))), Math.abs(sz));
+    }
+
+    /**
+     * Writes into {@code out} where the block that a storage position stands for is stored: the position in the
+     * region of the face that owns its cube position. Returns false when the position is in no region.
+     */
+    public boolean ownerStorage(int sx, int sy, int sz, int[] out) {
+        if (!this.inRegion(sx, sz)) return false;
+        this.toCube(this.faceIndexAt(sx), sx, sy, sz, out);
+        this.toStorage(this.ownerFace(out[0], out[1], out[2]), out[0], out[1], out[2], out);
+        return true;
+    }
+
+    /**
+     * How far a continuous storage position lies past the wedge of the given face, along the face, measured from the
+     * diagonal: negative inside the wedge.
+     */
+    public double pastWedge(int face, double x, double y, double z) {
+        return Math.max(Math.abs(x - this.offsetX(face) - 0.5), Math.abs(z - 0.5)) - (y - this.centerY - 0.5);
+    }
+
+    /** The cube position (relative to the cube center) of a continuous storage position of a face. */
+    public Vec3d cubeOffset(int face, double x, double y, double z) {
+        int[] m = this.rotations[face];
+        double lx = x - this.offsetX(face) - 0.5;
+        double ly = y - this.centerY - 0.5;
+        double lz = z - 0.5;
+        return new Vec3d(m[0] * lx + m[1] * ly + m[2] * lz, m[3] * lx + m[4] * ly + m[5] * lz, m[6] * lx + m[7] * ly + m[8] * lz);
+    }
+
+    /** Chebyshev distance of a cube position from the cube center. */
+    public int cubeLevel(int cx, int cy, int cz) {
+        return Math.max(Math.abs(cx), Math.max(Math.abs(cy - this.centerY), Math.abs(cz)));
+    }
+
+    /**
+     * The rigid motion {@code s_to = R s_from + t} from the storage frame of one face to that of another, for
+     * continuous positions: {R (row-major, 9 values), t (3 values)}. Shared, do not change.
+     */
+    public int[] motion(int fromFace, int toFace) {
+        return this.motions[fromFace][toFace];
+    }
+
+    /** True when two faces meet at an edge: they differ and are not opposite. */
+    public boolean sharesSeam(int face, int other) {
+        return other != face && FACES[face].getOpposite() != FACES[other];
+    }
+
+    private int[] computeMotion(int fromFace, int toFace) {
+        int[] a = this.rotations[toFace];
+        int[] b = this.rotations[fromFace];
+        int[] m = new int[12];
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                int sum = 0;
+                for (int k = 0; k < 3; k++) sum += a[k * 3 + i] * b[k * 3 + j];
+                m[i * 3 + j] = sum;
+            }
+        }
+        int[] from = {this.offsetX(fromFace), this.centerY, 0};
+        int[] to = {this.offsetX(toFace), this.centerY, 0};
+        for (int i = 0; i < 3; i++) {
+            int t = to[i];
+            int rowSum = 0;
+            for (int j = 0; j < 3; j++) {
+                t -= m[i * 3 + j] * from[j];
+                rowSum += m[i * 3 + j];
+            }
+            m[9 + i] = rowSum < 0 ? t + 1 : t;
+        }
+        return m;
+    }
+}

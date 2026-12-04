@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The World tab of Create New World gets an Island Size row, right under Bonus Chest. */
+/** The World tab of Create New World gets Cube Planet Size and Island Size rows, right under Bonus Chest. */
 @Mixin(targets = "net/minecraft/client/gui/screen/world/CreateWorldScreen$WorldTab")
 public abstract class IslandWorldTabMixin {
 
@@ -27,6 +27,9 @@ public abstract class IslandWorldTabMixin {
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void unbeta_addIslandRow(CreateWorldScreen screen, CallbackInfo ci) {
-        if (unbeta_rows != null) unbeta_rows.add(IslandOption.row(screen.getWorldCreator()));
+        if (unbeta_rows != null) {
+            unbeta_rows.add(net.unbeta.content.client.island.CubeOption.row(screen.getWorldCreator()));
+            unbeta_rows.add(IslandOption.row(screen.getWorldCreator()));
+        }
     }
 }
