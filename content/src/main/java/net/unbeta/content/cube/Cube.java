@@ -15,7 +15,6 @@ import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 import net.minecraft.world.dimension.DimensionType;
 import net.minecraft.world.gen.chunk.ChunkGeneratorSettings;
-import net.minecraft.world.gen.WorldPreset;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +22,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Cube planet mode (ported from the Cubism mod by Coolpick, MIT): the overworld is one cube, each of its six faces
  * a beta world, stored side by side (see {@link CubeLayout}). A world is a cube when it was made with the
- * "Cube Planet" world type, whose overworld has the cube dimension type and the cube terrain settings. Its size
+ * "Cube Planet" world type (Unbeta's minecraft:normal preset, the default), whose overworld has the cube dimension type and the cube terrain settings. Its size
  * comes from the game rule unbetaCubeChunks when the world is first made, and is then saved with the world, so a
  * later change of the rule cannot tear the planet apart.
  */
@@ -33,7 +32,6 @@ public final class Cube {
 
     private static final Logger LOG = LoggerFactory.getLogger("Unbeta Cube");
 
-    public static final RegistryKey<WorldPreset> PRESET = RegistryKey.of(RegistryKeys.WORLD_PRESET, new Identifier("unbeta-content", "cube"));
     public static final RegistryKey<DimensionType> DIMENSION_TYPE = RegistryKey.of(RegistryKeys.DIMENSION_TYPE, new Identifier("unbeta-content", "cube_overworld"));
     public static final RegistryKey<ChunkGeneratorSettings> SETTINGS = RegistryKey.of(RegistryKeys.CHUNK_GENERATOR_SETTINGS, new Identifier("unbeta-content", "cube"));
 

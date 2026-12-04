@@ -1,7 +1,7 @@
 {
   "replace": true,
   "values": [
-    "unbeta-content:cube",
+    "minecraft:normal",
     "moderner_beta:moderner_beta"
   ]
 }

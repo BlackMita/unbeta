@@ -1,7 +1,7 @@
 {
   "dimensions": {
     "minecraft:overworld": {
-      "type": "minecraft:overworld",
+      "type": "unbeta-content:cube_overworld",
       "generator": {
         "type": "moderner_beta:moderner_beta",
         "biome_source": {
@@ -16,14 +16,16 @@
         "provider_settings": {
           "moderner_beta:preset": "moderner_beta:beta"
         },
-        "settings": "moderner_beta:beta"
+        "settings": "unbeta-content:cube"
       }
     },
     "minecraft:the_end": {
       "type": "minecraft:the_end",
       "generator": {
         "type": "minecraft:noise",
-        "biome_source": {"type": "minecraft:the_end"},
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
         "settings": "minecraft:end"
       }
     },

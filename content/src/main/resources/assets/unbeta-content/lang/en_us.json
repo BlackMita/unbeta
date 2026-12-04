@@ -344,5 +344,6 @@
   "unbeta-content.cube.size.large": "Large",
   "unbeta-content.cube.size.huge": "Huge",
   "unbeta-content.cube.size.colossal": "Colossal",
-  "gamerule.unbetaCubeChunks": "Cube planet size (chunks across a face; fixed when the world is made)"
+  "gamerule.unbetaCubeChunks": "Cube planet size (chunks across a face; fixed when the world is made)",
+  "generator.minecraft.normal": "Cube Planet"
 }
