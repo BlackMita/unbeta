@@ -44,6 +44,9 @@ public final class CubeServer {
     /** Blocks past the diagonal at which an entity moves onto the next face. */
     public static final double CROSSING_MARGIN = 1.0;
 
+    /** How many chunks across an edge a player gets. */
+    public static final int EXTRA_REACH = 4;
+
     public static final ChunkTicketType<ChunkPos> SEAM_TICKET = ChunkTicketType.create("unbeta_seam", Comparator.comparingLong(ChunkPos::toLong));
 
     /** The extra chunks each player has, and who has each extra chunk. */
@@ -159,7 +162,8 @@ public final class CubeServer {
         Long last = LAST_SECTION.get(player.getUuid());
         if (last != null && last == section && world.getTime() % 20 != 0) return;
         LAST_SECTION.put(player.getUuid(), section);
-        int view = world.getServer().getPlayerManager().getViewDistance();
+        // Until the ground across an edge is drawn, it only has to be there to stand on: a few chunks are enough.
+        int view = Math.min(EXTRA_REACH, world.getServer().getPlayerManager().getViewDistance());
         LongSet want = new LongOpenHashSet();
         layout.collectNeighborChunks(player.getBlockX(), player.getBlockY(), player.getBlockZ(), view, want);
         LongSet have = EXTRA.computeIfAbsent(player.getUuid(), u -> new LongOpenHashSet());

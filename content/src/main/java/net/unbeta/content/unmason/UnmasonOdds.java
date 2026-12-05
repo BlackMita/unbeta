@@ -22,6 +22,8 @@ public final class UnmasonOdds {
     private static final Map<ChunkPos, BlockPos> STRONGHOLD_CACHE = new ConcurrentHashMap<>();
     private static final long[] LAST_CACHE_TIME = {0};
     private static final ChunkPos CACHE_KEY = new ChunkPos(0, 0); // one shared entry, one world
+    /** Stands for "looked, and there is no stronghold". */
+    private static final BlockPos NONE = new BlockPos(Integer.MIN_VALUE / 2, 0, Integer.MIN_VALUE / 2);
 
     private UnmasonOdds() {}
 
@@ -32,11 +34,14 @@ public final class UnmasonOdds {
         long now = world.getTime();
         if (!STRONGHOLD_CACHE.containsKey(CACHE_KEY) || now - LAST_CACHE_TIME[0] > 6000) {
             BlockPos found = world.locateStructure(StructureTags.EYE_OF_ENDER_LOCATED, pos, 100, false);
-            if (found != null) STRONGHOLD_CACHE.put(CACHE_KEY, found);
+            // A miss is remembered too (as NONE): searching again on every zombie that loads made the game
+            // load far chunks over and over while mobs were spawning, which could crash it.
+            STRONGHOLD_CACHE.put(CACHE_KEY, found != null ? found : NONE);
             LAST_CACHE_TIME[0] = now;
         }
 
         BlockPos stronghold = STRONGHOLD_CACHE.get(CACHE_KEY);
+        if (stronghold == NONE) stronghold = null;
         double dist = stronghold != null
                 ? Math.sqrt(pos.getSquaredDistance(stronghold))
                 : Double.MAX_VALUE;

@@ -276,10 +276,12 @@ public final class CubeLayout {
             for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
                 for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
                     int midX = chunkX * 16 + 8, midZ = chunkZ * 16 + 8;
+                    // Only the ground of the face and a chunk around it: the rest of a region is sky.
+                    if (Math.max(Math.abs(midX - offset), Math.abs(midZ)) > this.radius + 16) continue;
                     long dx = Math.max(0, Math.abs(viewer[0] - midX) - 8);
                     long dz = Math.max(0, Math.abs(viewer[2] - midZ) - 8);
                     int floor = this.centerY + Math.max(Math.abs(midX - offset), Math.abs(midZ)) - 8;
-                    long dy = viewer[1] - MathHelper.clamp(viewer[1], floor, top);
+                    long dy = viewer[1] - MathHelper.clamp(viewer[1], floor, Math.min(top, SURFACE_Y + 64));
                     if (dx * dx + dy * dy + dz * dz <= (long) reach * reach) out.add(net.minecraft.util.math.ChunkPos.toLong(chunkX, chunkZ));
                 }
             }
