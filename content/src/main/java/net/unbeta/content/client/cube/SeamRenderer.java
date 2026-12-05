@@ -39,7 +39,7 @@ public final class SeamRenderer {
     /** Sections near the camera that are compiled even when out of view. */
     private static final List<Section> NEAR = new ArrayList<>();
     /** Blocks from the camera within which sections across an edge are compiled even out of view. */
-    private static final double PREPARE = 40.0;
+    private static final double PREPARE = 64.0;
 
     /** The game's own compiled section at an origin (set each frame by CubeSeamRenderMixin). */
     public static java.util.function.Function<net.minecraft.util.math.BlockPos, ChunkBuilder.BuiltChunk> vanilla;
@@ -77,7 +77,7 @@ public final class SeamRenderer {
         return !OWN.isEmpty() && OWN.contains(built);
     }
     /** Sections compiled per frame at most, so the game does not stall when many arrive at once. */
-    private static final int BUILDS_PER_FRAME = 6;
+    private static final int BUILDS_PER_FRAME = 10;
 
     /** Forgets everything (new world, or the renderer reloaded). */
     public static void clear() {

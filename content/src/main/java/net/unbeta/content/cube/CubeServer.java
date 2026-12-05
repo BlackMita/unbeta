@@ -51,6 +51,15 @@ public final class CubeServer {
 
 
     public static final ChunkTicketType<ChunkPos> SEAM_TICKET = ChunkTicketType.create("unbeta_seam", Comparator.comparingLong(ChunkPos::toLong));
+    /**
+     * Chunks across an edge close to a player are also "active" (mobs there move, as in the player's own
+     * surroundings); the ticket is the player's own (its argument is the player's entity id).
+     */
+    public static final ChunkTicketType<Integer> SEAM_ACTIVE_TICKET = ChunkTicketType.create("unbeta_seam_active", Integer::compare);
+    /** Blocks from a player (measured over the cube) within which chunks across an edge are active. */
+    private static final double ACTIVE_RANGE = 64.0;
+    /** Per player: the chunks across an edge that hold that player's active ticket. */
+    private static final Map<UUID, LongSet> ACTIVE = new HashMap<>();
 
     /** The extra chunks each player has, and who has each extra chunk. */
     private static final Map<UUID, LongSet> EXTRA = new HashMap<>();
@@ -327,8 +336,8 @@ public final class CubeServer {
                 if (want.contains(key)) continue;
                 it.remove();
                 ChunkPos pos = new ChunkPos(key);
-                removeWatcher(key, player);
-                world.getChunkManager().removeTicket(SEAM_TICKET, pos, 1, pos);
+                // Another player near the same edge may still need it.
+                if (removeWatcher(key, player)) world.getChunkManager().removeTicket(SEAM_TICKET, pos, 1, pos);
                 if (!within(pos, now, distance)) access.unbeta$sendWatchPackets(player, pos, new MutableObject<>(), true, false);
             }
             // New: load it, and send it now if the player's game does not have it yet and it is ready (else it
@@ -377,17 +386,21 @@ public final class CubeServer {
         } finally {
             sending = false;
         }
+        updateActive(world, layout, player, have);
     }
 
     private static boolean within(ChunkPos pos, ChunkSectionPos view, int distance) {
         return ThreadedAnvilChunkStorage.isWithinDistance(pos.x, pos.z, view.getSectionX(), view.getSectionZ(), distance);
     }
 
-    private static void removeWatcher(long key, ServerPlayerEntity player) {
+    /** Forgets that a player watches a chunk; true when no one watches it any more. */
+    private static boolean removeWatcher(long key, ServerPlayerEntity player) {
         Set<ServerPlayerEntity> set = WATCHERS.get(key);
-        if (set == null) return;
+        if (set == null) return true;
         set.remove(player);
-        if (set.isEmpty()) WATCHERS.remove(key);
+        if (!set.isEmpty()) return false;
+        WATCHERS.remove(key);
+        return true;
     }
 
     /** A player who leaves or changes world: their extra chunks are let go. */
@@ -401,11 +414,46 @@ public final class CubeServer {
         ServerWorld overworld = player.getServer() == null ? null : player.getServer().getOverworld();
         for (LongIterator it = have.iterator(); it.hasNext(); ) {
             long key = it.nextLong();
-            removeWatcher(key, player);
-            if (overworld != null) {
+            if (removeWatcher(key, player) && overworld != null) {
                 ChunkPos pos = new ChunkPos(key);
                 overworld.getChunkManager().removeTicket(SEAM_TICKET, pos, 1, pos);
             }
+        }
+        LongSet active = ACTIVE.remove(player.getUuid());
+        if (active != null && overworld != null) {
+            for (LongIterator it = active.iterator(); it.hasNext(); ) {
+                ChunkPos pos = new ChunkPos(it.nextLong());
+                overworld.getChunkManager().removeTicket(SEAM_ACTIVE_TICKET, pos, 2, player.getId());
+            }
+        }
+    }
+
+    /** Keeps the chunks across an edge near a player active, and lets go of those no longer near. */
+    private static void updateActive(ServerWorld world, CubeLayout layout, ServerPlayerEntity player, LongSet have) {
+        LongSet active = ACTIVE.computeIfAbsent(player.getUuid(), u -> new LongOpenHashSet());
+        int[] own = new int[3];
+        layout.toCube(layout.faceIndexAt(player.getBlockX()), player.getBlockX(), player.getBlockY(), player.getBlockZ(), own);
+        int[] at = new int[3];
+        LongSet want = new LongOpenHashSet();
+        for (LongIterator it = have.iterator(); it.hasNext(); ) {
+            long key = it.nextLong();
+            int mx = ChunkPos.getPackedX(key) * 16 + 8, mz = ChunkPos.getPackedZ(key) * 16 + 8;
+            layout.toCube(layout.faceIndexAt(mx), mx, CubeLayout.SURFACE_Y, mz, at);
+            double dx = at[0] - own[0], dy = at[1] - own[1], dz = at[2] - own[2];
+            if (dx * dx + dy * dy + dz * dz <= ACTIVE_RANGE * ACTIVE_RANGE) want.add(key);
+        }
+        for (LongIterator it = active.iterator(); it.hasNext(); ) {
+            long key = it.nextLong();
+            if (want.contains(key)) continue;
+            it.remove();
+            ChunkPos pos = new ChunkPos(key);
+            world.getChunkManager().removeTicket(SEAM_ACTIVE_TICKET, pos, 2, player.getId());
+        }
+        for (LongIterator it = want.iterator(); it.hasNext(); ) {
+            long key = it.nextLong();
+            if (!active.add(key)) continue;
+            ChunkPos pos = new ChunkPos(key);
+            world.getChunkManager().addTicket(SEAM_ACTIVE_TICKET, pos, 2, player.getId());
         }
     }
 }
