@@ -54,7 +54,7 @@ public final class SkyholdFog {
                 ServerPlayNetworking.send(player, PACKET, buf);
             }
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SENT.remove(handler.player.getUuid()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> server.execute(() -> SENT.remove(handler.player.getUuid())));
     }
 
     private static float strengthAt(ServerPlayerEntity player) {

@@ -299,9 +299,8 @@ public final class CubeLayout {
     }
 
     /**
-     * The chunks of the other faces that a viewer at a storage position can see across a seam: a chunk counts when
-     * part of its wedge is within {@code viewDistance} chunks of the viewer in cube space. (Cubism's
-     * collectNeighborChunks, without outer space.)
+     * The chunks of the other faces near a viewer at a storage position: a chunk counts when the viewer could walk to
+     * it within {@code viewDistance} chunks, over the shared edge. (After Cubism's collectNeighborChunks.)
      */
     public void collectNeighborChunks(int sx, int sy, int sz, int viewDistance, it.unimi.dsi.fastutil.longs.LongSet out) {
         if (!this.inRegion(sx, sz)) return;
@@ -310,41 +309,33 @@ public final class CubeLayout {
         this.toCube(face, sx, sy, sz, cube);
         int[] viewer = new int[3];
         int reach = viewDistance * 16;
-        int top = SURFACE_Y + OPEN_HEIGHT;
         int half = this.spacing / 2;
-        // A face bends away over its edge, so from a face little of the next one can be seen: only ground near the
-        // edge, and more of it the higher up and nearer the edge the viewer is. Ground D blocks down the next face,
-        // standing H high, shows over the edge to eyes E above the ground and d away from the edge when D <= E*H/d.
-        // H is taken as the tallest Beta hills (64); a band along each edge is always kept, to walk onto.
+        // The cube's ground is one surface: the faces next to the viewer's are loaded as far as the viewer could walk
+        // within the reach, over the shared edge (the distance on the cube unfolded flat), just as on the viewer's own
+        // face. So everything near, on whichever face, is there and alive, not only what can be seen from here.
         Direction own = FACES[face];
         double px = cube[0], py = cube[1] - this.centerY, pz = cube[2];
-        double eyes = Math.max(2.0, px * own.getOffsetX() + py * own.getOffsetY() + pz * own.getOffsetZ() - this.radius + 2.0);
-        int[] ground = new int[3];
         for (int g = 0; g < FACES.length; g++) {
             if (g == face || FACES[g] == own.getOpposite()) continue;
             Direction other = FACES[g];
-            double toEdge = Math.max(4.0, this.radius - (px * other.getOffsetX() + py * other.getOffsetY() + pz * other.getOffsetZ()));
-            double deepest = Math.max(NEIGHBOR_BAND, eyes * 64.0 / toEdge);
-            this.toStorage(g, cube[0], cube[1], cube[2], viewer);
+            double toEdge = Math.max(0.0, this.radius - (px * other.getOffsetX() + py * other.getOffsetY() + pz * other.getOffsetZ()));
+            if (toEdge > reach) continue;
+            // Searched around the point of the edge nearest the viewer (the viewer brought down to their own
+            // ground first: from high up, the next face is still as far to walk).
+            double h = px * own.getOffsetX() + py * own.getOffsetY() + pz * own.getOffsetZ() - this.radius;
+            this.toStorage(g, (int) Math.round(cube[0] - h * own.getOffsetX()), (int) Math.round(cube[1] - h * own.getOffsetY()),
+                    (int) Math.round(cube[2] - h * own.getOffsetZ()), viewer);
             int offset = this.offsetX(g);
-            int minChunkX = Math.floorDiv(Math.max(viewer[0] - reach, offset - half), 16);
-            int maxChunkX = Math.floorDiv(Math.min(viewer[0] + reach, offset + half - 1), 16);
-            int minChunkZ = Math.floorDiv(Math.max(viewer[2] - reach, -half), 16);
-            int maxChunkZ = Math.floorDiv(Math.min(viewer[2] + reach, half - 1), 16);
+            int minChunkX = Math.floorDiv(Math.max(viewer[0] - reach - 16, offset - half), 16);
+            int maxChunkX = Math.floorDiv(Math.min(viewer[0] + reach + 16, offset + half - 1), 16);
+            int minChunkZ = Math.floorDiv(Math.max(viewer[2] - reach - 16, -half), 16);
+            int maxChunkZ = Math.floorDiv(Math.min(viewer[2] + reach + 16, half - 1), 16);
             for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
                 for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
                     int midX = chunkX * 16 + 8, midZ = chunkZ * 16 + 8;
                     // Only the ground of the face and a chunk around it: the rest of a region is sky.
                     if (Math.max(Math.abs(midX - offset), Math.abs(midZ)) > this.radius + 16) continue;
-                    // How far down the next face this chunk lies, from the shared edge.
-                    this.toCube(g, midX, SURFACE_Y, midZ, ground);
-                    double down = this.radius - (ground[0] * own.getOffsetX() + (ground[1] - this.centerY) * own.getOffsetY() + ground[2] * own.getOffsetZ());
-                    if (down - 8 > deepest) continue;
-                    long dx = Math.max(0, Math.abs(viewer[0] - midX) - 8);
-                    long dz = Math.max(0, Math.abs(viewer[2] - midZ) - 8);
-                    int floor = this.centerY + Math.max(Math.abs(midX - offset), Math.abs(midZ)) - 8;
-                    long dy = viewer[1] - MathHelper.clamp(viewer[1], floor, Math.min(top, SURFACE_Y + 64));
-                    if (dx * dx + dy * dy + dz * dz <= (long) reach * reach) out.add(net.minecraft.util.math.ChunkPos.toLong(chunkX, chunkZ));
+                    if (this.walkDistance(sx, sy, sz, chunkX, chunkZ) <= reach) out.add(net.minecraft.util.math.ChunkPos.toLong(chunkX, chunkZ));
                 }
             }
             // Where the viewer would land on crossing to this face, if that is near: those chunks must be there
@@ -354,13 +345,39 @@ public final class CubeLayout {
             if (aheadOfSeam < LANDING_REACH) {
                 Vec3d land = this.movePosition(face, g, new Vec3d(sx + 0.5, sy, sz + 0.5));
                 int lx = MathHelper.floor(land.x) >> 4, lz = MathHelper.floor(land.z) >> 4;
-                for (int ax = -1; ax <= 1; ax++) {
-                    for (int az = -1; az <= 1; az++) {
-                        if (this.inRegion((lx + ax) * 16 + 8, (lz + az) * 16 + 8)) out.add(net.minecraft.util.math.ChunkPos.toLong(lx + ax, lz + az));
+                for (int lx2 = -1; lx2 <= 1; lx2++) {
+                    for (int lz2 = -1; lz2 <= 1; lz2++) {
+                        if (this.inRegion((lx + lx2) * 16 + 8, (lz + lz2) * 16 + 8)) out.add(net.minecraft.util.math.ChunkPos.toLong(lx + lx2, lz + lz2));
                     }
                 }
             }
         }
+    }
+
+    /**
+     * How far a viewer at a storage position would walk, over the shared edge, to the middle of a chunk on a face
+     * next to theirs (the cube unfolded flat; a chunk's own half-width taken off). Infinite for any other chunk.
+     */
+    public double walkDistance(int sx, int sy, int sz, int chunkX, int chunkZ) {
+        if (!this.inRegion(sx, sz)) return Double.POSITIVE_INFINITY;
+        int midX = chunkX * 16 + 8, midZ = chunkZ * 16 + 8;
+        if (!this.inRegion(midX, midZ)) return Double.POSITIVE_INFINITY;
+        int face = this.faceIndexAt(sx), g = this.faceIndexAt(midX);
+        Direction own = FACES[face], other = FACES[g];
+        if (g == face || other == own.getOpposite()) return Double.POSITIVE_INFINITY;
+        int[] cube = new int[3];
+        this.toCube(face, sx, sy, sz, cube);
+        double px = cube[0], py = cube[1] - this.centerY, pz = cube[2];
+        int ax = own.getOffsetY() * other.getOffsetZ() - own.getOffsetZ() * other.getOffsetY();
+        int ay = own.getOffsetZ() * other.getOffsetX() - own.getOffsetX() * other.getOffsetZ();
+        int az = own.getOffsetX() * other.getOffsetY() - own.getOffsetY() * other.getOffsetX();
+        double toEdge = Math.max(0.0, this.radius - (px * other.getOffsetX() + py * other.getOffsetY() + pz * other.getOffsetZ()));
+        this.toCube(g, midX, SURFACE_Y, midZ, cube);
+        double gx = cube[0], gy = cube[1] - this.centerY, gz = cube[2];
+        double down = Math.max(0.0, this.radius - (gx * own.getOffsetX() + gy * own.getOffsetY() + gz * own.getOffsetZ()) - 8);
+        double side = Math.max(0.0, Math.abs((gx - px) * ax + (gy - py) * ay + (gz - pz) * az) - 8);
+        double walk = toEdge + down;
+        return Math.sqrt(walk * walk + side * side);
     }
 
     /** Blocks before an edge from which the chunks where a crossing lands are loaded. */

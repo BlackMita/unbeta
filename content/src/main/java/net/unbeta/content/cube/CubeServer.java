@@ -57,7 +57,7 @@ public final class CubeServer {
      * surroundings); the ticket is the player's own (its argument is the player's entity id).
      */
     public static final ChunkTicketType<Integer> SEAM_ACTIVE_TICKET = ChunkTicketType.create("unbeta_seam_active", Integer::compare);
-    /** Blocks from a player (measured over the cube) within which chunks across an edge are active. */
+    /** Blocks from a player (measured over the cube) within which chunks across an edge are active, at least. */
     private static final double ACTIVE_RANGE = 64.0;
     /** Per player: the chunks across an edge that hold that player's active ticket. */
     private static final Map<UUID, LongSet> ACTIVE = new HashMap<>();
@@ -73,7 +73,13 @@ public final class CubeServer {
 
     public static void register() {
         ServerTickEvents.END_WORLD_TICK.register(CubeServer::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player));
+        // A player leaving is told on the network thread: the chunks are let go on the server's own thread, as the
+        // game's list of loaded chunks may only be changed there (changing it elsewhere could crash the game later).
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ServerPlayerEntity player = handler.player;
+            if (server.isOnThread()) forget(player);
+            else server.execute(() -> forget(player));
+        });
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(Cube.CROSS_PACKET, (server, player, handler, buf, sender) -> {
             int from = buf.readVarInt(), to = buf.readVarInt();
             Vec3d before = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
@@ -452,16 +458,15 @@ public final class CubeServer {
     /** Keeps the chunks across an edge near a player active, and lets go of those no longer near. */
     private static void updateActive(ServerWorld world, CubeLayout layout, ServerPlayerEntity player, LongSet have) {
         LongSet active = ACTIVE.computeIfAbsent(player.getUuid(), u -> new LongOpenHashSet());
-        int[] own = new int[3];
-        layout.toCube(layout.faceIndexAt(player.getBlockX()), player.getBlockX(), player.getBlockY(), player.getBlockZ(), own);
-        int[] at = new int[3];
         LongSet want = new LongOpenHashSet();
+        // As far as mobs move around the player on their own face (the simulation distance), but two chunks inside
+        // the loaded ground: a moving chunk needs the two rings of chunks around it.
+        int sim = world.getServer().getPlayerManager().getSimulationDistance();
+        double range = Math.max(ACTIVE_RANGE, Math.min(sim, EXTRA_VIEW - 2) * 16.0);
         for (LongIterator it = have.iterator(); it.hasNext(); ) {
             long key = it.nextLong();
-            int mx = ChunkPos.getPackedX(key) * 16 + 8, mz = ChunkPos.getPackedZ(key) * 16 + 8;
-            layout.toCube(layout.faceIndexAt(mx), mx, CubeLayout.SURFACE_Y, mz, at);
-            double dx = at[0] - own[0], dy = at[1] - own[1], dz = at[2] - own[2];
-            if (dx * dx + dy * dy + dz * dz <= ACTIVE_RANGE * ACTIVE_RANGE) want.add(key);
+            // Measured as the player would walk there, over the edge.
+            if (layout.walkDistance(player.getBlockX(), player.getBlockY(), player.getBlockZ(), ChunkPos.getPackedX(key), ChunkPos.getPackedZ(key)) <= range) want.add(key);
         }
         for (LongIterator it = active.iterator(); it.hasNext(); ) {
             long key = it.nextLong();

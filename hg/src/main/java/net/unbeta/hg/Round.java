@@ -138,7 +138,12 @@ public final class Round {
                 OutPlayers.syncAll(newPlayer.getServer());
             }
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> left(server, handler.player));
+        // Told on the network thread: handled on the server's own thread, where the game may be changed.
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            var player = handler.player;
+            if (server.isOnThread()) left(server, player);
+            else server.execute(() -> left(server, player));
+        });
     }
 
     // ------------------------------------------------------------------ world

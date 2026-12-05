@@ -178,7 +178,8 @@
     "RuleProcessorAccessor",
     "ProcessorRuleAccessor",
     "ClutterOnceMixin",
-    "ClutterEarlyMixin"
+    "ClutterEarlyMixin",
+    "TicketThreadGuardMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -212,6 +213,7 @@
     "CharredArrowTextureMixin",
     "FrozenSheenMixin",
     "CubeEntityJumpMixin",
-    "CubeChunkInfoAccess"
+    "CubeChunkInfoAccess",
+    "CubeSoundMixin"
   ]
 }
