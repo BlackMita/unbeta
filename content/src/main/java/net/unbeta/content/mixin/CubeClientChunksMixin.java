@@ -33,6 +33,13 @@ import java.util.function.Consumer;
 public abstract class CubeClientChunksMixin implements net.unbeta.content.client.cube.CubeFarChunks {
 
     @Override
+    public boolean unbeta$keeps(WorldChunk chunk) {
+        synchronized (this.unbeta_far) {
+            return !this.unbeta_far.isEmpty() && this.unbeta_far.get(chunk.getPos().toLong()) == chunk;
+        }
+    }
+
+    @Override
     public java.util.List<WorldChunk> unbeta$farChunks() {
         synchronized (this.unbeta_far) {
             return new java.util.ArrayList<>(this.unbeta_far.values());

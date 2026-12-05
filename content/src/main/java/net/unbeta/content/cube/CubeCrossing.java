@@ -31,6 +31,8 @@ public final class CubeCrossing {
      * at 45 degrees (CubeCamera), so the view is the same on both sides.
      */
     public static final double FEET_MARGIN = 0.2;
+    /** A mob steps over at its feet, this far past the line (see CubeServer). */
+    public static final double MOB_FEET_MARGIN = 0.3;
 
     /** The crossing an entity makes now (judged at its middle), or null while it stays on its face. */
     public static @Nullable Plan plan(World world, CubeLayout layout, Entity e, double margin) {

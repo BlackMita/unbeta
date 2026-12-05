@@ -179,7 +179,19 @@
     "ProcessorRuleAccessor",
     "ClutterOnceMixin",
     "ClutterEarlyMixin",
-    "TicketThreadGuardMixin"
+    "TicketThreadGuardMixin",
+    "CubeEntityDistanceMixin",
+    "CubeSendAroundMixin",
+    "CubePathViewMixin",
+    "CubeNavigationMixin",
+    "CubeLookMixin",
+    "CubeNavigationAccess",
+    "CubeWanderMixin",
+    "CubeValidSpotMixin",
+    "CubeAimLookMixin",
+    "CubeAimShotMixin",
+    "CubeAimDropMixin",
+    "CubeAimRaycastMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -214,6 +226,8 @@
     "FrozenSheenMixin",
     "CubeEntityJumpMixin",
     "CubeChunkInfoAccess",
-    "CubeSoundMixin"
+    "CubeSoundMixin",
+    "CubeFarKeepMixin",
+    "CubeSkyMixin"
   ]
 }

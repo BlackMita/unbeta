@@ -276,6 +276,64 @@ public final class CubeLayout {
                 m[6] * p.x + m[7] * p.y + m[8] * p.z + m[11]);
     }
 
+    /** The continuous storage position, in the region of the given face, of a cube position (see cubeOffset). */
+    public Vec3d fromCubeOffset(int face, Vec3d c) {
+        int[] m = this.rotations[face];
+        double lx = m[0] * c.x + m[3] * c.y + m[6] * c.z;
+        double ly = m[1] * c.x + m[4] * c.y + m[7] * c.z;
+        double lz = m[2] * c.x + m[5] * c.y + m[8] * c.z;
+        return new Vec3d(lx + this.offsetX(face) + 0.5, ly + this.centerY + 0.5, lz + 0.5);
+    }
+
+    /**
+     * The cube unfolded flat along the edge two faces share: a place stored on {@code from} is turned about that edge
+     * into the storage frame of {@code to}, so that {@code from}'s ground carries on level past {@code to}'s edge,
+     * as if the cube were opened out like a box. Used where the game needs a flat world: mobs planning a walk over
+     * an edge. (The real fold is movePosition: there the next face's ground drops away from the edge.)
+     */
+    public Vec3d unfold(int from, int to, Vec3d p) {
+        Vec3d c = this.cubeOffset(this.faceIndexAt(MathHelper.floor(p.x)), p.x, p.y, p.z);
+        Direction a = FACES[from], b = FACES[to];
+        double k = this.radius - 0.5;
+        // Relative to a point of the shared edge (where both ground planes meet).
+        double vx = c.x - k * (a.getOffsetX() + b.getOffsetX());
+        double vy = c.y - k * (a.getOffsetY() + b.getOffsetY());
+        double vz = c.z - k * (a.getOffsetZ() + b.getOffsetZ());
+        double va = vx * a.getOffsetX() + vy * a.getOffsetY() + vz * a.getOffsetZ();
+        double vb = vx * b.getOffsetX() + vy * b.getOffsetY() + vz * b.getOffsetZ();
+        // A quarter turn about the edge that takes from's up to to's up: up becomes up, and "out over the edge"
+        // (to's up, seen from from) becomes down.
+        double ux = vx - va * a.getOffsetX() - vb * b.getOffsetX() + va * b.getOffsetX() - vb * a.getOffsetX();
+        double uy = vy - va * a.getOffsetY() - vb * b.getOffsetY() + va * b.getOffsetY() - vb * a.getOffsetY();
+        double uz = vz - va * a.getOffsetZ() - vb * b.getOffsetZ() + va * b.getOffsetZ() - vb * a.getOffsetZ();
+        Vec3d turned = new Vec3d(ux + k * (a.getOffsetX() + b.getOffsetX()), uy + k * (a.getOffsetY() + b.getOffsetY()),
+                uz + k * (a.getOffsetZ() + b.getOffsetZ()));
+        return this.fromCubeOffset(to, turned);
+    }
+
+    /**
+     * For a block stored on a face, the next face whose ground it stands for when that face is unfolded flat
+     * beside it (see unfold): the block lies out past that face's edge. -1 when it lies over its own face.
+     */
+    public int unfoldedFace(int sx, int sy, int sz) {
+        if (!this.inRegion(sx, sz)) return -1;
+        int face = this.faceIndexAt(sx);
+        Vec3d c = this.cubeOffset(face, sx + 0.5, sy + 0.5, sz + 0.5);
+        Direction own = FACES[face];
+        int best = -1;
+        double most = this.radius - 1.0;
+        for (int g = 0; g < FACES.length; g++) {
+            if (!this.sharesSeam(face, g)) continue;
+            Direction o = FACES[g];
+            double out = c.x * o.getOffsetX() + c.y * o.getOffsetY() + c.z * o.getOffsetZ();
+            if (out > most) {
+                most = out;
+                best = g;
+            }
+        }
+        return best;
+    }
+
     /** Turns a direction (a velocity, a look) from one face's storage frame into another's. */
     public Vec3d turnVector(int fromFace, int toFace, Vec3d v) {
         int[] m = this.motion(fromFace, toFace);

@@ -143,7 +143,11 @@ public final class CubeServer {
         // the server steps in only well past the edge.
         boolean steered = e.getControllingPassenger() instanceof ServerPlayerEntity;
         double margin = e instanceof ServerPlayerEntity || steered ? CubeCrossing.SERVER_PLAYER_MARGIN : CubeCrossing.MARGIN;
-        CubeCrossing.Plan plan = CubeCrossing.plan(world, layout, e, margin);
+        // A mob steps over at its feet, as a player does: just past the line, while its feet are still on the
+        // ground at the edge, so it walks over instead of tipping off and falling.
+        boolean walker = e instanceof MobEntity && !(e instanceof ServerPlayerEntity) && !steered;
+        CubeCrossing.Plan plan = walker ? CubeCrossing.plan(world, layout, e, CubeCrossing.MOB_FEET_MARGIN, true)
+                : CubeCrossing.plan(world, layout, e, margin);
         // A mob that has just come over an edge does not go straight back: it settles on its new face first, so it
         // cannot step back and forth over the line.
         if (plan != null && e instanceof MobEntity) {
@@ -170,12 +174,14 @@ public final class CubeServer {
             e.setVelocity(plan.velocity());
             e.velocityModified = true;
             if (e instanceof MobEntity mob) {
-                // Its path and the spot it was walking to are on the face it left, in that face's far-away region:
-                // following them now would turn it around. It picks a new goal on this face instead.
-                mob.getNavigation().stop();
-                mob.getMoveControl().moveTo(plan.pos().x, plan.pos().y, plan.pos().z, 0.0);
-                mob.setForwardSpeed(0.0F);
-                mob.setSidewaysSpeed(0.0F);
+                // Its path was planned on the face it left, with this face laid out flat beyond the edge: turned
+                // about the edge the same way, it carries on here, so the mob walks on where it was going.
+                if (!carryPath(layout, mob, plan.from(), plan.to())) {
+                    mob.getNavigation().stop();
+                    mob.getMoveControl().moveTo(plan.pos().x, plan.pos().y, plan.pos().z, 0.0);
+                    mob.setForwardSpeed(0.0F);
+                    mob.setSidewaysSpeed(0.0F);
+                }
                 JUST_CROSSED.put(mob, new long[] {world.getTime(), plan.from()});
             }
             // Riders (a player in a minecart) go along, turned the same way.
@@ -189,6 +195,25 @@ public final class CubeServer {
                 }
             }
         }
+    }
+
+    /** Turns a mob's path about the edge it just crossed (see CubeLayout.unfold). False when it had none. */
+    private static boolean carryPath(CubeLayout layout, MobEntity mob, int from, int to) {
+        net.minecraft.entity.ai.pathing.EntityNavigation nav = mob.getNavigation();
+        net.minecraft.entity.ai.pathing.Path old = nav.getCurrentPath();
+        if (old == null || old.isFinished() || old.getLength() == 0) return false;
+        List<net.minecraft.entity.ai.pathing.PathNode> nodes = new ArrayList<>(old.getLength());
+        for (int i = 0; i < old.getLength(); i++) {
+            net.minecraft.entity.ai.pathing.PathNode n = old.getNode(i);
+            net.minecraft.util.math.BlockPos p = net.minecraft.util.math.BlockPos.ofFloored(layout.unfold(from, to, new Vec3d(n.x + 0.5, n.y + 0.5, n.z + 0.5)));
+            nodes.add(n.copyWithNewPosition(p.getX(), p.getY(), p.getZ()));
+        }
+        net.minecraft.util.math.BlockPos target = net.minecraft.util.math.BlockPos.ofFloored(layout.unfold(from, to, net.minecraft.util.math.Vec3d.ofCenter(old.getTarget())));
+        net.minecraft.entity.ai.pathing.Path path = new net.minecraft.entity.ai.pathing.Path(nodes, target, old.reachesTarget());
+        path.setCurrentNodeIndex(old.getCurrentNodeIndex());
+        double speed = ((net.unbeta.content.mixin.CubeNavigationAccess) nav).unbeta$speed();
+        nav.stop();
+        return nav.startMovingAlong(path, speed);
     }
 
     /**
