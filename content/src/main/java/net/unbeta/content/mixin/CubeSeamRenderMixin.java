@@ -28,11 +28,16 @@ public abstract class CubeSeamRenderMixin {
     @Shadow private ClientWorld world;
     @Shadow private ChunkBuilder chunkBuilder;
     @Shadow private Frustum frustum;
+    @Shadow private net.minecraft.client.render.BuiltChunkStorage chunks;
 
     @Inject(method = "render", at = @At("HEAD"))
     private void unbeta_cubeSeamUpdate(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera,
                                        GameRenderer gameRenderer, LightmapTextureManager lightmap, Matrix4f projection, CallbackInfo ci) {
-        if (this.world != null) SeamRenderer.update(this.client, this.world, this.chunkBuilder, this.frustum, camera.getPos());
+        if (this.world != null) {
+            net.minecraft.client.render.BuiltChunkStorage storage = this.chunks;
+            SeamRenderer.vanilla = storage == null ? null : pos -> ((net.unbeta.content.mixin.CubeBuiltStorageAccess) storage).unbeta$getRenderedChunk(pos);
+            SeamRenderer.update(this.client, this.world, this.chunkBuilder, this.frustum, camera.getPos());
+        }
     }
 
     @Inject(method = "renderLayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/ShaderProgram;unbind()V"))

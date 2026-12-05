@@ -72,6 +72,13 @@ public final class CubeServer {
             // In order with the player's movement packets, which also run on the server thread.
             server.execute(() -> clientCrossed(player, from, to, before, after, yaw, pitch));
         });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(Cube.CROSS_VEHICLE_PACKET, (server, player, handler, buf, sender) -> {
+            int from = buf.readVarInt(), to = buf.readVarInt();
+            Vec3d before = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            Vec3d after = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            float vehicleYaw = buf.readFloat(), yaw = buf.readFloat(), pitch = buf.readFloat();
+            server.execute(() -> clientCrossedVehicle(player, from, to, before, after, vehicleYaw, yaw, pitch));
+        });
     }
 
     /** Players that watch a chunk only because it lies across an edge from them. */
@@ -111,15 +118,18 @@ public final class CubeServer {
     // ------------------------------------------------------------------ crossing an edge
 
     private static void cross(ServerWorld world, CubeLayout layout, Entity e) {
-        // A player crosses on their own game (CubeClientCrossing); the server steps in only well past the edge.
-        double margin = e instanceof ServerPlayerEntity ? CubeCrossing.SERVER_PLAYER_MARGIN : CubeCrossing.MARGIN;
+        // A player, and a boat or horse a player steers, crosses on that player's own game (CubeClientCrossing);
+        // the server steps in only well past the edge.
+        boolean steered = e.getControllingPassenger() instanceof ServerPlayerEntity;
+        double margin = e instanceof ServerPlayerEntity || steered ? CubeCrossing.SERVER_PLAYER_MARGIN : CubeCrossing.MARGIN;
         CubeCrossing.Plan plan = CubeCrossing.plan(world, layout, e, margin);
         if (plan == null) {
             Vec3d pos = e.getPos();
             if (layout.inRegion(MathHelper.floor(pos.x), MathHelper.floor(pos.z))) keepInRegion(layout, e, layout.faceIndexAt(MathHelper.floor(pos.x)));
             return;
         }
-        if (e.hasPassengers()) e.removeAllPassengers();
+        // A steered vehicle that got this far without its player's game crossing it: they part ways.
+        if (steered) e.removeAllPassengers();
         e.fallDistance = 0.0F;
         if (DEBUG) LOG.info("cross {} face {}->{} {} -> {} vel {} -> {}", e.getName().getString(), plan.from(), plan.to(), e.getPos(), plan.pos(), e.getVelocity(), plan.velocity());
         if (e instanceof ServerPlayerEntity player) {
@@ -132,7 +142,48 @@ public final class CubeServer {
             e.setBodyYaw(plan.yaw());
             e.setVelocity(plan.velocity());
             e.velocityModified = true;
+            // Riders (a player in a minecart) go along, turned the same way.
+            for (Entity rider : e.getPassengerList()) {
+                e.updatePassengerPosition(rider);
+                if (rider instanceof ServerPlayerEntity player) {
+                    CubeCrossing.Plan look = CubeCrossing.planTo(world, layout, rider, plan.from(), plan.to(), e.getPos(), rider.getVelocity(), rider.getYaw(), rider.getPitch());
+                    player.setYaw(look.yaw());
+                    player.setPitch(look.pitch());
+                    player.networkHandler.syncWithPlayerPosition();
+                }
+            }
         }
+    }
+
+    /**
+     * A player's own game says the boat (or horse) the player steers crossed an edge. Checked like a player's own
+     * crossing; the server then moves the vehicle and the player in it the same way.
+     */
+    public static void clientCrossedVehicle(ServerPlayerEntity player, int from, int to, Vec3d before, Vec3d after, float vehicleYaw, float yaw, float pitch) {
+        ServerWorld world = player.getServerWorld();
+        CubeLayout layout = Cube.of(world);
+        Entity vehicle = player.getRootVehicle();
+        if (layout == null || vehicle == player || vehicle.getControllingPassenger() != player) return;
+        boolean ok = from >= 0 && from < CubeLayout.FACES.length && to >= 0 && to < CubeLayout.FACES.length
+                && layout.sharesSeam(from, to)
+                && layout.inRegion(MathHelper.floor(before.x), MathHelper.floor(before.z))
+                && layout.faceIndexAt(MathHelper.floor(before.x)) == from
+                && vehicle.getPos().squaredDistanceTo(before) < 10.0 * 10.0
+                && layout.movePosition(from, to, before).squaredDistanceTo(after) < 3.0 * 3.0;
+        if (!ok) {
+            if (DEBUG) LOG.info("refused vehicle crossing of {} {}->{} at {} (server has {})", player.getName().getString(), from, to, before, vehicle.getPos());
+            return;
+        }
+        Vec3d velocity = layout.turnVector(from, to, vehicle.getVelocity());
+        vehicle.refreshPositionAndAngles(after.x, after.y, after.z, vehicleYaw, vehicle.getPitch());
+        vehicle.setVelocity(velocity);
+        vehicle.fallDistance = 0.0F;
+        vehicle.updatePassengerPosition(player);
+        player.setYaw(yaw);
+        player.setPitch(pitch);
+        player.networkHandler.syncWithPlayerPosition();
+        world.getChunkManager().updatePosition(player);
+        if (DEBUG) LOG.info("client vehicle cross {} face {}->{} {} -> {}", player.getName().getString(), from, to, before, after);
     }
 
     /**

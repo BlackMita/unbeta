@@ -68,6 +68,8 @@ public final class Cube {
     public static final Identifier LAYOUT_PACKET = new Identifier("unbeta-content", "cube_layout");
     /** From a player's game: "I crossed an edge" (from, to, position before and after, look). */
     public static final Identifier CROSS_PACKET = new Identifier("unbeta-content", "cube_cross");
+    /** From a player's game: "the boat I steer crossed an edge" (from, to, its position before and after, looks). */
+    public static final Identifier CROSS_VEHICLE_PACKET = new Identifier("unbeta-content", "cube_cross_vehicle");
 
     public static boolean isCubeWorld(ServerWorld overworld) {
         return overworld.getDimensionEntry().matchesKey(DIMENSION_TYPE);

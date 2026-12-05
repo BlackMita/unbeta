@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.entity.Entity;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -27,7 +28,11 @@ public final class CubeClientCrossing {
 
     private static void tick(MinecraftClient client) {
         ClientPlayerEntity player = client.player;
-        if (player == null || client.world == null || player.hasVehicle()) return;
+        if (player == null || client.world == null) return;
+        if (player.hasVehicle()) {
+            vehicle(client, player);
+            return;
+        }
         if (client.world.getRegistryKey() != World.OVERWORLD || !ClientPlayNetworking.canSend(Cube.CROSS_PACKET)) return;
         CubeLayout layout = Cube.of(client.world);
         if (layout == null) return;
@@ -55,5 +60,41 @@ public final class CubeClientCrossing {
         buf.writeDouble(p.x).writeDouble(p.y).writeDouble(p.z);
         buf.writeFloat(plan.yaw()).writeFloat(plan.pitch());
         ClientPlayNetworking.send(Cube.CROSS_PACKET, buf);
+    }
+
+    /** A boat or horse the player steers crosses the same way, with the player in it. */
+    private static void vehicle(MinecraftClient client, ClientPlayerEntity player) {
+        Entity vehicle = player.getRootVehicle();
+        if (vehicle == player || !vehicle.isLogicalSideForUpdatingMovement()) return;
+        if (client.world.getRegistryKey() != World.OVERWORLD || !ClientPlayNetworking.canSend(Cube.CROSS_VEHICLE_PACKET)) return;
+        CubeLayout layout = Cube.of(client.world);
+        if (layout == null) return;
+        CubeCrossing.Plan plan = CubeCrossing.plan(client.world, layout, vehicle, CubeCrossing.MARGIN);
+        if (plan == null) return;
+        Vec3d before = vehicle.getPos();
+        CubeCrossing.Plan look = CubeCrossing.planTo(client.world, layout, player, plan.from(), plan.to(), before, player.getVelocity(), player.getYaw(), player.getPitch());
+        Vec3d p = plan.pos();
+        vehicle.setPosition(p.x, p.y, p.z);
+        vehicle.prevX = vehicle.lastRenderX = p.x;
+        vehicle.prevY = vehicle.lastRenderY = p.y;
+        vehicle.prevZ = vehicle.lastRenderZ = p.z;
+        vehicle.setVelocity(plan.velocity());
+        vehicle.setYaw(plan.yaw());
+        vehicle.prevYaw = plan.yaw();
+        vehicle.updatePassengerPosition(player);
+        player.prevX = player.lastRenderX = player.getX();
+        player.prevY = player.lastRenderY = player.getY();
+        player.prevZ = player.lastRenderZ = player.getZ();
+        player.setYaw(look.yaw());
+        player.setPitch(look.pitch());
+        player.prevYaw = look.yaw();
+        player.prevPitch = look.pitch();
+        PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
+        buf.writeVarInt(plan.from());
+        buf.writeVarInt(plan.to());
+        buf.writeDouble(before.x).writeDouble(before.y).writeDouble(before.z);
+        buf.writeDouble(p.x).writeDouble(p.y).writeDouble(p.z);
+        buf.writeFloat(plan.yaw()).writeFloat(look.yaw()).writeFloat(look.pitch());
+        ClientPlayNetworking.send(Cube.CROSS_VEHICLE_PACKET, buf);
     }
 }

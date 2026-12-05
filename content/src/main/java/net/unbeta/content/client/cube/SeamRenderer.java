@@ -36,11 +36,23 @@ public final class SeamRenderer {
 
     private SeamRenderer() {}
 
+    /** Sections near the camera that are compiled even when out of view. */
+    private static final List<Section> NEAR = new ArrayList<>();
+    /** Blocks from the camera within which sections across an edge are compiled even out of view. */
+    private static final double PREPARE = 40.0;
+
+    /** The game's own compiled section at an origin (set each frame by CubeSeamRenderMixin). */
+    public static java.util.function.Function<net.minecraft.util.math.BlockPos, ChunkBuilder.BuiltChunk> vanilla;
+
     private static final class Section {
         final ChunkBuilder.BuiltChunk built;
         final int face;
         boolean dirty = true;
         Box box;
+
+        boolean compiled() {
+            return this.built.getData() != ChunkBuilder.ChunkData.EMPTY;
+        }
 
         Section(ChunkBuilder.BuiltChunk built, int face) {
             this.built = built;
@@ -111,13 +123,26 @@ public final class SeamRenderer {
             int x0 = chunk.getPos().getStartX(), z0 = chunk.getPos().getStartZ();
             if (!layout.inRegion(x0, z0)) continue;
             int face = layout.faceIndexAt(x0);
-            if (face == cameraFace || !layout.sharesSeam(cameraFace, face)) continue;
+            boolean own = face == cameraFace;
+            if (!own && !layout.sharesSeam(cameraFace, face)) continue;
             for (int i = 0; i < chunk.getSectionArray().length; i++) {
                 if (chunk.getSectionArray()[i].isEmpty()) continue;
                 int sy = chunk.sectionIndexToCoord(i);
                 long key = ChunkSectionPos.asLong(chunk.getPos().x, sy, chunk.getPos().z);
-                seen.add(key);
                 Section s = SECTIONS.get(key);
+                if (own) {
+                    // The camera's own face, just crossed onto: a section compiled while it was across the edge stands
+                    // in until the game has compiled its own copy, so the ground does not blink out after crossing.
+                    if (s == null || !s.compiled()) continue;
+                    ChunkBuilder.BuiltChunk theirs = vanilla == null ? null : vanilla.apply(s.built.getOrigin());
+                    if (theirs != null && theirs.getData() != ChunkBuilder.ChunkData.EMPTY) continue;
+                    seen.add(key);
+                    s.box = new Box(x0, sy << 4, z0, x0 + 16, (sy << 4) + 16, z0 + 16);
+                    if (frustum != null && !frustum.isVisible(s.box)) continue;
+                    VISIBLE.add(s);
+                    continue;
+                }
+                seen.add(key);
                 if (s == null) {
                     ChunkBuilder.BuiltChunk built = builder.new BuiltChunk(0, x0, sy << 4, z0);
                     OWN.add(built);
@@ -131,7 +156,11 @@ public final class SeamRenderer {
                 double dx = Math.max(0, Math.max(s.box.minX - camera.x, camera.x - s.box.maxX));
                 double dy = Math.max(0, Math.max(s.box.minY - camera.y, camera.y - s.box.maxY));
                 double dz = Math.max(0, Math.max(s.box.minZ - camera.z, camera.z - s.box.maxZ));
-                if (dx * dx + dy * dy + dz * dz > (double) range * range) continue;
+                double d2 = dx * dx + dy * dy + dz * dz;
+                if (d2 > (double) range * range) continue;
+                // Near ones are compiled even out of view: crossing onto that face, they stand in for the game's own
+                // copies until those are compiled.
+                if (s.dirty && d2 < PREPARE * PREPARE) NEAR.add(s);
                 if (frustum != null && !frustum.isVisible(s.box)) continue;
                 VISIBLE.add(s);
             }
@@ -148,14 +177,18 @@ public final class SeamRenderer {
         if (net.unbeta.content.cube.CubeServer.DEBUG && (++debugFrames % 200) == 0) {
             org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("seam: face {} far chunks {} sections {} visible {}", cameraFace, far.size(), SECTIONS.size(), VISIBLE.size());
         }
-        // Compile the nearest dirty visible sections first.
+        // Compile the nearest dirty visible sections first, then the near ones out of view.
         VISIBLE.sort((p, q) -> Double.compare(distance(p.box, camera), distance(q.box, camera)));
+        NEAR.sort((p, q) -> Double.compare(distance(p.box, camera), distance(q.box, camera)));
+        List<Section> order = new ArrayList<>(VISIBLE);
+        order.addAll(NEAR);
+        NEAR.clear();
         int budget = BUILDS_PER_FRAME;
         // A fresh one each frame, as the game does: it keeps the chunks it has read, and they change.
         ChunkRendererRegionBuilder regions = new ChunkRendererRegionBuilder();
-        for (Section s : VISIBLE) {
+        for (Section s : order) {
             if (budget <= 0) break;
-            if (!s.dirty) continue;
+            if (!s.dirty || s.face == cameraFace) continue;
             s.dirty = false;
             s.built.scheduleRebuild(builder, regions);
             budget--;
