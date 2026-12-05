@@ -305,9 +305,11 @@ public final class CubeServer {
                 for (int i = 0; i < fresh.size(); i++) {
                     long key = fresh.getLong(i);
                     int mx = ChunkPos.getPackedX(key) * 16 + 8, mz = ChunkPos.getPackedZ(key) * 16 + 8;
-                    layout.toCube(layout.faceIndexAt(mx), mx, CubeLayout.SURFACE_Y, mz, at);
-                    double dx = at[0] - own[0], dy = at[1] - own[1], dz = at[2] - own[2];
-                    far.put(key, dx * dx + dy * dy + dz * dz);
+                    // Distance on that face's own map from where the player would be on it: the chunks where a
+                    // crossing lands come first.
+                    layout.toStorage(layout.faceIndexAt(mx), own[0], own[1], own[2], at);
+                    double dx = at[0] - mx, dz = at[2] - mz;
+                    far.put(key, dx * dx + dz * dz);
                 }
                 fresh.sort((a, b) -> Double.compare(far.get(a), far.get(b)));
                 PENDING.add(player.getUuid());

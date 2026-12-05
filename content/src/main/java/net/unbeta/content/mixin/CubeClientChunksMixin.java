@@ -57,19 +57,15 @@ public abstract class CubeClientChunksMixin implements net.unbeta.content.client
         this.unbeta_loadedFar = null;
         if (inRadius || !this.unbeta_cube()) return inRadius;
         long key = ChunkPos.toLong(x, z);
-        WorldChunk chunk;
+        // Always a new chunk: other mods read chunks from their own threads (ambient sounds, for one), and filling
+        // in an old chunk again while they read it could break them.
+        WorldChunk chunk = new WorldChunk(this.world, new ChunkPos(x, z));
+        chunk.loadFromPacket(buf, nbt, consumer);
+        WorldChunk old;
         synchronized (this.unbeta_far) {
-            chunk = this.unbeta_far.get(key);
+            old = this.unbeta_far.put(key, chunk);
         }
-        if (chunk == null) {
-            chunk = new WorldChunk(this.world, new ChunkPos(x, z));
-            chunk.loadFromPacket(buf, nbt, consumer);
-            synchronized (this.unbeta_far) {
-                this.unbeta_far.put(key, chunk);
-            }
-        } else {
-            chunk.loadFromPacket(buf, nbt, consumer);
-        }
+        if (old != null && old != chunk) this.world.unloadBlockEntities(old);
         this.world.resetChunkColor(new ChunkPos(x, z));
         this.unbeta_loadedFar = chunk;
         if (net.unbeta.content.cube.CubeServer.DEBUG) org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("far chunk {} {}", x, z);

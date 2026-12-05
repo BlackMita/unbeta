@@ -29,7 +29,10 @@ public final class CubeSeams {
     }
 
     public static @Nullable WorldChunk loadedChunk(World world, BlockPos pos) {
-        return world.getChunkManager().getWorldChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        if (world instanceof net.minecraft.server.world.ServerWorld server && Thread.currentThread() != server.getServer().getThread()) {
+            return world.getChunkManager().getWorldChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        }
+        return LoadedChunks.get(world, pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     /** The turned block across a seam, or null when the position is inside its wedge or the owner is not loaded. */

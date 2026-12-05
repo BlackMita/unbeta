@@ -35,6 +35,15 @@ public final class CubeCrossing {
         Vec3d mid = pos.add(0, e.getHeight() / 2.0, 0);
         int to = layout.crossingFace(mid.x, mid.y, mid.z, margin);
         if (to < 0) return null;
+        // Only onto ground that is already there: the chunks where it lands must be loaded, or the crossing waits
+        // (the entity stays on its face a little longer). Waiting for them to be made could freeze the game.
+        Vec3d dest = layout.movePosition(from, to, pos);
+        int cx = MathHelper.floor(dest.x) >> 4, cz = MathHelper.floor(dest.z) >> 4;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (!LoadedChunks.isLoaded(world, cx + dx, cz + dz)) return null;
+            }
+        }
         return planTo(world, layout, e, from, to, pos, e.getVelocity(), e.getYaw(), e.getPitch());
     }
 

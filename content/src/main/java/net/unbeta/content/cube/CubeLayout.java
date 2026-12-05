@@ -75,6 +75,20 @@ public final class CubeLayout {
         };
     }
 
+    /** Names of the faces as players see them (lang keys unbeta-content.cube.face.*). */
+    public static final String[] FACE_KEYS = {"top", "east", "bottom", "west", "south", "north"};
+
+    /**
+     * A storage position as a player reads it: the face, and x, y, z on that face, with 0, 0 at the middle of the
+     * face and y the usual height (sea level 63). Null outside every face region.
+     */
+    public int[] faceCoords(double sx, double sy, double sz) {
+        int x = MathHelper.floor(sx), z = MathHelper.floor(sz);
+        if (!this.inRegion(x, z)) return null;
+        int face = this.faceIndexAt(x);
+        return new int[] {face, x - this.offsetX(face), MathHelper.floor(sy), z};
+    }
+
     public static int indexOf(Direction face) {
         for (int i = 0; i < FACES.length; i++) if (FACES[i] == face) return i;
         throw new IllegalArgumentException(face.toString());
@@ -322,8 +336,24 @@ public final class CubeLayout {
                     if (dx * dx + dy * dy + dz * dz <= (long) reach * reach) out.add(net.minecraft.util.math.ChunkPos.toLong(chunkX, chunkZ));
                 }
             }
+            // Where the viewer would land on crossing to this face, if that is near: those chunks must be there
+            // before the crossing (it waits for them), wherever they are, even high above the face.
+            double aheadOfSeam = (px * own.getOffsetX() + py * own.getOffsetY() + pz * own.getOffsetZ())
+                    - (px * other.getOffsetX() + py * other.getOffsetY() + pz * other.getOffsetZ());
+            if (aheadOfSeam < LANDING_REACH) {
+                Vec3d land = this.movePosition(face, g, new Vec3d(sx + 0.5, sy, sz + 0.5));
+                int lx = MathHelper.floor(land.x) >> 4, lz = MathHelper.floor(land.z) >> 4;
+                for (int ax = -1; ax <= 1; ax++) {
+                    for (int az = -1; az <= 1; az++) {
+                        if (this.inRegion((lx + ax) * 16 + 8, (lz + az) * 16 + 8)) out.add(net.minecraft.util.math.ChunkPos.toLong(lx + ax, lz + az));
+                    }
+                }
+            }
         }
     }
+
+    /** Blocks before an edge from which the chunks where a crossing lands are loaded. */
+    public static final int LANDING_REACH = 32;
 
     private int[] computeMotion(int fromFace, int toFace) {
         int[] a = this.rotations[toFace];

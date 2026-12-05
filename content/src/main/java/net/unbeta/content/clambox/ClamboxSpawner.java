@@ -39,8 +39,9 @@ public final class ClamboxSpawner {
             BlockPos.Mutable pos = new BlockPos.Mutable();
             for (long key : chunks) {
                 int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
-                if (!world.getChunkManager().isChunkLoaded(cx, cz)) continue;
-                net.minecraft.world.chunk.Chunk chunk = world.getChunk(cx, cz);
+                // Only chunks that are fully there: asking for one still being made would make the game wait for it.
+                net.minecraft.world.chunk.Chunk chunk = net.unbeta.content.cube.LoadedChunks.get(world, cx, cz);
+                if (chunk == null) continue;
                 for (int lx = 0; lx < 16; lx++) for (int lz = 0; lz < 16; lz++) {
                     int floor = chunk.sampleHeightmap(Heightmap.Type.OCEAN_FLOOR, lx, lz);
                     pos.set((cx << 4) + lx, floor + 1, (cz << 4) + lz);
@@ -93,7 +94,7 @@ public final class ClamboxSpawner {
         int r = (radius >> 4) + 1;
         ChunkPos c = new ChunkPos(origin);
         for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
-            net.minecraft.world.chunk.WorldChunk chunk = world.getChunkManager().getWorldChunk(c.x + dx, c.z + dz);
+            net.minecraft.world.chunk.WorldChunk chunk = net.unbeta.content.cube.LoadedChunks.get(world, c.x + dx, c.z + dz);
             if (chunk == null) continue;
             for (var be : chunk.getBlockEntities().values()) {
                 if (!(be instanceof ClamboxBlockEntity)) continue;
