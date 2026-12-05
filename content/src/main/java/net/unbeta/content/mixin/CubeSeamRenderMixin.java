@@ -29,6 +29,7 @@ public abstract class CubeSeamRenderMixin {
     @Shadow private ChunkBuilder chunkBuilder;
     @Shadow private Frustum frustum;
     @Shadow private net.minecraft.client.render.BuiltChunkStorage chunks;
+    @Shadow @Final private it.unimi.dsi.fastutil.objects.ObjectArrayList<?> chunkInfos;
 
     @Inject(method = "render", at = @At("HEAD"))
     private void unbeta_cubeSeamUpdate(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera,
@@ -36,6 +37,12 @@ public abstract class CubeSeamRenderMixin {
         if (this.world != null) {
             net.minecraft.client.render.BuiltChunkStorage storage = this.chunks;
             SeamRenderer.vanilla = storage == null ? null : pos -> ((net.unbeta.content.mixin.CubeBuiltStorageAccess) storage).unbeta$getRenderedChunk(pos);
+            it.unimi.dsi.fastutil.objects.ObjectArrayList<?> infos = this.chunkInfos;
+            SeamRenderer.vanillaDrawn = () -> {
+                java.util.Set<ChunkBuilder.BuiltChunk> drawn = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(infos.size());
+                for (Object info : infos) drawn.add(((CubeChunkInfoAccess) info).unbeta$chunk());
+                return drawn;
+            };
             SeamRenderer.update(this.client, this.world, this.chunkBuilder, this.frustum, camera.getPos());
         }
     }

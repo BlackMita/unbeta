@@ -43,6 +43,12 @@ public final class SeamRenderer {
 
     /** The game's own compiled section at an origin (set each frame by CubeSeamRenderMixin). */
     public static java.util.function.Function<net.minecraft.util.math.BlockPos, ChunkBuilder.BuiltChunk> vanilla;
+    /** The game's own sections it drew last frame (set each frame by CubeSeamRenderMixin; read only when needed). */
+    public static java.util.function.Supplier<java.util.Set<ChunkBuilder.BuiltChunk>> vanillaDrawn;
+    private static java.util.Set<ChunkBuilder.BuiltChunk> drawnThisFrame;
+    /** For this long after crossing, a stand-in stays until the game actually draws its own copy, not just compiles it. */
+    private static final long STAND_IN_NANOS = 5_000_000_000L;
+    private static long crossedAt;
 
     private static final class Section {
         final ChunkBuilder.BuiltChunk built;
@@ -114,8 +120,13 @@ public final class SeamRenderer {
             cameraFace = -1;
             return;
         }
-        cameraFace = layout.faceIndexAt(cx);
+        int face0 = layout.faceIndexAt(cx);
+        if (face0 != cameraFace) crossedAt = System.nanoTime();
+        cameraFace = face0;
+        drawnThisFrame = null;
+        boolean fresh = System.nanoTime() - crossedAt < STAND_IN_NANOS;
         // The sections that exist: every non-empty section of every far chunk on a face next to the camera's.
+        int ownAll = 0, ownNone = 0, ownRaw = 0, ownNoGame = 0, ownGameEmpty = 0, ownGameDrawn = 0, ownGameHidden = 0;
         LongOpenHashSet seen = new LongOpenHashSet();
         List<WorldChunk> far = world.getChunkManager() instanceof CubeFarChunks f ? f.unbeta$farChunks() : List.of();
         int range = (client.options.getClampedViewDistance() + 1) * 16;
@@ -130,13 +141,22 @@ public final class SeamRenderer {
                 int sy = chunk.sectionIndexToCoord(i);
                 long key = ChunkSectionPos.asLong(chunk.getPos().x, sy, chunk.getPos().z);
                 Section s = SECTIONS.get(key);
+                if (own && fresh && net.unbeta.content.cube.CubeServer.DEBUG) {
+                    ownAll++;
+                    if (s == null) ownNone++; else if (!s.compiled()) ownRaw++;
+                    else {
+                        ChunkBuilder.BuiltChunk t = vanilla == null ? null : vanilla.apply(s.built.getOrigin());
+                        if (t == null || !t.getOrigin().equals(s.built.getOrigin())) ownNoGame++; else if (t.getData() == ChunkBuilder.ChunkData.EMPTY) ownGameEmpty++; else if (drawnByGame(t)) ownGameDrawn++; else ownGameHidden++;
+                    }
+                }
                 if (own) {
                     // The camera's own face, just crossed onto: a section compiled while it was across the edge stands
-                    // in until the game has compiled its own copy, so the ground does not blink out after crossing.
-                    if (s == null || !s.compiled()) continue;
-                    ChunkBuilder.BuiltChunk theirs = vanilla == null ? null : vanilla.apply(s.built.getOrigin());
-                    if (theirs != null && theirs.getData() != ChunkBuilder.ChunkData.EMPTY) continue;
+                    // in until the game draws its own copy, so the ground does not blink out after crossing. One still
+                    // being compiled is kept too, to stand in once it is done.
+                    if (s == null) continue;
+                    if (gameHas(s.built.getOrigin(), fresh)) continue;
                     seen.add(key);
+                    if (!s.compiled()) continue;
                     s.box = new Box(x0, sy << 4, z0, x0 + 16, (sy << 4) + 16, z0 + 16);
                     if (frustum != null && !frustum.isVisible(s.box)) continue;
                     VISIBLE.add(s);
@@ -174,15 +194,24 @@ public final class SeamRenderer {
                 it.remove();
             }
         }
+        if (fresh && net.unbeta.content.cube.CubeServer.DEBUG && System.nanoTime() - crossedAt < 1_500_000_000L) {
+            int pending = 0;
+            for (Section q : SECTIONS.values()) if (q.dirty && q.face != cameraFace) pending++;
+            org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("seam after crossing {}ms: own {} (no copy {}, not compiled {}, no game slot {}, game empty {}, game drawn {}, game hidden {}) pending {}",
+                    (System.nanoTime() - crossedAt) / 1_000_000, ownAll, ownNone, ownRaw, ownNoGame, ownGameEmpty, ownGameDrawn, ownGameHidden, pending);
+        }
         if (net.unbeta.content.cube.CubeServer.DEBUG && (++debugFrames % 200) == 0) {
             org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("seam: face {} far chunks {} sections {} visible {}", cameraFace, far.size(), SECTIONS.size(), VISIBLE.size());
         }
-        // Compile the nearest dirty visible sections first, then the near ones out of view.
+        // Compile the nearest dirty sections first, in view or near: the ground where a crossing lands comes before
+        // ground far ahead, even when it is out of view.
         VISIBLE.sort((p, q) -> Double.compare(distance(p.box, camera), distance(q.box, camera)));
-        NEAR.sort((p, q) -> Double.compare(distance(p.box, camera), distance(q.box, camera)));
-        List<Section> order = new ArrayList<>(VISIBLE);
-        order.addAll(NEAR);
+        List<Section> order = new ArrayList<>(VISIBLE.size() + NEAR.size());
+        java.util.Set<Section> picked = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Section s : VISIBLE) if (s.dirty && picked.add(s)) order.add(s);
+        for (Section s : NEAR) if (picked.add(s)) order.add(s);
         NEAR.clear();
+        order.sort((p, q) -> Double.compare(distance(p.box, camera), distance(q.box, camera)));
         int budget = BUILDS_PER_FRAME;
         // A fresh one each frame, as the game does: it keeps the chunks it has read, and they change.
         ChunkRendererRegionBuilder regions = new ChunkRendererRegionBuilder();
@@ -193,6 +222,25 @@ public final class SeamRenderer {
             s.built.scheduleRebuild(builder, regions);
             budget--;
         }
+    }
+
+    /**
+     * Whether the game has its own copy of the section at this origin ready: compiled and, right after crossing,
+     * also drawn. Its slot may still hold a section from before the crossing, somewhere else: that one does not count.
+     */
+    private static boolean gameHas(BlockPos origin, boolean fresh) {
+        ChunkBuilder.BuiltChunk theirs = vanilla == null ? null : vanilla.apply(origin);
+        if (theirs == null || !theirs.getOrigin().equals(origin)) return false;
+        if (theirs.getData() == ChunkBuilder.ChunkData.EMPTY) return false;
+        return !fresh || drawnByGame(theirs);
+    }
+
+    /** Whether the game drew its own copy of a section last frame (worked out once a frame, only when asked). */
+    private static boolean drawnByGame(ChunkBuilder.BuiltChunk theirs) {
+        if (drawnThisFrame == null) {
+            drawnThisFrame = vanillaDrawn == null ? java.util.Set.of() : vanillaDrawn.get();
+        }
+        return drawnThisFrame.contains(theirs);
     }
 
     private static double distance(Box box, Vec3d c) {

@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ChunkTicketType;
 import net.minecraft.server.world.ServerWorld;
@@ -126,12 +127,23 @@ public final class CubeServer {
 
     // ------------------------------------------------------------------ crossing an edge
 
+    /** Ticks a mob that just crossed an edge stays on its new face before it may cross back. */
+    private static final int BACK_COOLDOWN = 20;
+    /** Mobs that crossed an edge lately: when, and the face they came from. */
+    private static final java.util.Map<Entity, long[]> JUST_CROSSED = new java.util.WeakHashMap<>();
+
     private static void cross(ServerWorld world, CubeLayout layout, Entity e) {
         // A player, and a boat or horse a player steers, crosses on that player's own game (CubeClientCrossing);
         // the server steps in only well past the edge.
         boolean steered = e.getControllingPassenger() instanceof ServerPlayerEntity;
         double margin = e instanceof ServerPlayerEntity || steered ? CubeCrossing.SERVER_PLAYER_MARGIN : CubeCrossing.MARGIN;
         CubeCrossing.Plan plan = CubeCrossing.plan(world, layout, e, margin);
+        // A mob that has just come over an edge does not go straight back: it settles on its new face first, so it
+        // cannot step back and forth over the line.
+        if (plan != null && e instanceof MobEntity) {
+            long[] last = JUST_CROSSED.get(e);
+            if (last != null && last[1] == plan.to() && world.getTime() - last[0] < BACK_COOLDOWN) plan = null;
+        }
         if (plan == null) {
             Vec3d pos = e.getPos();
             if (layout.inRegion(MathHelper.floor(pos.x), MathHelper.floor(pos.z))) keepInRegion(layout, e, layout.faceIndexAt(MathHelper.floor(pos.x)));
@@ -151,6 +163,15 @@ public final class CubeServer {
             e.setBodyYaw(plan.yaw());
             e.setVelocity(plan.velocity());
             e.velocityModified = true;
+            if (e instanceof MobEntity mob) {
+                // Its path and the spot it was walking to are on the face it left, in that face's far-away region:
+                // following them now would turn it around. It picks a new goal on this face instead.
+                mob.getNavigation().stop();
+                mob.getMoveControl().moveTo(plan.pos().x, plan.pos().y, plan.pos().z, 0.0);
+                mob.setForwardSpeed(0.0F);
+                mob.setSidewaysSpeed(0.0F);
+                JUST_CROSSED.put(mob, new long[] {world.getTime(), plan.from()});
+            }
             // Riders (a player in a minecart) go along, turned the same way.
             for (Entity rider : e.getPassengerList()) {
                 e.updatePassengerPosition(rider);
