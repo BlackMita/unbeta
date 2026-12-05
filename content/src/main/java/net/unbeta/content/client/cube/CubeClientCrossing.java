@@ -36,7 +36,7 @@ public final class CubeClientCrossing {
         if (client.world.getRegistryKey() != World.OVERWORLD || !ClientPlayNetworking.canSend(Cube.CROSS_PACKET)) return;
         CubeLayout layout = Cube.of(client.world);
         if (layout == null) return;
-        CubeCrossing.Plan plan = CubeCrossing.plan(client.world, layout, player, CubeCrossing.MARGIN);
+        CubeCrossing.Plan plan = CubeCrossing.plan(client.world, layout, player, CubeCrossing.FEET_MARGIN, true);
         if (plan == null) return;
         Vec3d before = player.getPos();
         Vec3d p = plan.pos();
@@ -69,7 +69,7 @@ public final class CubeClientCrossing {
         if (client.world.getRegistryKey() != World.OVERWORLD || !ClientPlayNetworking.canSend(Cube.CROSS_VEHICLE_PACKET)) return;
         CubeLayout layout = Cube.of(client.world);
         if (layout == null) return;
-        CubeCrossing.Plan plan = CubeCrossing.plan(client.world, layout, vehicle, CubeCrossing.MARGIN);
+        CubeCrossing.Plan plan = CubeCrossing.plan(client.world, layout, vehicle, CubeCrossing.FEET_MARGIN, true);
         if (plan == null) return;
         Vec3d before = vehicle.getPos();
         CubeCrossing.Plan look = CubeCrossing.planTo(client.world, layout, player, plan.from(), plan.to(), before, player.getVelocity(), player.getYaw(), player.getPitch());

@@ -57,11 +57,11 @@ public final class CubeCamera {
     }
 
     /**
-     * The turn of the view for this frame: the gradual tilt around an edge. Gravity on the planet pulls toward a
-     * slightly smaller cube inside it whose edges are rounded ({@link #BAND} blocks), so near an edge "down" leans over
-     * it: straight down {@link #BAND} blocks before the edge, 45 degrees right on the edge (where the next face takes
-     * over), and straight down onto the next face {@link #BAND} blocks past it. The view leans with it, so walking
-     * over an edge turns you smoothly around the corner instead of all at once. Null when there is no lean.
+     * The turn of the view for this frame: the gradual lean around an edge. Each face meets the next along a slanted
+     * line running out from their shared edge at 45 degrees (on the ground it is the edge itself). Within
+     * {@link #BAND} blocks of that line "up" leans over it: upright {@link #BAND} blocks before it, 45 degrees on it,
+     * where the next face takes over, and upright on the next face {@link #BAND} blocks past it; the same at any
+     * height or depth. Null when there is no lean.
      */
     public static Quaternionf current(float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -83,13 +83,25 @@ public final class CubeCamera {
         int bx = MathHelper.floor(pos.x), bz = MathHelper.floor(pos.z);
         if (!layout.inRegion(bx, bz)) return null;
         int face = layout.faceIndexAt(bx);
-        Vec3d c = layout.cubeOffset(face, pos.x, pos.y, pos.z);
-        double inner = layout.radius - BAND;
-        Vec3d u = c.subtract(MathHelper.clamp(c.x, -inner, inner), MathHelper.clamp(c.y, -inner, inner), MathHelper.clamp(c.z, -inner, inner));
-        double len = u.length();
-        if (len < 1.0E-6) return null;
-        u = u.multiply(1.0 / len);
+        net.minecraft.util.math.Direction own = CubeLayout.FACES[face];
+        double ux = own.getOffsetX(), uy = own.getOffsetY(), uz = own.getOffsetZ();
+        boolean leans = false;
+        for (int g = 0; g < CubeLayout.FACES.length; g++) {
+            if (g == face || !layout.sharesSeam(face, g)) continue;
+            double d = layout.aheadOfSeam(face, g, pos);
+            if (d >= BAND) continue;
+            double angle = Math.min(85.0, 90.0 * MathHelper.clamp((BAND - d) / (2.0 * BAND), 0.0, 1.0));
+            double w = Math.tan(Math.toRadians(angle));
+            net.minecraft.util.math.Direction n = CubeLayout.FACES[g];
+            ux += w * n.getOffsetX();
+            uy += w * n.getOffsetY();
+            uz += w * n.getOffsetZ();
+            leans = true;
+        }
+        if (!leans) return null;
+        Vec3d u = new Vec3d(ux, uy, uz).normalize();
         // Into the storage frame: the cube frame's turn is linear, so its columns are the images of the unit steps.
+        Vec3d c = layout.cubeOffset(face, pos.x, pos.y, pos.z);
         Vec3d ex = layout.cubeOffset(face, pos.x + 1, pos.y, pos.z).subtract(c);
         Vec3d ey = layout.cubeOffset(face, pos.x, pos.y + 1, pos.z).subtract(c);
         Vec3d ez = layout.cubeOffset(face, pos.x, pos.y, pos.z + 1).subtract(c);

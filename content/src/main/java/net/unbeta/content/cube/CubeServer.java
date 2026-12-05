@@ -169,7 +169,8 @@ public final class CubeServer {
                 && layout.inRegion(MathHelper.floor(before.x), MathHelper.floor(before.z))
                 && layout.faceIndexAt(MathHelper.floor(before.x)) == from
                 && vehicle.getPos().squaredDistanceTo(before) < 10.0 * 10.0
-                && layout.movePosition(from, to, before).squaredDistanceTo(after) < 3.0 * 3.0;
+                && layout.movePosition(from, to, before).squaredDistanceTo(after) < 3.0 * 3.0
+                && layout.aheadOfSeam(from, to, before.add(0, 0.1, 0)) < 1.5;
         if (!ok) {
             if (DEBUG) LOG.info("refused vehicle crossing of {} {}->{} at {} (server has {})", player.getName().getString(), from, to, before, vehicle.getPos());
             return;
@@ -203,10 +204,8 @@ public final class CubeServer {
                 && layout.faceIndexAt(MathHelper.floor(before.x)) == from
                 && player.getPos().squaredDistanceTo(before) < 10.0 * 10.0
                 && layout.movePosition(from, to, before).squaredDistanceTo(after) < 3.0 * 3.0;
-        if (ok) {
-            Vec3d mid = before.add(0, player.getHeight() / 2.0, 0);
-            ok = layout.crossingFace(mid.x, mid.y, mid.z, 0.0) == to;
-        }
+        // At or near the dividing line toward that face (the game crosses at the feet, just past it).
+        if (ok) ok = layout.aheadOfSeam(from, to, before.add(0, 0.1, 0)) < 1.5;
         if (!ok) {
             if (DEBUG) LOG.info("refused crossing of {} {}->{} at {} (server has {})", player.getName().getString(), from, to, before, player.getPos());
             refuse(player);

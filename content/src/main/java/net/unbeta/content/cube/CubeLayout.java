@@ -75,6 +75,17 @@ public final class CubeLayout {
         };
     }
 
+    /**
+     * How far a place is on the {@code face} side of the slanted line dividing {@code face} from {@code other}
+     * (the line running out from their shared edge at 45 degrees): positive on {@code face}'s side, 0 on the line.
+     */
+    public double aheadOfSeam(int face, int other, Vec3d pos) {
+        Vec3d c = this.cubeOffset(this.faceIndexAt(MathHelper.floor(pos.x)), pos.x, pos.y, pos.z);
+        Direction a = FACES[face], b = FACES[other];
+        return (c.x * a.getOffsetX() + c.y * a.getOffsetY() + c.z * a.getOffsetZ())
+                - (c.x * b.getOffsetX() + c.y * b.getOffsetY() + c.z * b.getOffsetZ());
+    }
+
     /** Names of the faces as players see them (lang keys unbeta-content.cube.face.*). */
     public static final String[] FACE_KEYS = {"top", "east", "bottom", "west", "south", "north"};
 

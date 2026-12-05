@@ -26,13 +26,24 @@ public final class CubeCrossing {
     /** Where an entity ends up after crossing: face, feet, motion and look in the new face's region. */
     public record Plan(int from, int to, Vec3d pos, Vec3d velocity, float yaw, float pitch) {}
 
-    /** The crossing an entity makes now, or null while it stays on its face. */
+    /**
+     * A player's own game moves the player over at the feet, just past the dividing line: right where the view leans
+     * at 45 degrees (CubeCamera), so the view is the same on both sides.
+     */
+    public static final double FEET_MARGIN = 0.2;
+
+    /** The crossing an entity makes now (judged at its middle), or null while it stays on its face. */
     public static @Nullable Plan plan(World world, CubeLayout layout, Entity e, double margin) {
+        return plan(world, layout, e, margin, false);
+    }
+
+    /** The crossing an entity makes now, or null while it stays on its face; judged at its feet or its middle. */
+    public static @Nullable Plan plan(World world, CubeLayout layout, Entity e, double margin, boolean atFeet) {
         Vec3d pos = e.getPos();
         if (!layout.inRegion(MathHelper.floor(pos.x), MathHelper.floor(pos.z))) return null;
         int from = layout.faceIndexAt(MathHelper.floor(pos.x));
-        // The middle of the entity decides, as a block test would for a block there.
-        Vec3d mid = pos.add(0, e.getHeight() / 2.0, 0);
+        // The middle of the entity decides, as a block test would for a block there (or just above its feet).
+        Vec3d mid = pos.add(0, atFeet ? 0.1 : e.getHeight() / 2.0, 0);
         int to = layout.crossingFace(mid.x, mid.y, mid.z, margin);
         if (to < 0) return null;
         // Only onto ground that is already there: the chunks where it lands must be loaded, or the crossing waits
