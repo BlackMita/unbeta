@@ -191,7 +191,8 @@
     "CubeAimLookMixin",
     "CubeAimShotMixin",
     "CubeAimDropMixin",
-    "CubeAimRaycastMixin"
+    "CubeAimRaycastMixin",
+    "CubeWanderFavorMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -228,6 +229,8 @@
     "CubeChunkInfoAccess",
     "CubeSoundMixin",
     "CubeFarKeepMixin",
-    "CubeSkyMixin"
+    "CubeSkyMixin",
+    "CubeVanillaTerrainMixin",
+    "CubeVanillaBuildMixin"
   ]
 }

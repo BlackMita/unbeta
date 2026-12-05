@@ -60,6 +60,10 @@ public final class SeamEntities {
             dispatcher.render(e, x - camThere.x, y - camThere.y, z - camThere.z, yaw, tickDelta, matrices, consumers, dispatcher.getLight(e, tickDelta));
             matrices.pop();
             drawn++;
+            if (DEBUG && frames % 200 == 0 && e instanceof net.minecraft.entity.LivingEntity) {
+                org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("seam entity {} age {} at {} ticking {}", e.getName().getString(), e.age, e.getPos(),
+                        world.getChunkManager().isChunkLoaded(e.getChunkPos().x, e.getChunkPos().z));
+            }
         }
         if (DEBUG && ++frames % 200 == 0) org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("seam entities: {} in world, {} drawn across an edge (camera face {})", seen, drawn, camFace);
     }

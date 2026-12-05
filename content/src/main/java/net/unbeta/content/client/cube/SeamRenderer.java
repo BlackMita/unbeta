@@ -2,14 +2,20 @@ package net.unbeta.content.client.cube;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.VertexBuffer;
 import net.minecraft.client.render.Frustum;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.chunk.ChunkBuilder;
 import net.minecraft.client.render.chunk.ChunkRendererRegionBuilder;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -20,17 +26,27 @@ import net.minecraft.world.chunk.WorldChunk;
 import net.unbeta.content.cube.Cube;
 import net.unbeta.content.cube.CubeLayout;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Draws the ground of the faces across the edges (ported from Cubism's SeamRenderer, rebuilt for 1.20.1). Those
- * faces are stored far away, each upright in its own region; their chunks reach the player's game as far chunks
- * (CubeClientChunksMixin). Each of their sections is compiled by the game's own chunk builder and drawn with the
- * rigid motion that takes its face onto the camera's face, so it appears folded over the shared edge.
+ * Draws the ground of the whole cube planet around the camera: the face the camera is on and the faces next to it,
+ * all the same way (after Cubism's SeamRenderer, rebuilt for 1.20.1). Each face is stored far from the others, upright
+ * in its own region. Every section near the camera is compiled once, by the game's own chunk builder, into a copy
+ * kept here, and drawn with the rigid motion that takes its face onto the camera's face (none for the camera's own
+ * face), so the faces next to it appear folded over the shared edges.
+ *
+ * <p>The game's own drawing of the ground is switched off on the cube (CubeVanillaTerrainMixin): it kept only the
+ * camera's own face, and rebuilt it all whenever the camera crossed an edge, which showed as the ground blinking.
+ * Here nothing is rebuilt on crossing: the same compiled sections are drawn, only turned the other way.
  */
 public final class SeamRenderer {
 
@@ -38,27 +54,21 @@ public final class SeamRenderer {
 
     /** Sections near the camera that are compiled even when out of view. */
     private static final List<Section> NEAR = new ArrayList<>();
-    /** Blocks from the camera within which sections across an edge are compiled even out of view. */
+    /** Blocks from the camera within which sections are compiled even out of view. */
     private static final double PREPARE = 64.0;
 
-    /** The game's own compiled section at an origin (set each frame by CubeSeamRenderMixin). */
-    public static java.util.function.Function<net.minecraft.util.math.BlockPos, ChunkBuilder.BuiltChunk> vanilla;
-    /** The game's own sections it drew last frame (set each frame by CubeSeamRenderMixin; read only when needed). */
+    /** No longer used for drawing; kept for the mixins that still set it. */
+    public static java.util.function.Function<BlockPos, ChunkBuilder.BuiltChunk> vanilla;
     public static java.util.function.Supplier<java.util.Set<ChunkBuilder.BuiltChunk>> vanillaDrawn;
-    private static java.util.Set<ChunkBuilder.BuiltChunk> drawnThisFrame;
-    /** For this long after crossing, a stand-in stays until the game actually draws its own copy, not just compiles it. */
-    private static final long STAND_IN_NANOS = 5_000_000_000L;
-    private static long crossedAt;
 
     private static final class Section {
         final ChunkBuilder.BuiltChunk built;
         final int face;
         boolean dirty = true;
         Box box;
-
-        boolean compiled() {
-            return this.built.getData() != ChunkBuilder.ChunkData.EMPTY;
-        }
+        /** The camera face {@link #box} was worked out for. */
+        int boxFace = -1;
+        double distance;
 
         Section(ChunkBuilder.BuiltChunk built, int face) {
             this.built = built;
@@ -73,17 +83,23 @@ public final class SeamRenderer {
     private static int cameraFace = -1;
     private static int debugFrames;
     /**
-     * The compiled sections that belong here. The game skips compiling a far section unless the chunks on all four
-     * sides of it are loaded; a section on an edge never has all four, so these are always compiled (see
+     * The compiled sections that belong here. The game skips compiling a section unless the chunks on all four sides
+     * of it are loaded; a section on an edge never has all four, so these are always compiled (see
      * CubeSeamBuildMixin).
      */
-    private static final java.util.Set<ChunkBuilder.BuiltChunk> OWN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<ChunkBuilder.BuiltChunk> OWN = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static boolean owns(ChunkBuilder.BuiltChunk built) {
         return !OWN.isEmpty() && OWN.contains(built);
     }
+
+    /** True while this draws the ground (a cube world): the game's own drawing of it is then left out. */
+    public static boolean active() {
+        return builderOf != null && cameraFace >= 0;
+    }
+
     /** Sections compiled per frame at most, so the game does not stall when many arrive at once. */
-    private static final int BUILDS_PER_FRAME = 10;
+    private static final int BUILDS_PER_FRAME = 24;
 
     /** Forgets everything (new world, or the renderer reloaded). */
     public static void clear() {
@@ -93,6 +109,7 @@ public final class SeamRenderer {
         VISIBLE.clear();
         builderOf = null;
         worldOf = null;
+        cameraFace = -1;
     }
 
     /** A block or light change: the section that holds it is compiled again. */
@@ -120,48 +137,32 @@ public final class SeamRenderer {
             cameraFace = -1;
             return;
         }
-        int face0 = layout.faceIndexAt(cx);
-        if (face0 != cameraFace) crossedAt = System.nanoTime();
-        cameraFace = face0;
-        drawnThisFrame = null;
-        boolean fresh = System.nanoTime() - crossedAt < STAND_IN_NANOS;
-        // The sections that exist: every non-empty section of every far chunk on a face next to the camera's.
-        int ownAll = 0, ownNone = 0, ownRaw = 0, ownNoGame = 0, ownGameEmpty = 0, ownGameDrawn = 0, ownGameHidden = 0;
+        cameraFace = layout.faceIndexAt(cx);
+        // The sections that exist: every non-empty section of every chunk on the camera's face or a face next to it.
         LongOpenHashSet seen = new LongOpenHashSet();
-        List<WorldChunk> far = world.getChunkManager() instanceof CubeFarChunks f ? f.unbeta$farChunks() : List.of();
+        List<WorldChunk> chunks = world.getChunkManager() instanceof CubeFarChunks f ? f.unbeta$farChunks() : List.of();
         int range = (client.options.getClampedViewDistance() + 1) * 16;
-        for (WorldChunk chunk : far) {
+        for (WorldChunk chunk : chunks) {
             int x0 = chunk.getPos().getStartX(), z0 = chunk.getPos().getStartZ();
             if (!layout.inRegion(x0, z0)) continue;
             int face = layout.faceIndexAt(x0);
-            boolean own = face == cameraFace;
-            if (!own && !layout.sharesSeam(cameraFace, face)) continue;
+            if (face != cameraFace && !layout.sharesSeam(cameraFace, face)) continue;
             for (int i = 0; i < chunk.getSectionArray().length; i++) {
                 if (chunk.getSectionArray()[i].isEmpty()) continue;
                 int sy = chunk.sectionIndexToCoord(i);
                 long key = ChunkSectionPos.asLong(chunk.getPos().x, sy, chunk.getPos().z);
                 Section s = SECTIONS.get(key);
-                if (own && fresh && net.unbeta.content.cube.CubeServer.DEBUG) {
-                    ownAll++;
-                    if (s == null) ownNone++; else if (!s.compiled()) ownRaw++;
-                    else {
-                        ChunkBuilder.BuiltChunk t = vanilla == null ? null : vanilla.apply(s.built.getOrigin());
-                        if (t == null || !t.getOrigin().equals(s.built.getOrigin())) ownNoGame++; else if (t.getData() == ChunkBuilder.ChunkData.EMPTY) ownGameEmpty++; else if (drawnByGame(t)) ownGameDrawn++; else ownGameHidden++;
-                    }
+                Box box;
+                if (s != null && s.boxFace == cameraFace) {
+                    box = s.box;
+                } else {
+                    // Where the section is, seen from the camera's face.
+                    Vec3d a = layout.movePosition(face, cameraFace, new Vec3d(x0, sy << 4, z0));
+                    Vec3d b = layout.movePosition(face, cameraFace, new Vec3d(x0 + 16, (sy << 4) + 16, z0 + 16));
+                    box = new Box(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z));
                 }
-                if (own) {
-                    // The camera's own face, just crossed onto: a section compiled while it was across the edge stands
-                    // in until the game draws its own copy, so the ground does not blink out after crossing. One still
-                    // being compiled is kept too, to stand in once it is done.
-                    if (s == null) continue;
-                    if (gameHas(s.built.getOrigin(), fresh)) continue;
-                    seen.add(key);
-                    if (!s.compiled()) continue;
-                    s.box = new Box(x0, sy << 4, z0, x0 + 16, (sy << 4) + 16, z0 + 16);
-                    if (frustum != null && !frustum.isVisible(s.box)) continue;
-                    VISIBLE.add(s);
-                    continue;
-                }
+                if (reach(box, camera) > (double) range * range) continue;
+                double d2 = distance(box, camera);
                 seen.add(key);
                 if (s == null) {
                     ChunkBuilder.BuiltChunk built = builder.new BuiltChunk(0, x0, sy << 4, z0);
@@ -169,23 +170,16 @@ public final class SeamRenderer {
                     s = new Section(built, face);
                     SECTIONS.put(key, s);
                 }
-                // Where the section is, seen from the camera's face.
-                Vec3d a = layout.movePosition(face, cameraFace, new Vec3d(x0, sy << 4, z0));
-                Vec3d b = layout.movePosition(face, cameraFace, new Vec3d(x0 + 16, (sy << 4) + 16, z0 + 16));
-                s.box = new Box(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z));
-                double dx = Math.max(0, Math.max(s.box.minX - camera.x, camera.x - s.box.maxX));
-                double dy = Math.max(0, Math.max(s.box.minY - camera.y, camera.y - s.box.maxY));
-                double dz = Math.max(0, Math.max(s.box.minZ - camera.z, camera.z - s.box.maxZ));
-                double d2 = dx * dx + dy * dy + dz * dz;
-                if (d2 > (double) range * range) continue;
-                // Near ones are compiled even out of view: crossing onto that face, they stand in for the game's own
-                // copies until those are compiled.
+                s.box = box;
+                s.boxFace = cameraFace;
+                s.distance = d2;
+                // Near ones are compiled even out of view, so turning around (or crossing) finds them ready.
                 if (s.dirty && d2 < PREPARE * PREPARE) NEAR.add(s);
-                if (frustum != null && !frustum.isVisible(s.box)) continue;
+                if (frustum != null && !frustum.isVisible(box)) continue;
                 VISIBLE.add(s);
             }
         }
-        // Gone: sections of chunks no longer kept, or of faces no longer next to the camera.
+        // Gone: sections of chunks no longer kept, out of range, or of faces no longer next to the camera.
         for (Iterator<Long2ObjectOpenHashMap.Entry<Section>> it = SECTIONS.long2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
             Long2ObjectOpenHashMap.Entry<Section> e = it.next();
             if (!seen.contains(e.getLongKey())) {
@@ -194,30 +188,26 @@ public final class SeamRenderer {
                 it.remove();
             }
         }
-        if (fresh && net.unbeta.content.cube.CubeServer.DEBUG && System.nanoTime() - crossedAt < 1_500_000_000L) {
-            int pending = 0;
-            for (Section q : SECTIONS.values()) if (q.dirty && q.face != cameraFace) pending++;
-            org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("seam after crossing {}ms: own {} (no copy {}, not compiled {}, no game slot {}, game empty {}, game drawn {}, game hidden {}) pending {}",
-                    (System.nanoTime() - crossedAt) / 1_000_000, ownAll, ownNone, ownRaw, ownNoGame, ownGameEmpty, ownGameDrawn, ownGameHidden, pending);
-        }
         if (net.unbeta.content.cube.CubeServer.DEBUG && (++debugFrames % 200) == 0) {
-            org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("seam: face {} far chunks {} sections {} visible {}", cameraFace, far.size(), SECTIONS.size(), VISIBLE.size());
+            int pending = 0;
+            for (Section q : SECTIONS.values()) if (q.dirty) pending++;
+            org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("ground: face {} chunks {} sections {} visible {} waiting {}", cameraFace, chunks.size(), SECTIONS.size(), VISIBLE.size(), pending);
         }
-        // Compile the nearest dirty sections first, in view or near: the ground where a crossing lands comes before
-        // ground far ahead, even when it is out of view.
-        VISIBLE.sort((p, q) -> Double.compare(distance(p.box, camera), distance(q.box, camera)));
+        // Nearest first: drawn near to far (the see-through layer is drawn the other way round).
+        VISIBLE.sort((p, q) -> Double.compare(p.distance, q.distance));
+        // Compile the nearest dirty sections first, in view or near.
         List<Section> order = new ArrayList<>(VISIBLE.size() + NEAR.size());
-        java.util.Set<Section> picked = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        Set<Section> picked = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Section s : VISIBLE) if (s.dirty && picked.add(s)) order.add(s);
         for (Section s : NEAR) if (picked.add(s)) order.add(s);
         NEAR.clear();
-        order.sort((p, q) -> Double.compare(distance(p.box, camera), distance(q.box, camera)));
+        order.sort((p, q) -> Double.compare(p.distance, q.distance));
         int budget = BUILDS_PER_FRAME;
         // A fresh one each frame, as the game does: it keeps the chunks it has read, and they change.
         ChunkRendererRegionBuilder regions = new ChunkRendererRegionBuilder();
         for (Section s : order) {
             if (budget <= 0) break;
-            if (!s.dirty || s.face == cameraFace) continue;
+            if (!s.dirty) continue;
             s.dirty = false;
             s.built.scheduleRebuild(builder, regions);
             budget--;
@@ -225,23 +215,18 @@ public final class SeamRenderer {
     }
 
     /**
-     * Whether the game has its own copy of the section at this origin ready: compiled and, right after crossing,
-     * also drawn. Its slot may still hold a section from before the crossing, somewhere else: that one does not count.
+     * How far a section is for the view distance: across, as the game measures it (so from high up the ground below
+     * is all there), and up or down only beyond {@link #VERTICAL_SLACK} blocks (so the faces next to the camera's,
+     * which drop away below its edges, are not drawn all the way down to the core).
      */
-    private static boolean gameHas(BlockPos origin, boolean fresh) {
-        ChunkBuilder.BuiltChunk theirs = vanilla == null ? null : vanilla.apply(origin);
-        if (theirs == null || !theirs.getOrigin().equals(origin)) return false;
-        if (theirs.getData() == ChunkBuilder.ChunkData.EMPTY) return false;
-        return !fresh || drawnByGame(theirs);
+    private static double reach(Box box, Vec3d c) {
+        double dx = Math.max(0, Math.max(box.minX - c.x, c.x - box.maxX));
+        double dy = Math.max(0, Math.max(box.minY - c.y, c.y - box.maxY) - VERTICAL_SLACK);
+        double dz = Math.max(0, Math.max(box.minZ - c.z, c.z - box.maxZ));
+        return dx * dx + dy * dy + dz * dz;
     }
 
-    /** Whether the game drew its own copy of a section last frame (worked out once a frame, only when asked). */
-    private static boolean drawnByGame(ChunkBuilder.BuiltChunk theirs) {
-        if (drawnThisFrame == null) {
-            drawnThisFrame = vanillaDrawn == null ? java.util.Set.of() : vanillaDrawn.get();
-        }
-        return drawnThisFrame.contains(theirs);
-    }
+    private static final double VERTICAL_SLACK = 96.0;
 
     private static double distance(Box box, Vec3d c) {
         double dx = Math.max(0, Math.max(box.minX - c.x, c.x - box.maxX));
@@ -263,10 +248,12 @@ public final class SeamRenderer {
         GlUniform offset = shader.chunkOffset;
         if (modelView == null || offset == null) return;
         Vec3d camera = new Vec3d(camX, camY, camZ);
+        boolean backToFront = layer == RenderLayer.getTranslucent();
         int lastFace = -1;
         Vec3d cameraInFace = null;
         boolean drew = false;
-        for (Section s : VISIBLE) {
+        for (int i = 0; i < VISIBLE.size(); i++) {
+            Section s = VISIBLE.get(backToFront ? VISIBLE.size() - 1 - i : i);
             ChunkBuilder.ChunkData data = s.built.getData();
             if (data.isEmpty(layer)) continue;
             if (s.face != lastFace) {
@@ -294,6 +281,47 @@ public final class SeamRenderer {
             modelView.upload();
             offset.set(0.0F, 0.0F, 0.0F);
             offset.upload();
+        }
+    }
+
+    /**
+     * Draws the chests, signs, beds and the like of the visible sections, turned onto the camera's face like their
+     * ground (the game's own drawing of them read its own compiled sections, no longer made on the cube).
+     */
+    public static void renderBlockEntities(MatrixStack matrices, Vec3d camera, float tickDelta, VertexConsumerProvider consumers) {
+        if (VISIBLE.isEmpty() || cameraFace < 0) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientWorld world = client.world;
+        CubeLayout layout = world == null ? null : Cube.of(world);
+        if (layout == null) return;
+        var dispatcher = client.getBlockEntityRenderDispatcher();
+        int lastFace = -1;
+        Quaternionf turn = null;
+        Vec3d cameraInFace = null;
+        for (Section s : VISIBLE) {
+            List<BlockEntity> list = s.built.getData().getBlockEntities();
+            if (list.isEmpty()) continue;
+            if (s.face != lastFace) {
+                lastFace = s.face;
+                int[] m = layout.motion(s.face, cameraFace);
+                turn = s.face == cameraFace ? null
+                        : new Quaternionf().setFromNormalized(new Matrix3f(m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]));
+                cameraInFace = layout.movePosition(cameraFace, s.face, camera);
+            }
+            for (BlockEntity be : list) {
+                BlockEntityRenderer<BlockEntity> renderer = dispatcher.get(be);
+                if (renderer == null) continue;
+                BlockPos pos = be.getPos();
+                matrices.push();
+                if (turn != null) matrices.multiply(turn);
+                matrices.translate(pos.getX() - cameraInFace.x, pos.getY() - cameraInFace.y, pos.getZ() - cameraInFace.z);
+                try {
+                    renderer.render(be, tickDelta, matrices, consumers, WorldRenderer.getLightmapCoordinates(world, pos), OverlayTexture.DEFAULT_UV);
+                } catch (RuntimeException ignored) {
+                    // One that cannot be drawn is left out, as the game does with a broken one.
+                }
+                matrices.pop();
+            }
         }
     }
 }

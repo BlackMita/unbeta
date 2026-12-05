@@ -26,5 +26,6 @@ public abstract class CubeSeamEntityMixin {
     private void unbeta_cubeSeamEntities(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera,
                                          GameRenderer gameRenderer, LightmapTextureManager lightmap, Matrix4f projection, CallbackInfo ci) {
         SeamEntities.render(matrices, camera, tickDelta, this.bufferBuilders.getEntityVertexConsumers());
+        net.unbeta.content.client.cube.SeamRenderer.renderBlockEntities(matrices, camera.getPos(), tickDelta, this.bufferBuilders.getEntityVertexConsumers());
     }
 }
