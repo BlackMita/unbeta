@@ -117,8 +117,9 @@ public class GoldreathEntity extends GhastEntity {
     private void guideStep(ServerWorld world) {
         Random r = this.getRandom();
         PlayerEntity player = world.getClosestPlayer(this, GUIDE_RANGE);
-        if (player != null && skyholdTarget == null && --locateCooldown <= 0) {
-            skyholdTarget = world.locateStructure(SKYHOLDS, this.getBlockPos(), net.unbeta.content.cube.Cube.of(world) != null ? 16 : 64, false);
+        // No skyhold search on a cube planet (see GoldreathSpawner.tryGuide).
+        if (player != null && skyholdTarget == null && --locateCooldown <= 0 && net.unbeta.content.cube.Cube.of(world) == null) {
+            skyholdTarget = world.locateStructure(SKYHOLDS, this.getBlockPos(), 64, false);
             locateCooldown = 15;   // x 40 ticks: try again in 30 s if nothing was found
         }
         int ground = world.getTopY(Heightmap.Type.MOTION_BLOCKING, this.getBlockX(), this.getBlockZ());

@@ -48,7 +48,8 @@ public abstract class CubeWorldMixin {
         BlockPos owner = CubeSeams.owner(world, layout, pos);
         if (owner == null || CubeSeams.loadedChunk(world, owner) == null) return;
         int to = layout.faceIndexAt(owner.getX());
-        if (CubeStates.unturnable(layout, world.getBlockState(owner), to, face) || CubeStates.unturnable(layout, state, face, to)) return;
+        // Taking a block away always works; a change to a block only when it can be turned onto the other face.
+        if (!state.isAir() && (CubeStates.unturnable(layout, world.getBlockState(owner), to, face) || CubeStates.unturnable(layout, state, face, to))) return;
         cir.setReturnValue(world.setBlockState(owner, CubeStates.turn(layout, state, face, to), flags, maxUpdateDepth));
     }
 }

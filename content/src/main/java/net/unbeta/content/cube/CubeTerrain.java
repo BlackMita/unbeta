@@ -213,6 +213,26 @@ public final class CubeTerrain {
         if (changed) {
             Heightmap.populateHeightmaps(chunk, EnumSet.of(Heightmap.Type.OCEAN_FLOOR_WG, Heightmap.Type.WORLD_SURFACE_WG));
         }
+        forgetOutside(chunk, layout);
+    }
+
+    /**
+     * Drops the "tidy this block up later" marks of the emptied space outside the wedge. Terrain generation leaves
+     * such a mark on every bit of water it makes; left there, the tidy-up of the loaded chunk wrote air over the next
+     * face's ground (see CubePostProcessMixin), millions of times on a small planet.
+     */
+    private static void forgetOutside(Chunk chunk, CubeLayout layout) {
+        it.unimi.dsi.fastutil.shorts.ShortList[] lists = chunk.getPostProcessingLists();
+        ChunkPos pos = chunk.getPos();
+        for (int i = 0; i < lists.length; i++) {
+            it.unimi.dsi.fastutil.shorts.ShortList list = lists[i];
+            if (list == null || list.isEmpty()) continue;
+            int sectionY = chunk.sectionIndexToCoord(i);
+            for (int k = list.size() - 1; k >= 0; k--) {
+                net.minecraft.util.math.BlockPos at = net.minecraft.world.chunk.ProtoChunk.joinBlockPos(list.getShort(k), sectionY, pos);
+                if (!layout.insideWedge(at.getX(), at.getY(), at.getZ())) list.removeShort(k);
+            }
+        }
     }
 
     private static boolean fill(Chunk chunk, int lx, int lz, int fromY, int toYExclusive, BlockState state) {

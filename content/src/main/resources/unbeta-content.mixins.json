@@ -146,6 +146,8 @@
     "CubeSpawnMixin",
     "CubeSpawnPlaceMixin",
     "CubeChunkManagerAccess",
+    "CubePostProcessMixin",
+    "SpiderPathNoWaitMixin",
     "StoneCutterFixNoWaitMixin",
     "BurntPlumeNoWaitMixin",
     "CubePregenMixin",
