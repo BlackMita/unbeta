@@ -178,6 +178,7 @@ public final class CubeTerrain {
         CubeLayout layout = Cube.layout();
         if (layout == null) return;
         ChunkPos pos = chunk.getPos();
+        if (layout.skyChunk(pos.x, pos.z)) return;
         int bottom = chunk.getBottomY();
         int top = chunk.getTopY();
         int[] cube = new int[3];

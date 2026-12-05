@@ -60,6 +60,8 @@ public class UnmasonSeekStrongholdGoal extends Goal {
     }
 
     private void locateStronghold(ServerWorld world) {
+        // No strongholds on a cube planet's faces yet, and the search there is slow.
+        if (net.unbeta.content.cube.Cube.of(world) != null) return;
         var result = world.locateStructure(
                 net.minecraft.registry.tag.StructureTags.EYE_OF_ENDER_LOCATED,
                 unmason.getBlockPos(), 100, false);

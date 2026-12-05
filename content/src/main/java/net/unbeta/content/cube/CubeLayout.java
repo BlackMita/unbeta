@@ -105,6 +105,25 @@ public final class CubeLayout {
         return !inRegion(x0, z0) && !inRegion(x0 + 15, z0) && !inRegion(x0, z0 + 15) && !inRegion(x0 + 15, z0 + 15);
     }
 
+    /**
+     * Blocks past the edge of a face beyond which its region holds nothing but sky: the tallest Beta terrain and
+     * trees stay below the wedge there (the ground past an edge belongs to the next face, stored elsewhere).
+     */
+    public static final int SKY_MARGIN = 80;
+
+    /**
+     * True when a chunk holds only air: outside every face region, or far enough past the edge of its face. Such a
+     * chunk is generated empty at once, skipping all of the terrain, caves, features and structures.
+     */
+    public boolean skyChunk(int chunkX, int chunkZ) {
+        if (this.chunkOutside(chunkX, chunkZ)) return true;
+        int x0 = chunkX << 4, z0 = chunkZ << 4;
+        int offset = this.offsetX(this.faceIndexAt(x0 + 8));
+        int dx = Math.max(0, Math.max(x0 - offset, offset - (x0 + 15)));
+        int dz = Math.max(0, Math.max(z0, -(z0 + 15)));
+        return Math.max(dx, dz) > this.radius + SKY_MARGIN;
+    }
+
     /** Writes the cube position of a storage position of the given face into {@code out}. */
     public void toCube(int face, int sx, int sy, int sz, int[] out) {
         int[] m = this.rotations[face];

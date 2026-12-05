@@ -5,6 +5,7 @@ import net.minecraft.world.gen.StructureAccessor;
 import net.minecraft.world.gen.chunk.Blender;
 import net.minecraft.world.gen.noise.NoiseConfig;
 import net.unbeta.content.cube.Cube;
+import net.unbeta.content.cube.CubeLayout;
 import net.unbeta.content.cube.CubeNoiseAccess;
 import net.unbeta.content.cube.CubeSettingsFlag;
 import net.unbeta.content.cube.CubeTerrain;
@@ -66,6 +67,15 @@ public abstract class CubeNoiseMixin implements CubeNoiseAccess {
     @Override
     public int unbeta$columnLength() {
         return this.noiseSizeY + 1;
+    }
+
+    /** A chunk of nothing but sky is left empty, without sampling any terrain. */
+    @Inject(method = "provideChunk", at = @At("HEAD"), cancellable = true, remap = false)
+    private void unbeta_cubeSky(Blender blender, StructureAccessor structures, Chunk chunk, NoiseConfig noise,
+                                CallbackInfoReturnable<CompletableFuture<Chunk>> cir) {
+        if (!Cube.active() || !this.unbeta$isCube()) return;
+        CubeLayout layout = Cube.layout();
+        if (layout != null && layout.skyChunk(chunk.getPos().x, chunk.getPos().z)) cir.setReturnValue(CompletableFuture.completedFuture(chunk));
     }
 
     @Inject(method = "provideChunk", at = @At("RETURN"), cancellable = true, remap = false)

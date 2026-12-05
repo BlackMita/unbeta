@@ -32,6 +32,9 @@ public final class UnmasonOdds {
         // Never an Unmason inside a Skyhold - a zombie there stays a zombie.
         if (net.unbeta.content.skyhold.SkyholdSpace.isInside(world, pos)) return false;
         long now = world.getTime();
+        // A cube planet has no strongholds on its faces yet, and a search there is slow (it samples the terrain of
+        // every place a stronghold could start, hundreds of chunks away), so it is not made.
+        if (net.unbeta.content.cube.Cube.of(world) != null) return world.getRandom().nextInt(30) == 0;
         if (!STRONGHOLD_CACHE.containsKey(CACHE_KEY) || now - LAST_CACHE_TIME[0] > 6000) {
             BlockPos found = world.locateStructure(StructureTags.EYE_OF_ENDER_LOCATED, pos, 100, false);
             // A miss is remembered too (as NONE): searching again on every zombie that loads made the game

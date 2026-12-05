@@ -46,6 +46,27 @@ public final class CubeOption {
         return row;
     }
 
+    /** The row for generating the whole planet when the world is made (off by default). */
+    public static GridWidget pregenRow(WorldCreator creator) {
+        CyclingButtonWidget<Boolean> button = CyclingButtonWidget.onOffBuilder(creator.getGameRules().getBoolean(Cube.PREGEN_RULE))
+                .omitKeyText()
+                .tooltip(v -> Tooltip.of(Text.translatable("unbeta-content.cube.pregen.tooltip")))
+                .build(0, 0, BUTTON, 20, Text.translatable("unbeta-content.cube.pregen"), (b, v) -> {
+                    GameRules rules = creator.getGameRules();
+                    rules.get(Cube.PREGEN_RULE).set(v, null);
+                    creator.setGameRules(rules);
+                });
+        creator.addListener(c -> {
+            boolean now = c.getGameRules().getBoolean(Cube.PREGEN_RULE);
+            if (button.getValue() != now) button.setValue(now);
+        });
+        TextWidget label = new TextWidget(WIDTH - BUTTON, 20, Text.translatable("unbeta-content.cube.pregen"), MinecraftClient.getInstance().textRenderer).alignLeft();
+        GridWidget row = new GridWidget();
+        row.add(label, 0, 0, row.copyPositioner().marginLeft(1));
+        row.add(button, 0, 1);
+        return row;
+    }
+
     private static Text label(int chunks) {
         String key = CubeSizes.keyOf(chunks);
         return key == null ? Text.literal(String.valueOf(chunks))

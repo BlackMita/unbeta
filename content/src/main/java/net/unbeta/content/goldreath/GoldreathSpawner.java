@@ -63,7 +63,7 @@ public final class GoldreathSpawner {
         if (!world.isSkyVisible(player.getBlockPos().up())) return;
         if (!world.getEntitiesByType(GoldreathRegistry.GOLDREATH, player.getBoundingBox().expand(128), e -> true).isEmpty()) return;
 
-        BlockPos skyhold = world.locateStructure(GoldreathEntity.SKYHOLDS, player.getBlockPos(), 64, false);
+        BlockPos skyhold = world.locateStructure(GoldreathEntity.SKYHOLDS, player.getBlockPos(), net.unbeta.content.cube.Cube.of(world) != null ? 16 : 64, false);
         if (skyhold == null) return;
         double sx = skyhold.getX() - player.getX(), sz = skyhold.getZ() - player.getZ();
         if (sx * sx + sz * sz < 150 * 150) return;   // already close: no need for a guide

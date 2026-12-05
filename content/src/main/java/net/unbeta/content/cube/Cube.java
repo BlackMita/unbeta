@@ -37,6 +37,8 @@ public final class Cube {
 
     public static final String RULE_NAME = "unbetaCubeChunks";
     public static GameRules.Key<GameRules.IntRule> RULE;
+    /** Generate the whole planet when the world is first opened (see CubePregen). */
+    public static GameRules.Key<GameRules.BooleanRule> PREGEN_RULE;
 
     /** The cube of the running server's overworld, or null when it is not a cube world. */
     private static volatile @Nullable CubeLayout layout;
@@ -64,6 +66,8 @@ public final class Cube {
 
     /** Tells a joining player's game the size of the cube planet (0 when the world is not one). */
     public static final Identifier LAYOUT_PACKET = new Identifier("unbeta-content", "cube_layout");
+    /** From a player's game: "I crossed an edge" (from, to, position before and after, look). */
+    public static final Identifier CROSS_PACKET = new Identifier("unbeta-content", "cube_cross");
 
     public static boolean isCubeWorld(ServerWorld overworld) {
         return overworld.getDimensionEntry().matchesKey(DIMENSION_TYPE);
@@ -72,6 +76,8 @@ public final class Cube {
     public static void register() {
         RULE = GameRuleRegistry.register(RULE_NAME, GameRules.Category.MISC,
                 GameRuleFactory.createIntRule(Integer.getInteger("unbeta.cube.defaultChunks", CubeSizes.DEFAULT), CubeSizes.MIN, 4096, (server, rule) -> keepSaved(server)));
+        PREGEN_RULE = GameRuleRegistry.register("unbetaCubePregenerate", GameRules.Category.MISC,
+                GameRuleFactory.createBooleanRule(Boolean.getBoolean("unbeta.cube.pregen")));
 
         ServerWorldEvents.LOAD.register((server, world) -> {
             if (world.getRegistryKey() != World.OVERWORLD) return;
@@ -79,7 +85,7 @@ public final class Cube {
                 layout = null;
                 return;
             }
-            Saved saved = world.getPersistentStateManager().getOrCreate(Saved::read, Saved::new, "unbeta_cube");
+            Saved saved = saved(world);
             if (saved.chunks <= 0) {
                 saved.chunks = Math.max(CubeSizes.MIN, world.getGameRules().getInt(RULE));
                 saved.markDirty();
@@ -110,19 +116,28 @@ public final class Cube {
         }
     }
 
+    /** What is saved with a cube world: its size, and how far its pre-generation got. */
+    public static Saved saved(ServerWorld overworld) {
+        return overworld.getPersistentStateManager().getOrCreate(Saved::read, Saved::new, "unbeta_cube");
+    }
+
     /** The cube size saved with the world. */
-    private static final class Saved extends PersistentState {
+    public static final class Saved extends PersistentState {
         int chunks;
+        /** Chunk columns pre-generated so far, in CubePregen's order; -1 once all are done. */
+        public int pregenerated;
 
         static Saved read(NbtCompound nbt) {
             Saved s = new Saved();
             s.chunks = nbt.getInt("chunks");
+            s.pregenerated = nbt.getInt("pregenerated");
             return s;
         }
 
         @Override
         public NbtCompound writeNbt(NbtCompound nbt) {
             nbt.putInt("chunks", this.chunks);
+            nbt.putInt("pregenerated", this.pregenerated);
             return nbt;
         }
     }

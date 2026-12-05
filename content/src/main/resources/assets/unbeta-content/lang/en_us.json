@@ -344,6 +344,10 @@
   "unbeta-content.cube.size.large": "Large",
   "unbeta-content.cube.size.huge": "Huge",
   "unbeta-content.cube.size.colossal": "Colossal",
+  "unbeta-content.cube.pregen": "Generate Whole Planet",
+  "unbeta-content.cube.pregen.tooltip": "Makes all six faces when the world is first opened, before you join, so no new ground ever has to be made while you play. Takes a while: about a minute for Dwarf Planet, several minutes for Small. Up to Medium; larger planets are made as you explore.",
+  "unbeta-content.cube.pregen.progress": "Generating the whole planet: %s%% (%s of %s chunks)",
+  "gamerule.unbetaCubePregenerate": "Cube Planet: generate the whole planet when the world is made",
   "gamerule.unbetaCubeChunks": "Cube planet size (chunks across a face; fixed when the world is made)",
   "generator.minecraft.normal": "Cube Planet"
 }

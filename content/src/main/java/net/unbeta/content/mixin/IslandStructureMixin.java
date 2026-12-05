@@ -20,5 +20,8 @@ public abstract class IslandStructureMixin {
     private void unbeta_onlyOnIsland(DynamicRegistryManager registries, StructurePlacementCalculator calculator, StructureAccessor structures,
                                      Chunk chunk, StructureTemplateManager templates, CallbackInfo ci) {
         if (calculator == Island.CALCULATOR && Island.offIsland(chunk.getPos())) ci.cancel();
+        // Cube planet: no structure starts in a chunk of nothing but sky past the edge of a face.
+        net.unbeta.content.cube.CubeLayout cube = net.unbeta.content.cube.Cube.active() ? net.unbeta.content.cube.Cube.layout() : null;
+        if (cube != null && cube.skyChunk(chunk.getPos().x, chunk.getPos().z)) ci.cancel();
     }
 }

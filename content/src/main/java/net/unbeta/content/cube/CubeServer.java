@@ -41,8 +41,6 @@ public final class CubeServer {
 
     private CubeServer() {}
 
-    /** Blocks past the diagonal at which an entity moves onto the next face. */
-    public static final double CROSSING_MARGIN = 1.0;
 
     /** How many chunks away at most the ground across an edge is loaded. */
     public static final int EXTRA_VIEW = 8;
@@ -57,11 +55,23 @@ public final class CubeServer {
     /** The extra chunks each player has, and who has each extra chunk. */
     private static final Map<UUID, LongSet> EXTRA = new HashMap<>();
     private static final Map<UUID, Long> LAST_SECTION = new HashMap<>();
+    /** Players who still have chunks across an edge waiting to be loaded. */
+    private static final Set<UUID> PENDING = new HashSet<>();
+    /** Chunks across an edge that start loading per player per tick, at most. */
+    private static final int NEW_PER_UPDATE = 4;
     private static final Long2ObjectOpenHashMap<Set<ServerPlayerEntity>> WATCHERS = new Long2ObjectOpenHashMap<>();
 
     public static void register() {
         ServerTickEvents.END_WORLD_TICK.register(CubeServer::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player));
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(Cube.CROSS_PACKET, (server, player, handler, buf, sender) -> {
+            int from = buf.readVarInt(), to = buf.readVarInt();
+            Vec3d before = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            Vec3d after = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            float yaw = buf.readFloat(), pitch = buf.readFloat();
+            // In order with the player's movement packets, which also run on the server thread.
+            server.execute(() -> clientCrossed(player, from, to, before, after, yaw, pitch));
+        });
     }
 
     /** Players that watch a chunk only because it lies across an edge from them. */
@@ -101,72 +111,68 @@ public final class CubeServer {
     // ------------------------------------------------------------------ crossing an edge
 
     private static void cross(ServerWorld world, CubeLayout layout, Entity e) {
-        Vec3d pos = e.getPos();
-        int from = layout.faceIndexAt(MathHelper.floor(pos.x));
-        if (!layout.inRegion(MathHelper.floor(pos.x), MathHelper.floor(pos.z))) return;
-        // The middle of the entity decides, as a block test would for a block there.
-        Vec3d mid = pos.add(0, e.getHeight() / 2.0, 0);
-        int to = layout.crossingFace(mid.x, mid.y, mid.z, CROSSING_MARGIN);
-        if (to < 0) {
-            keepInRegion(layout, e, from);
+        // A player crosses on their own game (CubeClientCrossing); the server steps in only well past the edge.
+        double margin = e instanceof ServerPlayerEntity ? CubeCrossing.SERVER_PLAYER_MARGIN : CubeCrossing.MARGIN;
+        CubeCrossing.Plan plan = CubeCrossing.plan(world, layout, e, margin);
+        if (plan == null) {
+            Vec3d pos = e.getPos();
+            if (layout.inRegion(MathHelper.floor(pos.x), MathHelper.floor(pos.z))) keepInRegion(layout, e, layout.faceIndexAt(MathHelper.floor(pos.x)));
             return;
         }
         if (e.hasPassengers()) e.removeAllPassengers();
-        Vec3d newPos = freeSpot(world, layout, e, from, to, pos);
-        Vec3d newVel = layout.turnVector(from, to, e.getVelocity());
-        // The look turns with the feet: up stays up, and toward the edge becomes away from it on the new face.
-        Vec3d look = Vec3d.fromPolar(e.getPitch(), e.getYaw());
-        Vec3d newLook = layout.turnVector(from, to, bodyTurn(layout, from, pos, look));
-        float yaw = (float) (MathHelper.atan2(-newLook.x, newLook.z) * (180.0 / Math.PI));
-        float pitch = (float) (-Math.asin(MathHelper.clamp(newLook.y, -1.0, 1.0)) * (180.0 / Math.PI));
         e.fallDistance = 0.0F;
-        if (DEBUG) LOG.info("cross {} face {}->{} {} -> {} vel {} -> {}", e.getName().getString(), from, to, pos, newPos, e.getVelocity(), newVel);
+        if (DEBUG) LOG.info("cross {} face {}->{} {} -> {} vel {} -> {}", e.getName().getString(), plan.from(), plan.to(), e.getPos(), plan.pos(), e.getVelocity(), plan.velocity());
         if (e instanceof ServerPlayerEntity player) {
-            player.networkHandler.requestTeleport(newPos.x, newPos.y, newPos.z, yaw, pitch);
-            player.setVelocity(newVel);
+            player.networkHandler.requestTeleport(plan.pos().x, plan.pos().y, plan.pos().z, plan.yaw(), plan.pitch());
+            player.setVelocity(plan.velocity());
             player.velocityModified = true;
         } else {
-            e.refreshPositionAndAngles(newPos.x, newPos.y, newPos.z, yaw, pitch);
-            e.setHeadYaw(yaw);
-            e.setBodyYaw(yaw);
-            e.setVelocity(newVel);
+            e.refreshPositionAndAngles(plan.pos().x, plan.pos().y, plan.pos().z, plan.yaw(), plan.pitch());
+            e.setHeadYaw(plan.yaw());
+            e.setBodyYaw(plan.yaw());
+            e.setVelocity(plan.velocity());
             e.velocityModified = true;
         }
     }
 
     /**
-     * Where the entity stands after crossing. Its feet keep their place on the cube, but its body turns about them,
-     * so the half of it that stuck out toward the old up now sticks out sideways and can poke into the ground it was
-     * standing on. Such a spot is moved a little away from that ground, or up, to the nearest place it fits.
+     * A player's own game says it crossed an edge. It is checked against where the server has the player, then
+     * the server moves the player the same way, so the next movements from that game fit.
      */
-    private static Vec3d freeSpot(ServerWorld world, CubeLayout layout, Entity e, int from, int to, Vec3d pos) {
-        Vec3d feet = layout.movePosition(from, to, pos);
-        Vec3d oldUp = layout.turnVector(from, to, new Vec3d(0, 1, 0));
-        double half = e.getWidth() / 2.0 + 0.01;
-        double[] away = {0.0, half, 2 * half};
-        for (double a : away) {
-            for (int up = 0; up <= 12; up++) {
-                Vec3d spot = feet.add(oldUp.multiply(a)).add(0, up * 0.1, 0);
-                if (world.isSpaceEmpty(e, e.getDimensions(e.getPose()).getBoxAt(spot))) return spot;
-            }
+    public static void clientCrossed(ServerPlayerEntity player, int from, int to, Vec3d before, Vec3d after, float yaw, float pitch) {
+        ServerWorld world = player.getServerWorld();
+        CubeLayout layout = Cube.of(world);
+        if (layout == null || world.getRegistryKey() != World.OVERWORLD || player.hasVehicle()) {
+            refuse(player);
+            return;
         }
-        return feet;
+        boolean ok = from >= 0 && from < CubeLayout.FACES.length && to >= 0 && to < CubeLayout.FACES.length
+                && layout.sharesSeam(from, to)
+                && layout.inRegion(MathHelper.floor(before.x), MathHelper.floor(before.z))
+                && layout.faceIndexAt(MathHelper.floor(before.x)) == from
+                && player.getPos().squaredDistanceTo(before) < 10.0 * 10.0
+                && layout.movePosition(from, to, before).squaredDistanceTo(after) < 3.0 * 3.0;
+        if (ok) {
+            Vec3d mid = before.add(0, player.getHeight() / 2.0, 0);
+            ok = layout.crossingFace(mid.x, mid.y, mid.z, 0.0) == to;
+        }
+        if (!ok) {
+            if (DEBUG) LOG.info("refused crossing of {} {}->{} at {} (server has {})", player.getName().getString(), from, to, before, player.getPos());
+            refuse(player);
+            return;
+        }
+        Vec3d velocity = layout.turnVector(from, to, player.getVelocity());
+        player.refreshPositionAndAngles(after.x, after.y, after.z, yaw, pitch);
+        player.setVelocity(velocity);
+        player.fallDistance = 0.0F;
+        player.networkHandler.syncWithPlayerPosition();
+        world.getChunkManager().updatePosition(player);
+        if (DEBUG) LOG.info("client cross {} face {}->{} {} -> {}", player.getName().getString(), from, to, before, after);
     }
 
-    /**
-     * Turns a look, in the frame of the face being left, so that after the rigid turn of the cube the up of the old
-     * face is the up of the new one: up becomes "toward the edge" (which the cube turns into up), and "toward the
-     * edge" becomes down (which the cube turns into "away from the edge" on the new face).
-     */
-    private static Vec3d bodyTurn(CubeLayout layout, int face, Vec3d pos, Vec3d look) {
-        double lx = pos.x - layout.offsetX(face) - 0.5;
-        double lz = pos.z - 0.5;
-        Vec3d toward = Math.abs(lx) >= Math.abs(lz) ? new Vec3d(Math.signum(lx), 0, 0) : new Vec3d(0, 0, Math.signum(lz));
-        Vec3d up = new Vec3d(0, 1, 0);
-        double a = look.dotProduct(up);
-        double b = look.dotProduct(toward);
-        Vec3d along = look.subtract(up.multiply(a)).subtract(toward.multiply(b));
-        return toward.multiply(a).subtract(up.multiply(b)).add(along);
+    /** Puts a player back where the server has them. */
+    private static void refuse(ServerPlayerEntity player) {
+        player.networkHandler.requestTeleport(player.getX(), player.getY(), player.getZ(), player.getYaw(), player.getPitch());
     }
 
     /** High above a face near an edge, an entity is held inside the region of its face. */
@@ -246,7 +252,7 @@ public final class CubeServer {
         if (!player.getWatchedSection().equals(ChunkSectionPos.from(player))) return;
         long section = ChunkSectionPos.from(player).asLong();
         Long last = LAST_SECTION.get(player.getUuid());
-        if (last != null && last == section && world.getTime() % 20 != 0) return;
+        if (last != null && last == section && world.getTime() % 20 != 0 && !PENDING.contains(player.getUuid())) return;
         updateExtra(world, layout, player, player.getWatchedSection(), null);
     }
 
@@ -276,16 +282,45 @@ public final class CubeServer {
                 if (!within(pos, now, distance)) access.unbeta$sendWatchPackets(player, pos, new MutableObject<>(), true, false);
             }
             // New: load it, and send it now if the player's game does not have it yet and it is ready (else it
-            // goes out when it becomes ready).
+            // goes out when it becomes ready). Chunks the player's game already has are taken at once; the others
+            // a few at a time, nearest first, so they load along with the player's own chunks instead of all at once.
+            it.unimi.dsi.fastutil.longs.LongArrayList fresh = new it.unimi.dsi.fastutil.longs.LongArrayList();
             for (LongIterator it = want.iterator(); it.hasNext(); ) {
                 long key = it.nextLong();
-                if (!have.add(key)) continue;
+                if (have.contains(key)) continue;
                 ChunkPos pos = new ChunkPos(key);
+                if (within(pos, now, distance) || within(pos, before, distance)) {
+                    have.add(key);
+                    WATCHERS.computeIfAbsent(key, k -> new HashSet<>()).add(player);
+                    world.getChunkManager().addTicket(SEAM_TICKET, pos, 1, pos);
+                } else {
+                    fresh.add(key);
+                }
+            }
+            if (fresh.size() > NEW_PER_UPDATE) {
+                int[] own = new int[3];
+                layout.toCube(layout.faceIndexAt(player.getBlockX()), player.getBlockX(), player.getBlockY(), player.getBlockZ(), own);
+                int[] at = new int[3];
+                it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap far = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
+                for (int i = 0; i < fresh.size(); i++) {
+                    long key = fresh.getLong(i);
+                    int mx = ChunkPos.getPackedX(key) * 16 + 8, mz = ChunkPos.getPackedZ(key) * 16 + 8;
+                    layout.toCube(layout.faceIndexAt(mx), mx, CubeLayout.SURFACE_Y, mz, at);
+                    double dx = at[0] - own[0], dy = at[1] - own[1], dz = at[2] - own[2];
+                    far.put(key, dx * dx + dy * dy + dz * dz);
+                }
+                fresh.sort((a, b) -> Double.compare(far.get(a), far.get(b)));
+                PENDING.add(player.getUuid());
+            } else {
+                PENDING.remove(player.getUuid());
+            }
+            for (int i = 0; i < Math.min(fresh.size(), NEW_PER_UPDATE); i++) {
+                long key = fresh.getLong(i);
+                ChunkPos pos = new ChunkPos(key);
+                have.add(key);
                 WATCHERS.computeIfAbsent(key, k -> new HashSet<>()).add(player);
                 world.getChunkManager().addTicket(SEAM_TICKET, pos, 1, pos);
-                if (!within(pos, now, distance) && !within(pos, before, distance)) {
-                    access.unbeta$sendWatchPackets(player, pos, new MutableObject<>(), false, true);
-                }
+                access.unbeta$sendWatchPackets(player, pos, new MutableObject<>(), false, true);
             }
         } finally {
             sending = false;
@@ -309,6 +344,7 @@ public final class CubeServer {
         LAST_SECTION.remove(player.getUuid());
         BEFORE_MOVE.remove(player.getUuid());
         WANT_NOW.remove(player.getUuid());
+        PENDING.remove(player.getUuid());
         if (have == null) return;
         ServerWorld overworld = player.getServer() == null ? null : player.getServer().getOverworld();
         for (LongIterator it = have.iterator(); it.hasNext(); ) {

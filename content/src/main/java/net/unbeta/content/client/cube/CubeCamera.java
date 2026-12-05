@@ -37,7 +37,7 @@ public final class CubeCamera {
         if (from == to || !layout.sharesSeam(from, to)) return;
         // Only a crossing, where the new place is the old one seen from the next face; not a /tp elsewhere.
         if (layout.movePosition(from, to, before).squaredDistanceTo(after) > 64.0) return;
-        // The look turned by M = R S R^-1 (rigid turn R, body turn S about the edge, see CubeServer.bodyTurn):
+        // The look turned by M = R S R^-1 (rigid turn R, body turn S about the edge, see CubeCrossing.bodyTurn):
         // drawing the world turned by M shows it as it was just before the crossing.
         double lx = before.x - layout.offsetX(from) - 0.5, lz = before.z - 0.5;
         Vec3d toward = Math.abs(lx) >= Math.abs(lz) ? new Vec3d(Math.signum(lx), 0, 0) : new Vec3d(0, 0, Math.signum(lz));
