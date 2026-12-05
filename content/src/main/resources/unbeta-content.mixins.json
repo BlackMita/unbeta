@@ -144,6 +144,10 @@
     "CubeRegionMixin",
     "CubeStructureMixin",
     "CubeSpawnMixin",
+    "CubeChunkStorageAccess",
+    "CubeChunkWatchMixin",
+    "CubeWorldMixin",
+    "CubeCollisionMixin",
     "IslandCarveMixin",
     "IslandFeatureMixin",
     "IslandStructureMixin",
@@ -172,6 +176,7 @@
     "defaultRequire": 1
   },
   "client": [
+    "CubeClientChunksMixin",
     "LitJolOverlayMixin",
     "ClutterEarlyClientMixin",
     "BoatPaintTextureMixin",

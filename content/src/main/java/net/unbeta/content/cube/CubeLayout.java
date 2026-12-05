@@ -19,8 +19,11 @@ public final class CubeLayout {
 
     /** The beta sea level and the surface of every face, in storage Y. */
     public static final int SURFACE_Y = 64;
-    /** Open sky above the surface that a face region is wide enough to hold, near an edge. */
-    public static final int OPEN_HEIGHT = 96;
+    /**
+     * Open sky above the surface that a face region is wide enough to hold, near an edge: up to the top of the
+     * world (y 320), so nothing built or flying on a face ever leaves the region of its face.
+     */
+    public static final int OPEN_HEIGHT = 256;
     /** Bottom of the cube dimension (see dimension_type/cube_overworld.json). */
     public static final int STORAGE_MIN_Y = -128;
     /** The bedrock core's shell is this thick. */
@@ -201,6 +204,86 @@ public final class CubeLayout {
     /** True when two faces meet at an edge: they differ and are not opposite. */
     public boolean sharesSeam(int face, int other) {
         return other != face && FACES[face].getOpposite() != FACES[other];
+    }
+
+    /**
+     * The face that a continuous storage position crosses into, or -1 while it is still in its own wedge or less
+     * than {@code margin} blocks past it. The margin keeps an entity on the diagonal from crossing back and forth.
+     */
+    public int crossingFace(double x, double y, double z, double margin) {
+        int bx = MathHelper.floor(x), bz = MathHelper.floor(z);
+        if (!this.inRegion(bx, bz)) return -1;
+        int face = this.faceIndexAt(bx);
+        if (this.pastWedge(face, x, y, z) <= margin) return -1;
+        Vec3d c = this.cubeOffset(face, x, y, z);
+        int owner = dominantFace(c.x, c.y, c.z);
+        return owner == face ? -1 : owner;
+    }
+
+    /** Applies the rigid motion between two faces' storage frames to a continuous position. */
+    public Vec3d movePosition(int fromFace, int toFace, Vec3d p) {
+        int[] m = this.motion(fromFace, toFace);
+        return new Vec3d(
+                m[0] * p.x + m[1] * p.y + m[2] * p.z + m[9],
+                m[3] * p.x + m[4] * p.y + m[5] * p.z + m[10],
+                m[6] * p.x + m[7] * p.y + m[8] * p.z + m[11]);
+    }
+
+    /** Turns a direction (a velocity, a look) from one face's storage frame into another's. */
+    public Vec3d turnVector(int fromFace, int toFace, Vec3d v) {
+        int[] m = this.motion(fromFace, toFace);
+        return new Vec3d(
+                m[0] * v.x + m[1] * v.y + m[2] * v.z,
+                m[3] * v.x + m[4] * v.y + m[5] * v.z,
+                m[6] * v.x + m[7] * v.y + m[8] * v.z);
+    }
+
+    /** Turns a block direction from one face's storage frame into another's. */
+    public Direction turnDirection(int fromFace, int toFace, Direction d) {
+        int[] m = this.motion(fromFace, toFace);
+        int x = d.getOffsetX(), y = d.getOffsetY(), z = d.getOffsetZ();
+        Direction out = Direction.fromVector(m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z);
+        return out == null ? d : out;
+    }
+
+    /** Half the width of a face region, less a margin: an entity is kept inside it. */
+    public double regionLimit() {
+        return this.spacing / 2.0 - 4.0;
+    }
+
+    /**
+     * The chunks of the other faces that a viewer at a storage position can see across a seam: a chunk counts when
+     * part of its wedge is within {@code viewDistance} chunks of the viewer in cube space. (Cubism's
+     * collectNeighborChunks, without outer space.)
+     */
+    public void collectNeighborChunks(int sx, int sy, int sz, int viewDistance, it.unimi.dsi.fastutil.longs.LongSet out) {
+        if (!this.inRegion(sx, sz)) return;
+        int face = this.faceIndexAt(sx);
+        int[] cube = new int[3];
+        this.toCube(face, sx, sy, sz, cube);
+        int[] viewer = new int[3];
+        int reach = viewDistance * 16;
+        int top = SURFACE_Y + OPEN_HEIGHT;
+        int half = this.spacing / 2;
+        for (int g = 0; g < FACES.length; g++) {
+            if (g == face) continue;
+            this.toStorage(g, cube[0], cube[1], cube[2], viewer);
+            int offset = this.offsetX(g);
+            int minChunkX = Math.floorDiv(Math.max(viewer[0] - reach, offset - half), 16);
+            int maxChunkX = Math.floorDiv(Math.min(viewer[0] + reach, offset + half - 1), 16);
+            int minChunkZ = Math.floorDiv(Math.max(viewer[2] - reach, -half), 16);
+            int maxChunkZ = Math.floorDiv(Math.min(viewer[2] + reach, half - 1), 16);
+            for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+                for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                    int midX = chunkX * 16 + 8, midZ = chunkZ * 16 + 8;
+                    long dx = Math.max(0, Math.abs(viewer[0] - midX) - 8);
+                    long dz = Math.max(0, Math.abs(viewer[2] - midZ) - 8);
+                    int floor = this.centerY + Math.max(Math.abs(midX - offset), Math.abs(midZ)) - 8;
+                    long dy = viewer[1] - MathHelper.clamp(viewer[1], floor, top);
+                    if (dx * dx + dy * dy + dz * dz <= (long) reach * reach) out.add(net.minecraft.util.math.ChunkPos.toLong(chunkX, chunkZ));
+                }
+            }
+        }
     }
 
     private int[] computeMotion(int fromFace, int toFace) {

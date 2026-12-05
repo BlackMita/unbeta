@@ -14,6 +14,7 @@ public final class UnbetaContentClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        net.unbeta.content.client.cube.CubeClient.register();
         net.unbeta.content.client.TooltipTrims.register();
         net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry.registerModelLayer(
                 net.unbeta.content.client.goldreath.GoldreathModel.LAYER,

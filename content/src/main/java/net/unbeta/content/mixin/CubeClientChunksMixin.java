@@ -1,0 +1,104 @@
+package net.unbeta.content.mixin;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.client.world.ClientChunkManager;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.packet.s2c.play.ChunkData;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.World;
+import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.chunk.WorldChunk;
+import net.unbeta.content.cube.Cube;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.function.Consumer;
+
+/**
+ * Cube planet: chunks of the faces across an edge are stored far away from the player, outside the square of
+ * chunks a player's game keeps around itself. They are kept here instead, so the ground across an edge is there
+ * to stand on.
+ */
+@Mixin(ClientChunkManager.class)
+public abstract class CubeClientChunksMixin {
+
+    @Shadow @Final ClientWorld world;
+
+    @Unique private final Long2ObjectOpenHashMap<WorldChunk> unbeta_far = new Long2ObjectOpenHashMap<>();
+    /** The far chunk just loaded, handed from the radius test to the return of loadChunkFromPacket. */
+    @Unique private WorldChunk unbeta_loadedFar;
+
+    @Unique
+    private boolean unbeta_cube() {
+        return this.world.getRegistryKey() == World.OVERWORLD && Cube.of(this.world) != null;
+    }
+
+    /** A chunk outside the kept square, in a cube world: keep it in the far map instead of dropping it. */
+    @ModifyExpressionValue(method = "loadChunkFromPacket", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/world/ClientChunkManager$ClientChunkMap;isInRadius(II)Z"))
+    private boolean unbeta_cubeFarChunk(boolean inRadius, int x, int z, PacketByteBuf buf, NbtCompound nbt, Consumer<ChunkData.BlockEntityVisitor> consumer) {
+        this.unbeta_loadedFar = null;
+        if (inRadius || !this.unbeta_cube()) return inRadius;
+        long key = ChunkPos.toLong(x, z);
+        WorldChunk chunk;
+        synchronized (this.unbeta_far) {
+            chunk = this.unbeta_far.get(key);
+        }
+        if (chunk == null) {
+            chunk = new WorldChunk(this.world, new ChunkPos(x, z));
+            chunk.loadFromPacket(buf, nbt, consumer);
+            synchronized (this.unbeta_far) {
+                this.unbeta_far.put(key, chunk);
+            }
+        } else {
+            chunk.loadFromPacket(buf, nbt, consumer);
+        }
+        this.world.resetChunkColor(new ChunkPos(x, z));
+        this.unbeta_loadedFar = chunk;
+        return false;
+    }
+
+    /** The game's own "not in view range" warning is skipped for these. */
+    @Redirect(method = "loadChunkFromPacket", at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;warn(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V", remap = false))
+    private void unbeta_cubeQuietFar(org.slf4j.Logger logger, String message, Object a, Object b) {
+        if (this.unbeta_loadedFar == null) logger.warn(message, a, b);
+    }
+
+    @Inject(method = "loadChunkFromPacket", at = @At("RETURN"), cancellable = true)
+    private void unbeta_cubeReturnFar(int x, int z, PacketByteBuf buf, NbtCompound nbt, Consumer<ChunkData.BlockEntityVisitor> consumer,
+                                      CallbackInfoReturnable<WorldChunk> cir) {
+        if (cir.getReturnValue() == null && this.unbeta_loadedFar != null) cir.setReturnValue(this.unbeta_loadedFar);
+        this.unbeta_loadedFar = null;
+    }
+
+    @Inject(method = "getChunk(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/WorldChunk;", at = @At("RETURN"), cancellable = true)
+    private void unbeta_cubeGetFar(int x, int z, ChunkStatus status, boolean create, CallbackInfoReturnable<WorldChunk> cir) {
+        WorldChunk got = cir.getReturnValue();
+        if (got != null && got.getPos().x == x && got.getPos().z == z) return;
+        WorldChunk far;
+        synchronized (this.unbeta_far) {
+            if (this.unbeta_far.isEmpty()) return;
+            far = this.unbeta_far.get(ChunkPos.toLong(x, z));
+        }
+        if (far != null) cir.setReturnValue(far);
+    }
+
+    @Inject(method = "unload", at = @At("HEAD"))
+    private void unbeta_cubeUnloadFar(int x, int z, CallbackInfo ci) {
+        WorldChunk far;
+        synchronized (this.unbeta_far) {
+            far = this.unbeta_far.remove(ChunkPos.toLong(x, z));
+        }
+        if (far != null) this.world.unloadBlockEntities(far);
+    }
+}

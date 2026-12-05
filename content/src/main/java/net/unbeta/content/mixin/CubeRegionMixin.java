@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Cube planet, while features and structures generate: outside the wedge of its face, a region holds nothing,
  * but in the cube it is the terrain of other faces. Features see a simple version of that terrain (stone below the
  * cube's surface, air above) and cannot write there, so nothing grows out of the wedge wall or spills into another
- * face's space. (From Cubism.)
+ * face's space. (From Cubism.) The hollow inside the bedrock core reads as bedrock and takes no writes either.
  */
 @Mixin(ChunkRegion.class)
 public abstract class CubeRegionMixin {
@@ -39,7 +39,13 @@ public abstract class CubeRegionMixin {
     @Unique
     private @Nullable BlockState unbeta_outside(BlockPos pos) {
         CubeLayout layout = this.unbeta_cube();
-        if (layout == null || layout.insideWedge(pos.getX(), pos.getY(), pos.getZ())) return null;
+        if (layout == null) return null;
+        if (layout.insideWedge(pos.getX(), pos.getY(), pos.getZ())) {
+            // Inside the hollow of the bedrock core: nothing grows or is built there.
+            int[] c = new int[3];
+            layout.toCube(layout.faceIndexAt(pos.getX()), pos.getX(), pos.getY(), pos.getZ(), c);
+            return layout.cubeLevel(c[0], c[1], c[2]) <= layout.coreRadius ? Blocks.BEDROCK.getDefaultState() : null;
+        }
         if (!layout.inRegion(pos.getX(), pos.getZ())) return Blocks.AIR.getDefaultState();
         int[] cube = new int[3];
         layout.toCube(layout.faceIndexAt(pos.getX()), pos.getX(), pos.getY(), pos.getZ(), cube);

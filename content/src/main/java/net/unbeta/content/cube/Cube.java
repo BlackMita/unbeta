@@ -49,11 +49,21 @@ public final class Cube {
         return layout != null;
     }
 
+    /** The cube that the server told this client about when it joined, or null. */
+    private static volatile @Nullable CubeLayout clientLayout;
+
+    public static void setClientLayout(@Nullable CubeLayout l) {
+        clientLayout = l;
+    }
+
     /** The cube of a world: the overworld of a cube world, else null (the Nether and the End stay as they are). */
     public static @Nullable CubeLayout of(World world) {
-        CubeLayout l = layout;
+        CubeLayout l = world.isClient() ? clientLayout : layout;
         return l != null && world.getRegistryKey() == World.OVERWORLD ? l : null;
     }
+
+    /** Tells a joining player's game the size of the cube planet (0 when the world is not one). */
+    public static final Identifier LAYOUT_PACKET = new Identifier("unbeta-content", "cube_layout");
 
     public static boolean isCubeWorld(ServerWorld overworld) {
         return overworld.getDimensionEntry().matchesKey(DIMENSION_TYPE);
@@ -80,6 +90,13 @@ public final class Cube {
                     layout.diameterChunks, layout.radius * 2, layout.radius);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> layout = null);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            CubeLayout l = layout;
+            net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+            buf.writeVarInt(l == null ? 0 : l.diameterChunks);
+            sender.sendPacket(LAYOUT_PACKET, buf);
+        });
+        CubeServer.register();
     }
 
     /** The size of a cube world is fixed once made: a change of the game rule is put back. */
