@@ -177,6 +177,11 @@
   },
   "client": [
     "CubeClientChunksMixin",
+    "CubeSeamRenderMixin",
+    "CubeSeamBuildMixin",
+    "CubeCameraMixin",
+    "CubeCameraPosMixin",
+    "CubeTeleportMixin",
     "LitJolOverlayMixin",
     "ClutterEarlyClientMixin",
     "BoatPaintTextureMixin",

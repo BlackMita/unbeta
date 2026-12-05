@@ -26,11 +26,18 @@ import java.util.function.Consumer;
 
 /**
  * Cube planet: chunks of the faces across an edge are stored far away from the player, outside the square of
- * chunks a player's game keeps around itself. They are kept here instead, so the ground across an edge is there
- * to stand on.
+ * chunks a player's game keeps around itself. They are kept here as well, so the ground across an edge is there
+ * to stand on and to see.
  */
 @Mixin(ClientChunkManager.class)
-public abstract class CubeClientChunksMixin {
+public abstract class CubeClientChunksMixin implements net.unbeta.content.client.cube.CubeFarChunks {
+
+    @Override
+    public java.util.List<WorldChunk> unbeta$farChunks() {
+        synchronized (this.unbeta_far) {
+            return new java.util.ArrayList<>(this.unbeta_far.values());
+        }
+    }
 
     @Shadow @Final ClientWorld world;
 
@@ -65,6 +72,7 @@ public abstract class CubeClientChunksMixin {
         }
         this.world.resetChunkColor(new ChunkPos(x, z));
         this.unbeta_loadedFar = chunk;
+        if (net.unbeta.content.cube.CubeServer.DEBUG) org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("far chunk {} {}", x, z);
         return false;
     }
 
@@ -79,6 +87,16 @@ public abstract class CubeClientChunksMixin {
                                       CallbackInfoReturnable<WorldChunk> cir) {
         if (cir.getReturnValue() == null && this.unbeta_loadedFar != null) cir.setReturnValue(this.unbeta_loadedFar);
         this.unbeta_loadedFar = null;
+        // Every chunk of a cube world is also kept here until the server lets it go. The game's own square of
+        // chunks moves with the player and quietly forgets chunks it no longer covers, but after crossing an edge
+        // the face just left lies far away in storage while still being in sight, and the server will not send
+        // it again.
+        WorldChunk got = cir.getReturnValue();
+        if (got != null && this.unbeta_cube()) {
+            synchronized (this.unbeta_far) {
+                this.unbeta_far.put(ChunkPos.toLong(x, z), got);
+            }
+        }
     }
 
     @Inject(method = "getChunk(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/WorldChunk;", at = @At("RETURN"), cancellable = true)
