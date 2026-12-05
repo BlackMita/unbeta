@@ -31,6 +31,9 @@ public final class CubeLayout {
     /** The full-size depth of the bedrock core below the surface. Smaller cubes get a shallower core. */
     public static final int CORE_DEPTH = 128;
 
+    /** Blocks down the next face that are always kept loaded along an edge near a player. */
+    public static final int NEIGHBOR_BAND = 24;
+
     public final int diameterChunks;
     public final int radius;
     public final int centerY;
@@ -265,8 +268,19 @@ public final class CubeLayout {
         int reach = viewDistance * 16;
         int top = SURFACE_Y + OPEN_HEIGHT;
         int half = this.spacing / 2;
+        // A face bends away over its edge, so from a face little of the next one can be seen: only ground near the
+        // edge, and more of it the higher up and nearer the edge the viewer is. Ground D blocks down the next face,
+        // standing H high, shows over the edge to eyes E above the ground and d away from the edge when D <= E*H/d.
+        // H is taken as the tallest Beta hills (64); a band along each edge is always kept, to walk onto.
+        Direction own = FACES[face];
+        double px = cube[0], py = cube[1] - this.centerY, pz = cube[2];
+        double eyes = Math.max(2.0, px * own.getOffsetX() + py * own.getOffsetY() + pz * own.getOffsetZ() - this.radius + 2.0);
+        int[] ground = new int[3];
         for (int g = 0; g < FACES.length; g++) {
-            if (g == face) continue;
+            if (g == face || FACES[g] == own.getOpposite()) continue;
+            Direction other = FACES[g];
+            double toEdge = Math.max(4.0, this.radius - (px * other.getOffsetX() + py * other.getOffsetY() + pz * other.getOffsetZ()));
+            double deepest = Math.max(NEIGHBOR_BAND, eyes * 64.0 / toEdge);
             this.toStorage(g, cube[0], cube[1], cube[2], viewer);
             int offset = this.offsetX(g);
             int minChunkX = Math.floorDiv(Math.max(viewer[0] - reach, offset - half), 16);
@@ -278,6 +292,10 @@ public final class CubeLayout {
                     int midX = chunkX * 16 + 8, midZ = chunkZ * 16 + 8;
                     // Only the ground of the face and a chunk around it: the rest of a region is sky.
                     if (Math.max(Math.abs(midX - offset), Math.abs(midZ)) > this.radius + 16) continue;
+                    // How far down the next face this chunk lies, from the shared edge.
+                    this.toCube(g, midX, SURFACE_Y, midZ, ground);
+                    double down = this.radius - (ground[0] * own.getOffsetX() + (ground[1] - this.centerY) * own.getOffsetY() + ground[2] * own.getOffsetZ());
+                    if (down - 8 > deepest) continue;
                     long dx = Math.max(0, Math.abs(viewer[0] - midX) - 8);
                     long dz = Math.max(0, Math.abs(viewer[2] - midZ) - 8);
                     int floor = this.centerY + Math.max(Math.abs(midX - offset), Math.abs(midZ)) - 8;

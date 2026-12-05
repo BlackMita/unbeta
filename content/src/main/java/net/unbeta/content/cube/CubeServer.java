@@ -44,6 +44,9 @@ public final class CubeServer {
     /** Blocks past the diagonal at which an entity moves onto the next face. */
     public static final double CROSSING_MARGIN = 1.0;
 
+    /** How many chunks away at most the ground across an edge is loaded. */
+    public static final int EXTRA_VIEW = 8;
+
     /** Test logging (start the game with -Dunbeta.cube.debug=true). */
     public static final boolean DEBUG = Boolean.getBoolean("unbeta.cube.debug");
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Unbeta Cube");
@@ -87,6 +90,12 @@ public final class CubeServer {
         }
         for (Entity e : crossing) cross(world, layout, e);
         for (ServerPlayerEntity p : world.getPlayers()) updateExtra(world, layout, p);
+        if (DEBUG && world.getTime() % 100 == 0) {
+            int extra = 0;
+            for (LongSet set : EXTRA.values()) extra += set.size();
+            LOG.info("cube load: mspt {} loaded chunks {} extra {}", String.format("%.1f", world.getServer().getTickTime()),
+                    world.getChunkManager().getLoadedChunkCount(), extra);
+        }
     }
 
     // ------------------------------------------------------------------ crossing an edge
@@ -215,12 +224,17 @@ public final class CubeServer {
         LongSet want = WANT_NOW.remove(player.getUuid());
         CubeLayout layout = Cube.of(world);
         if (before == null || layout == null) return;
+        // Most moves stay in the same section; nothing across an edge changes then, apart from now and then.
+        Long last = LAST_SECTION.get(player.getUuid());
+        if (before.equals(player.getWatchedSection()) && last != null && last == ChunkSectionPos.from(player).asLong()
+                && world.getTime() % 20 != 0) return;
         updateExtra(world, layout, player, before, want);
     }
 
     private static LongSet wanted(ServerWorld world, CubeLayout layout, ServerPlayerEntity player) {
         // As far as the player can see (only the ground of each face counts, see collectNeighborChunks).
-        int view = world.getServer().getPlayerManager().getViewDistance();
+        // Never farther than 8 chunks: each chunk across an edge also makes the game prepare the chunks around it.
+        int view = Math.min(EXTRA_VIEW, world.getServer().getPlayerManager().getViewDistance());
         LongSet want = new LongOpenHashSet();
         layout.collectNeighborChunks(player.getBlockX(), player.getBlockY(), player.getBlockZ(), view, want);
         return want;
