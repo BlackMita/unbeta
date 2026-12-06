@@ -44,7 +44,7 @@ public final class CubeServer {
 
 
     /** How many chunks away at most the ground across an edge is loaded. */
-    public static final int EXTRA_VIEW = 8;
+    public static final int EXTRA_VIEW = 10;
 
     /** Test logging (start the game with -Dunbeta.cube.debug=true). */
     public static final boolean DEBUG = Boolean.getBoolean("unbeta.cube.debug");
@@ -156,7 +156,9 @@ public final class CubeServer {
         double margin = e instanceof ServerPlayerEntity || steered ? CubeCrossing.SERVER_PLAYER_MARGIN : CubeCrossing.MARGIN;
         // A mob steps over at its feet, as a player does: just past the line, while its feet are still on the
         // ground at the edge, so it walks over instead of tipping off and falling.
-        boolean walker = e instanceof MobEntity && !(e instanceof ServerPlayerEntity) && !steered;
+        // A minecart too: it rolls off the end of the rail at the edge onto the rail over it, without dropping.
+        boolean walker = (e instanceof MobEntity || e instanceof net.minecraft.entity.vehicle.AbstractMinecartEntity)
+                && !(e instanceof ServerPlayerEntity) && !steered;
         CubeCrossing.Plan plan = walker ? CubeCrossing.plan(world, layout, e, CubeCrossing.MOB_FEET_MARGIN, true)
                 : CubeCrossing.plan(world, layout, e, margin);
         // A mob that has just come over an edge does not go straight back: it settles on its new face first, so it
@@ -361,7 +363,7 @@ public final class CubeServer {
 
     private static LongSet wanted(ServerWorld world, CubeLayout layout, ServerPlayerEntity player) {
         // As far as the player can see (only the ground of each face counts, see collectNeighborChunks).
-        // Never farther than 8 chunks: each chunk across an edge also makes the game prepare the chunks around it.
+        // Never farther than EXTRA_VIEW chunks: each chunk across an edge also makes the game prepare the chunks around it.
         int view = Math.min(EXTRA_VIEW, world.getServer().getPlayerManager().getViewDistance());
         LongSet want = new LongOpenHashSet();
         layout.collectNeighborChunks(player.getBlockX(), player.getBlockY(), player.getBlockZ(), view, want);
