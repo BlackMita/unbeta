@@ -34,7 +34,9 @@ public abstract class CubeHoldContextMixin {
             for (RegistryEntry<StructureSet> entry : calculator.getStructureSets()) {
                 StructureSet set = entry.value();
                 boolean mine = set.placement() instanceof CubeHoldPlacement p ? p.kind == kind
-                        : kind == CubeHolds.Kind.STRONGHOLD && set.placement() instanceof ConcentricRingsStructurePlacement r && r.getCount() >= 8;
+                        : kind == CubeHolds.Kind.STRONGHOLD ? set.placement() instanceof ConcentricRingsStructurePlacement r && r.getCount() >= 8
+                        : kind == CubeHolds.Kind.VILLAGE && set.placement() instanceof net.minecraft.world.gen.chunk.placement.RandomSpreadStructurePlacement
+                          && ((StructurePlacementSaltAccess) set.placement()).unbeta$salt() == CubeHolds.VILLAGE_SALT;
                 if (!mine) continue;
                 for (StructureSet.WeightedEntry e : set.structures()) {
                     var structure = e.structure().value();

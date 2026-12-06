@@ -22,6 +22,6 @@ public abstract class CubeStrongholdFindMixin {
         CubeLayout layout = Cube.layout();
         if (layout == null || placement.getCount() < 8) return;
         StructurePlacementCalculator self = (StructurePlacementCalculator) (Object) this;
-        cir.setReturnValue(CubeHolds.all(CubeHolds.Kind.STRONGHOLD, layout, self.getStructureSeed()));
+        cir.setReturnValue(CubeHolds.plan(CubeHolds.Kind.STRONGHOLD, layout, self.getStructureSeed(), null));
     }
 }

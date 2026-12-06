@@ -27,6 +27,8 @@ public final class SkyholdSpawnGuard {
     }
 
     public static boolean tooClose(int x, int z) {
+        // On a cube planet there is no spreading out from spawn: holds may stand on any face, spawn's too.
+        if (net.unbeta.content.cube.Cube.layout() != null) return false;
         long min = (long) MIN_DISTANCE * MIN_DISTANCE;
         return sq(x, z) < min || sq(x - spawnX, z - spawnZ) < min;
     }

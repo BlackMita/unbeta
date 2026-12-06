@@ -397,13 +397,14 @@ public final class PlanetScreen extends Screen {
         }
         // Which kind of hold each face has (one kind a face).
         yy += 6;
-        CubeHolds.Kind[] faceKinds = CubeHolds.faceKinds(m.layout, m.seed);
+        var holdFaces = CubeHolds.holdFaces(m.layout, m.seed);
         ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.holds").formatted(Formatting.UNDERLINE), x, yy, 0xFFD080);
         yy += 12;
         for (CubeHolds.Kind kind : CubeHolds.Kind.values()) {
-            int faces = 0;
-            for (CubeHolds.Kind fk : faceKinds) if (fk == kind) faces++;
-            Text line = CubeHolds.fits(kind, m.layout) ? Text.translatable("unbeta-content.planet.holds." + kind.id, faces)
+            if (!kind.hold()) continue;
+            Integer face = holdFaces.get(kind);
+            Text line = face != null ? Text.translatable("unbeta-content.planet.holds." + kind.id,
+                    Text.translatable("unbeta-content.cube.face." + CubeLayout.FACE_KEYS[face]))
                     : Text.translatable("unbeta-content.planet.holds.too_small." + kind.id);
             for (var l : this.textRenderer.wrapLines(line, SIDE)) {
                 ctx.drawText(this.textRenderer, l, x, yy, 0xE0C8A0, false);

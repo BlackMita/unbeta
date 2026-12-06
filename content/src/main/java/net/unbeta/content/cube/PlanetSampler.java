@@ -225,17 +225,18 @@ public final class PlanetSampler {
             if (!wanted.test(key) || !this.listed(set, key)) continue;
             List<ChunkPos> places = new ArrayList<>();
             CubeHolds.Kind hold = set.placement() instanceof CubeHoldPlacement hp ? hp.kind
-                    : set.placement() instanceof ConcentricRingsStructurePlacement r && r.getCount() >= 8 ? CubeHolds.Kind.STRONGHOLD : null;
+                    : set.placement() instanceof ConcentricRingsStructurePlacement r && r.getCount() >= 8 ? CubeHolds.Kind.STRONGHOLD
+                    : set.placement() instanceof RandomSpreadStructurePlacement
+                      && ((net.unbeta.content.mixin.StructurePlacementSaltAccess) set.placement()).unbeta$salt() == CubeHolds.VILLAGE_SALT ? CubeHolds.Kind.VILLAGE : null;
             if (hold != null) {
                 // Holds stand spread over each face (CubeHolds), as in the world, with the world rules chosen here.
                 Map<ChunkPos, Boolean> tried = new java.util.HashMap<>();
                 java.util.function.Predicate<ChunkPos> builds = this.templates == null ? null
                         : p -> tried.computeIfAbsent(p, q -> this.built(set, q));
-                for (int face = 0; face < CubeLayout.FACES.length && !cancelled.getAsBoolean(); face++) {
-                    for (ChunkPos p : CubeHolds.chosen(hold, this.layout, this.seed, face, builds)) {
-                        boolean ok = builds != null ? builds.test(p) : this.fitsOnFace(p.getCenterX(), p.getCenterZ(), this.margin(key));
-                        if (ok && !places.contains(p)) places.add(p);
-                    }
+                for (ChunkPos p : CubeHolds.plan(hold, this.layout, this.seed, builds)) {
+                    if (cancelled.getAsBoolean()) break;
+                    boolean ok = builds != null ? builds.test(p) : this.fitsOnFace(p.getCenterX(), p.getCenterZ(), this.margin(key));
+                    if (ok && !places.contains(p)) places.add(p);
                 }
             } else if (set.placement() instanceof RandomSpreadStructurePlacement spread) {
                 int spacing = spread.getSpacing();
@@ -341,8 +342,7 @@ public final class PlanetSampler {
         if (this.templates != null) return this.fitsOnFace(x, z, 0) && this.built(set, start);
         if (!this.fitsOnFace(x, z, this.margin(key))) return false;
         // Unbeta's own strongholds keep away from spawn (the middle of the top face).
-        if (set.structures().get(0).structure().getKey().map(k -> k.getValue().getNamespace().equals("unbeta-content")).orElse(false)
-                && net.unbeta.content.skyhold.SkyholdSpawnGuard.tooClose(x, z)) return false;
+
         RegistryEntry<Biome> biome = this.biomeAt(x, z);
         for (StructureSet.WeightedEntry e : set.structures()) {
             if (e.structure().value().getValidBiomes().contains(biome)) return true;
