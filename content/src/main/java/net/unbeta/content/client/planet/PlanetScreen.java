@@ -71,6 +71,8 @@ public final class PlanetScreen extends Screen {
     private final WorldCreator creator;
     private final ChunkGenerator template;
     private final DynamicRegistryManager registries;
+    private final @Nullable PlanetPieces pieces;
+    private final net.minecraft.world.HeightLimitView heights;
     private String seedText;
     private int chunks;
     private @Nullable PlanetMap map;
@@ -81,6 +83,12 @@ public final class PlanetScreen extends Screen {
     private boolean dragging;
     private long lastFrame = Util.getMeasuringTimeMs();
     private int scrollLeft, scrollRight;
+    /** What the seed finder looks for: ticked biomes and structures (kept when the seed or size changes). */
+    private final java.util.Set<RegistryEntry<Biome>> tickedBiomes = new java.util.LinkedHashSet<>();
+    private final java.util.Set<RegistryKey<StructureSet>> tickedStructures = new java.util.LinkedHashSet<>();
+    private @Nullable PlanetSearch search;
+    private ButtonWidget searchButton;
+    private static final int ROW = 11;
 
     public PlanetScreen(CreateWorldScreen parent, ChunkGenerator template, DynamicRegistryManager registries) {
         super(Text.translatable("unbeta-content.planet.title"));
@@ -91,13 +99,22 @@ public final class PlanetScreen extends Screen {
         this.seedText = this.creator.getSeed();
         if (this.seedText.isBlank()) this.seedText = String.valueOf(new Random().nextLong());
         this.chunks = this.creator.getGameRules().getInt(net.unbeta.content.cube.Cube.RULE);
+        this.pieces = PlanetPieces.open(parent, registries);
+        var type = this.creator.getGeneratorOptionsHolder().selectedDimensions().getOrEmpty(net.minecraft.world.dimension.DimensionOptions.OVERWORLD)
+                .map(o -> o.dimensionTypeEntry().value()).orElse(null);
+        this.heights = type == null ? net.minecraft.world.HeightLimitView.create(CubeLayout.STORAGE_MIN_Y, 384)
+                : net.minecraft.world.HeightLimitView.create(type.minY(), type.height());
+    }
+
+    private net.minecraft.structure.@Nullable StructureTemplateManager templates() {
+        return this.pieces == null ? null : this.pieces.templates;
     }
 
     @Override
     protected void init() {
         int y = this.height - BOTTOM + 6;
         int left = this.width / 2 - 155;
-        this.seedBox = new TextFieldWidget(this.textRenderer, left + 40, y, 160, 20, Text.translatable("selectWorld.enterSeed"));
+        this.seedBox = new TextFieldWidget(this.textRenderer, left + 40, y, 130, 20, Text.translatable("selectWorld.enterSeed"));
         this.seedBox.setMaxLength(32);
         this.seedBox.setText(this.seedText);
         this.seedBox.setChangedListener(text -> {
@@ -106,10 +123,14 @@ public final class PlanetScreen extends Screen {
         });
         this.addDrawableChild(this.seedBox);
         this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta-content.planet.random"), b -> {
+            this.stopSearch();
             this.seedBox.setText(String.valueOf(new Random().nextLong()));
             this.typingTicks = 0;
-        }).dimensions(left + 204, y, 106, 20).tooltip(Tooltip.of(Text.translatable("unbeta-content.planet.random.tooltip"))).build());
+        }).dimensions(left + 174, y, 66, 20).tooltip(Tooltip.of(Text.translatable("unbeta-content.planet.random.tooltip"))).build());
 
+        this.searchButton = this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta-content.planet.search"), b -> this.toggleSearch())
+                .dimensions(left + 244, y, 66, 20).build());
+        this.updateSearchButton();
         List<Integer> sizes = new ArrayList<>();
         for (CubeSizes.Size s : CubeSizes.ALL) sizes.add(s.chunks());
         if (!sizes.contains(this.chunks)) {
@@ -121,6 +142,7 @@ public final class PlanetScreen extends Screen {
                 .tooltip(v -> Tooltip.of(Text.translatable("unbeta-content.cube.tooltip", v, v * 16)))
                 .build(left, y2, 150, 20, Text.translatable("unbeta-content.planet.size"), (b, v) -> {
                     this.chunks = v;
+                    this.stopSearch();
                     this.remap();
                 }));
         this.addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> this.done()).dimensions(left + 160, y2, 74, 20).build());
@@ -138,7 +160,7 @@ public final class PlanetScreen extends Screen {
         if (this.map != null) this.map.cancelled = true;
         this.typingTicks = -1;
         this.map = new PlanetMap(seedOf(this.seedText), this.chunks);
-        this.map.start(this.template, this.registries, POOL, THREADS);
+        this.map.start(this.template, this.registries, this.templates(), this.heights, POOL, THREADS);
         this.scrollLeft = this.scrollRight = 0;
     }
 
@@ -148,7 +170,42 @@ public final class PlanetScreen extends Screen {
         return parsed.isPresent() ? parsed.getAsLong() : new Random().nextLong();
     }
 
+    // ------------------------------------------------------------------ the seed finder
+
+    private void toggleSearch() {
+        if (this.search != null && this.search.running()) {
+            this.stopSearch();
+            return;
+        }
+        if (this.tickedBiomes.isEmpty() && this.tickedStructures.isEmpty()) return;
+        this.search = new PlanetSearch(this.tickedBiomes, this.tickedStructures);
+        this.search.start(this.template, this.registries, this.templates(), this.heights, this.chunks, POOL, THREADS);
+        // The preview stops while the search has the threads.
+        if (this.map != null) this.map.cancelled = true;
+        this.updateSearchButton();
+    }
+
+    private void stopSearch() {
+        PlanetSearch s = this.search;
+        if (s != null && s.running()) {
+            s.stopped = true;
+            // Back to mapping the seed in the box (the search had stopped the preview).
+            if (this.map != null && this.map.cancelled) this.remap();
+        }
+        this.updateSearchButton();
+    }
+
+    private void updateSearchButton() {
+        if (this.searchButton == null) return;
+        boolean running = this.search != null && this.search.running();
+        this.searchButton.setMessage(Text.translatable(running ? "unbeta-content.planet.stop" : "unbeta-content.planet.search"));
+        this.searchButton.active = running || !this.tickedBiomes.isEmpty() || !this.tickedStructures.isEmpty();
+        this.searchButton.setTooltip(Tooltip.of(Text.translatable(this.searchButton.active ? "unbeta-content.planet.search.tooltip"
+                : "unbeta-content.planet.search.none")));
+    }
+
     private void done() {
+        this.stopSearch();
         this.creator.setSeed(this.seedText);
         CubeOption.write(this.creator, this.chunks);
         this.close();
@@ -157,13 +214,27 @@ public final class PlanetScreen extends Screen {
     @Override
     public void close() {
         if (this.map != null) this.map.cancelled = true;
+        if (this.search != null) this.search.stopped = true;
+        // The pieces are let go a little later, once the background work has noticed it should stop.
+        if (this.pieces != null) POOL.execute(this.pieces::close);
         if (this.client != null) this.client.setScreen(this.parent);
     }
 
     @Override
     public void tick() {
         this.seedBox.tick();
-        if (this.typingTicks > 0 && --this.typingTicks == 0) this.remap();
+        if (this.typingTicks > 0 && --this.typingTicks == 0) {
+            this.stopSearch();
+            this.remap();
+        }
+        PlanetSearch s = this.search;
+        if (s != null && s.foundOne() && s.found != Long.MIN_VALUE + 1) {
+            long seed = s.found;
+            s.found = Long.MIN_VALUE + 1;          // taken
+            this.seedBox.setText(String.valueOf(seed));
+            this.remap();
+        }
+        this.updateSearchButton();
     }
 
     // ------------------------------------------------------------------ drawing
@@ -264,15 +335,20 @@ public final class PlanetScreen extends Screen {
         synchronized (m.palette) {
             palette = new ArrayList<>(m.palette);
         }
-        int row = 11, top = y + 14, bottom = this.height - BOTTOM - 4;
+        int row = ROW, top = y + 14, bottom = this.height - BOTTOM - 4;
         int fits = (bottom - top) / row;
         this.scrollLeft = MathHelper.clamp(this.scrollLeft, 0, Math.max(0, palette.size() - fits));
         for (int k = this.scrollLeft; k < palette.size() && k - this.scrollLeft < fits; k++) {
             int yy = top + (k - this.scrollLeft) * row;
             boolean has = k < present.length && present[k];
-            int color = PlanetColors.of(palette.get(k));
-            ctx.fill(x, yy, x + 8, yy + 8, 0xFF000000 | (has ? color : dim(color)));
-            ctx.drawText(this.textRenderer, this.textRenderer.trimToWidth(biomeName(palette.get(k)), SIDE - 12), x + 12, yy, has ? WHITE : GREY, has);
+            RegistryEntry<Biome> biome = palette.get(k);
+            this.drawTick(ctx, x, yy, this.tickedBiomes.contains(biome));
+            int color = PlanetColors.of(biome);
+            ctx.fill(x + 11, yy, x + 19, yy + 8, 0xFF000000 | (has ? color : dim(color)));
+            String rate = this.rate(biome);
+            int nameWidth = SIDE - 23 - (rate.isEmpty() ? 0 : this.textRenderer.getWidth(rate) + 3);
+            ctx.drawText(this.textRenderer, this.textRenderer.trimToWidth(biomeName(biome), nameWidth), x + 23, yy, has ? WHITE : GREY, has);
+            if (!rate.isEmpty()) ctx.drawText(this.textRenderer, rate, x + SIDE - this.textRenderer.getWidth(rate), yy, 0x9FD89F, false);
         }
     }
 
@@ -292,18 +368,24 @@ public final class PlanetScreen extends Screen {
         int x = this.width - GAP - SIDE, y = TOP;
         ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.structures").formatted(Formatting.UNDERLINE), x, y, WHITE);
         Map<RegistryKey<StructureSet>, PlanetSampler.Found> found = m.structures;
-        if (found == null) {
+        List<RegistryKey<StructureSet>> kinds = m.structureKinds;
+        if (kinds.isEmpty()) {
             ctx.drawText(this.textRenderer, Text.translatable("unbeta-content.planet.waiting"), x, y + 14, GREY, false);
             return;
         }
         int k = 0;
-        for (PlanetSampler.Found f : found.values()) {
+        for (RegistryKey<StructureSet> key : kinds) {
+            PlanetSampler.Found f = found == null ? null : found.get(key);
+            if (f == null) f = new PlanetSampler.Found(key, found == null ? null : List.of());
             int yy = y + 14 + k++ * 11;
-            int count = f.places().size();
+            int count = f.places() == null ? -1 : f.places().size();
             Text name = structureName(f.key());
-            String line = this.textRenderer.trimToWidth(name, SIDE - 24).getString();
-            ctx.drawText(this.textRenderer, line, x, yy, count > 0 ? WHITE : GREY, count > 0);
-            String num = String.valueOf(count);
+            this.drawTick(ctx, x, yy, this.tickedStructures.contains(f.key()));
+            String rate = this.rate(f.key());
+            String line = this.textRenderer.trimToWidth(name, SIDE - 36 - (rate.isEmpty() ? 0 : this.textRenderer.getWidth(rate) + 3)).getString();
+            ctx.drawText(this.textRenderer, line, x + 11, yy, count > 0 ? WHITE : count < 0 ? DIM : GREY, count > 0);
+            if (!rate.isEmpty()) ctx.drawText(this.textRenderer, rate, x + SIDE - 18 - this.textRenderer.getWidth(rate), yy, 0x9FD89F, false);
+            String num = count < 0 ? "..." : String.valueOf(count);
             ctx.drawText(this.textRenderer, num, x + SIDE - this.textRenderer.getWidth(num), yy, count > 0 ? WHITE : GREY, count > 0);
         }
         int yy = y + 14 + k * 11 + 6;
@@ -311,6 +393,21 @@ public final class PlanetScreen extends Screen {
             ctx.drawText(this.textRenderer, line, x, yy, GREY, false);
             yy += 10;
         }
+    }
+
+    /** A tick box: a small frame, filled when ticked. */
+    private void drawTick(DrawContext ctx, int x, int y, boolean ticked) {
+        ctx.fill(x, y, x + 8, y + 8, 0xFFA0A0A0);
+        ctx.fill(x + 1, y + 1, x + 7, y + 7, 0xFF000000);
+        if (ticked) ctx.fill(x + 2, y + 2, x + 6, y + 6, 0xFFFFFFFF);
+    }
+
+    /** "12%" for a ticked thing while a search is counting, else nothing. */
+    private String rate(Object ticked) {
+        PlanetSearch s = this.search;
+        if (s == null) return "";
+        int p = s.percent(ticked);
+        return p < 0 ? "" : p + "%";
     }
 
     static Text structureName(RegistryKey<StructureSet> key) {
@@ -322,7 +419,14 @@ public final class PlanetScreen extends Screen {
     private void drawProgress(DrawContext ctx, PlanetMap m) {
         int cx = (this.previewLeft() + this.previewRight()) / 2, y = this.height - BOTTOM - 14;
         Text text = null;
-        if (m.failed) text = Text.translatable("unbeta-content.planet.failed");
+        PlanetSearch s = this.search;
+        if (s != null && s.running()) {
+            ctx.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.searching", s.tried.get()), cx, y, 0xFFFF80);
+            return;
+        }
+        if (s != null && s.failed) text = Text.translatable("unbeta-content.planet.failed");
+        else if (s != null && s.foundOne() && m.biomesDone() && m.structures != null) text = Text.translatable("unbeta-content.planet.found", s.tried.get());
+        else if (m.failed) text = Text.translatable("unbeta-content.planet.failed");
         else if (!m.biomesDone()) text = Text.translatable("unbeta-content.planet.mapping", m.done.get() * 100 / Math.max(1, m.total()));
         else if (m.structures == null) text = Text.translatable("unbeta-content.planet.mapping_structures");
         else text = Text.translatable("unbeta-content.planet.drag");
@@ -331,6 +435,35 @@ public final class PlanetScreen extends Screen {
 
     // ------------------------------------------------------------------ input
 
+    /** A click on a row of either list ticks it or unticks it. */
+    private boolean clickRow(double mx, double my) {
+        PlanetMap m = this.map;
+        if (m == null || my < TOP + 14) return false;
+        int k = (int) ((my - TOP - 14) / ROW);
+        if (mx >= GAP && mx < GAP + SIDE) {
+            List<RegistryEntry<Biome>> palette;
+            synchronized (m.palette) {
+                palette = new ArrayList<>(m.palette);
+            }
+            int index = k + this.scrollLeft;
+            if (index < 0 || index >= palette.size() || my >= this.height - BOTTOM - 4) return false;
+            RegistryEntry<Biome> b = palette.get(index);
+            if (!this.tickedBiomes.remove(b)) this.tickedBiomes.add(b);
+        } else if (mx >= this.width - GAP - SIDE && mx < this.width - GAP) {
+            List<RegistryKey<StructureSet>> kinds = m.structureKinds;
+            if (k < 0 || k >= kinds.size()) return false;
+            RegistryKey<StructureSet> key = kinds.get(k);
+            if (!this.tickedStructures.remove(key)) this.tickedStructures.add(key);
+        } else {
+            return false;
+        }
+        net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+                net.minecraft.client.sound.PositionedSoundInstance.master(net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        this.stopSearch();
+        this.updateSearchButton();
+        return true;
+    }
+
     private boolean overPreview(double x, double y) {
         return x >= this.previewLeft() && x < this.previewRight() && y >= TOP && y < this.height - BOTTOM;
     }
@@ -338,6 +471,7 @@ public final class PlanetScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        if (button == 0 && this.clickRow(mouseX, mouseY)) return true;
         if (button == 0 && this.overPreview(mouseX, mouseY)) {
             this.dragging = true;
             return true;

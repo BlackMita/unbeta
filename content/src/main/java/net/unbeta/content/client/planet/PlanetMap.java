@@ -40,6 +40,8 @@ final class PlanetMap {
     /** Per palette index: true once some cell has that biome. */
     volatile boolean[] present = new boolean[0];
     volatile @Nullable Map<RegistryKey<StructureSet>, PlanetSampler.Found> structures;
+    /** The kinds of structure listed, known at once (their counts come later, in {@link #structures}). */
+    volatile List<RegistryKey<StructureSet>> structureKinds = List.of();
     volatile boolean failed;
     volatile boolean cancelled;
     private final AtomicInteger next = new AtomicInteger();
@@ -77,13 +79,15 @@ final class PlanetMap {
     }
 
     /** Starts the work: {@code threads} workers share the cells, and the last one to finish finds the structures. */
-    void start(ChunkGenerator template, DynamicRegistryManager registries, ExecutorService pool, int threads) {
+    void start(ChunkGenerator template, DynamicRegistryManager registries, net.minecraft.structure.@Nullable StructureTemplateManager templates,
+               net.minecraft.world.HeightLimitView heights, ExecutorService pool, int threads) {
         pool.execute(() -> {
-            PlanetSampler sampler = PlanetSampler.create(template, registries, this.seed, this.chunks);
+            PlanetSampler sampler = PlanetSampler.create(template, registries, this.seed, this.chunks, templates, heights);
             if (sampler == null) {
                 this.failed = true;
                 return;
             }
+            this.structureKinds = sampler.structureKinds();
             synchronized (this.palette) {
                 this.palette.addAll(sampler.allBiomes());
                 this.present = new boolean[this.palette.size()];

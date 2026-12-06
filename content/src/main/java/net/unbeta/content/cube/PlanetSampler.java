@@ -37,8 +37,9 @@ public final class PlanetSampler {
 
     /** Blocks from an edge within which a structure is taken not to fit (structures do not cross edges). */
     public static final int EDGE_MARGIN = 48;
+    private static final boolean DEBUG = Boolean.getBoolean("unbeta.planet.debug");
 
-    public final long seed;
+    public long seed;
     public final CubeLayout layout;
     private final DynamicRegistryManager registries;
     private final ChunkGenerator generator;
@@ -47,15 +48,21 @@ public final class PlanetSampler {
     private final Object stepAll;
     private final MultiNoiseUtil.MultiNoiseSampler noise = MultiNoiseUtil.createEmptyMultiNoiseSampler();
     private final int seaLevel;
+    private final Method oceanBiome;
+    /** The structure pieces, to build structures as the world will (null: guess from their usual size instead). */
+    private final net.minecraft.structure.@Nullable StructureTemplateManager templates;
+    private final net.minecraft.world.HeightLimitView heights;
+    private @Nullable NoiseConfig noiseConfig;
 
-    private PlanetSampler(long seed, CubeLayout layout, DynamicRegistryManager registries, ChunkGenerator generator) throws ReflectiveOperationException {
-        this.seed = seed;
+    private PlanetSampler(long seed, CubeLayout layout, DynamicRegistryManager registries, ChunkGenerator generator,
+                          net.minecraft.structure.@Nullable StructureTemplateManager templates, net.minecraft.world.HeightLimitView heights) throws ReflectiveOperationException {
+        this.templates = templates;
+        this.heights = heights;
         this.layout = layout;
         this.registries = registries;
         this.generator = generator;
-        generator.getClass().getMethod("initProvider", long.class).invoke(generator, seed);
-        Object source = generator.getBiomeSource();
-        source.getClass().getMethod("initProvider", long.class).invoke(source, seed);
+        this.reseed(seed);
+        this.oceanBiome = generator.getBiomeSource().getClass().getMethod("getOceanBiome", int.class, int.class, int.class);
         this.injector = generator.getClass().getMethod("getBiomeInjector").invoke(generator);
         Class<?> step = Class.forName("mod.bluestaggo.modernerbeta.world.biome.injector.BiomeInjector$BiomeInjectionStep");
         Object all = null;
@@ -66,11 +73,41 @@ public final class PlanetSampler {
         this.seaLevel = generator.getSeaLevel();
     }
 
+    /** Switches this sampler to another seed (for a seed search: one sampler per thread, reseeded for each try). */
+    public void reseed(long seed) throws ReflectiveOperationException {
+        this.seed = seed;
+        this.noiseConfig = null;
+        this.generator.getClass().getMethod("initProvider", long.class).invoke(this.generator, seed);
+        Object source = this.generator.getBiomeSource();
+        source.getClass().getMethod("initProvider", long.class).invoke(source, seed);
+    }
+
+    /** The land biome the climate gives a storage column, without working out the ground (quick, for a search). */
+    public RegistryEntry<Biome> landClimate(int x, int z) {
+        return this.generator.getBiomeSource().getBiome(x >> 2, this.seaLevel >> 2, z >> 2, this.noise);
+    }
+
+    /** The sea biome the climate gives a storage column, where it is sea. */
+    @SuppressWarnings("unchecked")
+    public RegistryEntry<Biome> seaClimate(int x, int z) {
+        try {
+            return (RegistryEntry<Biome>) this.oceanBiome.invoke(this.generator.getBiomeSource(), x >> 2, this.seaLevel >> 2, z >> 2);
+        } catch (ReflectiveOperationException e) {
+            return this.landClimate(x, z);
+        }
+    }
+
     /**
      * A sampler for the planet that {@code template} (the overworld generator of a world about to be made) would
      * make with this seed and size; null when it is not a Moderner Beta generator.
      */
     public static @Nullable PlanetSampler create(ChunkGenerator template, DynamicRegistryManager registries, long seed, int chunks) {
+        return create(template, registries, seed, chunks, null, net.minecraft.world.HeightLimitView.create(CubeLayout.STORAGE_MIN_Y, 384));
+    }
+
+    /** As above; with {@code templates}, structures are built as the world will build them, so their counts are true. */
+    public static @Nullable PlanetSampler create(ChunkGenerator template, DynamicRegistryManager registries, long seed, int chunks,
+                                                 net.minecraft.structure.@Nullable StructureTemplateManager templates, net.minecraft.world.HeightLimitView heights) {
         try {
             // A copy, so the generator of the world itself is left alone.
             RegistryOps<NbtElement> ops = RegistryOps.of(NbtOps.INSTANCE, registries);
@@ -79,7 +116,7 @@ public final class PlanetSampler {
             if (nbt == null) return null;
             ChunkGenerator copy = ChunkGenerator.CODEC.parse(ops, nbt).result().orElse(null);
             if (copy == null) return null;
-            return new PlanetSampler(seed, new CubeLayout(chunks), registries, copy);
+            return new PlanetSampler(seed, new CubeLayout(chunks), registries, copy, templates, heights);
         } catch (Throwable t) {
             org.slf4j.LoggerFactory.getLogger("Unbeta Cube").warn("Can't preview the planet: {}", t.toString());
             return null;
@@ -118,12 +155,34 @@ public final class PlanetSampler {
         }
     }
 
-    /** True when a block lies on a face far enough from every edge for a structure there to be built. */
-    public boolean fitsOnFace(int x, int z) {
+    /** True when a block lies on a face at least {@code margin} blocks from every edge. */
+    public boolean fitsOnFace(int x, int z, int margin) {
         if (!this.layout.inRegion(x, z)) return false;
         int face = this.layout.faceIndexAt(x);
         int u = x - this.layout.offsetX(face);
-        return Math.max(Math.abs(u), Math.abs(z)) <= this.layout.radius - EDGE_MARGIN;
+        return Math.max(Math.abs(u), Math.abs(z)) <= this.layout.radius - margin;
+    }
+
+    /**
+     * How far from every edge a structure's start must be for all of it to fit on its face (CubeStructureMixin):
+     * its usual reach from its start, plus how far it goes below the ground (deep down a face's space is narrower).
+     * Measured on beta worlds; a structure of another mod gets {@link #EDGE_MARGIN}.
+     */
+    /** Test aid: when 0 or more, every structure uses this margin. */
+    private int marginOverride = -1;
+
+    private int margin(RegistryKey<StructureSet> key) {
+        return this.marginOverride >= 0 ? this.marginOverride : marginFor(key);
+    }
+
+    static int marginFor(RegistryKey<StructureSet> key) {
+        return switch (key.getValue().toString()) {
+            case "minecraft:villages" -> 105;            // reach ~95, down to ~y 51
+            case "unbeta-content:darkholds" -> 72;       // reach ~38, down to ~y 30
+            case "unbeta-content:skyholds" -> 114;       // reach ~112, in the sky
+            case "minecraft:strongholds" -> 130;         // reach ~70, deep underground
+            default -> EDGE_MARGIN;
+        };
     }
 
     /** One kind of structure (a structure set), and where on the planet it will likely stand. */
@@ -135,6 +194,27 @@ public final class PlanetSampler {
      * edges and its biome suits the structure. Stops early (returning what it has) when {@code cancelled} says so.
      */
     public Map<RegistryKey<StructureSet>, Found> structures(BooleanSupplier cancelled) {
+        return this.structures(cancelled, key -> true);
+    }
+
+    /** As {@link #structures(BooleanSupplier)}, for only the structure sets {@code wanted} accepts. */
+    public Map<RegistryKey<StructureSet>, Found> structures(BooleanSupplier cancelled, java.util.function.Predicate<RegistryKey<StructureSet>> wanted) {
+        // Structures are laid out by the cube's own rules (its ground and edges), as in the world. (The biome map
+        // leaves them out: they matter only right at the edges, and cost time.)
+        CubeLayout before = Cube.layout();
+        if (before == null) Cube.preview(this.layout);
+        try {
+            // Afresh: the ground worked out so far (for the biome map) was without the cube's rules.
+            if (before == null) this.reseed(this.seed);
+            return this.structuresAs(cancelled, wanted);
+        } catch (ReflectiveOperationException e) {
+            return Map.of();
+        } finally {
+            if (before == null) Cube.preview(null);
+        }
+    }
+
+    private Map<RegistryKey<StructureSet>, Found> structuresAs(BooleanSupplier cancelled, java.util.function.Predicate<RegistryKey<StructureSet>> wanted) {
         Map<RegistryKey<StructureSet>, Found> out = new LinkedHashMap<>();
         var sets = this.registries.get(RegistryKeys.STRUCTURE_SET);
         StructurePlacementCalculator calculator = null;
@@ -142,15 +222,7 @@ public final class PlanetSampler {
             if (cancelled.getAsBoolean()) break;
             StructureSet set = entry.value();
             RegistryKey<StructureSet> key = entry.registryKey();
-            if (set.structures().isEmpty() || key.getValue().getPath().equals("mineshafts")) continue;
-            // Only structures that can stand in this planet's biomes (Moderner Beta also has some for other kinds of world).
-            boolean possible = false;
-            for (StructureSet.WeightedEntry e : set.structures()) {
-                for (RegistryEntry<Biome> b : this.generator.getBiomeSource().getBiomes()) {
-                    if (e.structure().value().getValidBiomes().contains(b)) { possible = true; break; }
-                }
-            }
-            if (!possible) continue;
+            if (!wanted.test(key) || !this.listed(set, key)) continue;
             List<ChunkPos> places = new ArrayList<>();
             if (set.placement() instanceof RandomSpreadStructurePlacement spread) {
                 int spacing = spread.getSpacing();
@@ -161,17 +233,34 @@ public final class PlanetSampler {
                     for (int cx = cellX0; cx <= cellX1; cx++) {
                         for (int cz = cellZ0; cz <= cellZ1; cz++) {
                             ChunkPos start = spread.getStartChunk(this.seed, cx * spacing, cz * spacing);
-                            if (this.suits(set, start)) places.add(start);
+                            // A cell of a wide spacing covers several faces' regions: count each place once.
+                            if (!places.contains(start) && this.suits(set, key, start)) places.add(start);
                         }
                     }
                 }
             } else if (set.placement() instanceof ConcentricRingsStructurePlacement rings) {
                 if (calculator == null) {
-                    NoiseConfig noiseConfig = NoiseConfig.create(this.registries.createRegistryLookup(), Cube.SETTINGS, this.seed);
-                    calculator = StructurePlacementCalculator.create(noiseConfig, this.seed, this.generator.getBiomeSource(), sets.streamEntries().map(e -> (RegistryEntry<StructureSet>) e));
+                    // As the world makes it (the list of sets given this way, not another: the rings come out differently).
+                    calculator = StructurePlacementCalculator.create(this.noiseConfig(), this.seed, this.generator.getBiomeSource(),
+                            this.registries.getWrapperOrThrow(RegistryKeys.STRUCTURE_SET));
                 }
-                List<ChunkPos> all = calculator.getPlacementPositions(rings);
-                if (all != null) for (ChunkPos p : all) if (this.fitsOnFace(p.getCenterX(), p.getCenterZ())) places.add(p);
+                List<ChunkPos> all;
+                // The world works these out as it opens, before it knows it is a cube: so without the cube's rules.
+                CubeLayout rule = Cube.layout();
+                Cube.preview(null);
+                try {
+                    all = calculator.getPlacementPositions(rings);
+                } finally {
+                    if (rule != null && rule == this.layout) Cube.preview(rule);
+                }
+                if (DEBUG && all != null) org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("planet debug: rings {}", all.subList(0, Math.min(6, all.size())));
+                if (all != null) {
+                    for (ChunkPos p : all) {
+                        if (cancelled.getAsBoolean()) break;
+                        if (this.templates != null ? this.fitsOnFace(p.getCenterX(), p.getCenterZ(), 0) && this.built(set, p)
+                                : this.fitsOnFace(p.getCenterX(), p.getCenterZ(), this.margin(key))) places.add(p);
+                    }
+                }
             } else {
                 continue;
             }
@@ -180,9 +269,64 @@ public final class PlanetSampler {
         return out;
     }
 
-    private boolean suits(StructureSet set, ChunkPos start) {
+    /**
+     * True for the structure sets the planet shows: those that build anything (except mineshafts, which are
+     * everywhere) and can stand in this planet's biomes (Moderner Beta also has some for other kinds of world).
+     */
+    private boolean listed(StructureSet set, RegistryKey<StructureSet> key) {
+        if (set.structures().isEmpty() || key.getValue().getPath().equals("mineshafts")) return false;
+        if (!(set.placement() instanceof RandomSpreadStructurePlacement) && !(set.placement() instanceof ConcentricRingsStructurePlacement)) return false;
+        for (StructureSet.WeightedEntry e : set.structures()) {
+            for (RegistryEntry<Biome> b : this.generator.getBiomeSource().getBiomes()) {
+                if (e.structure().value().getValidBiomes().contains(b)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** The kinds of structure the planet shows, in the order {@link #structures} gives them. */
+    public List<RegistryKey<StructureSet>> structureKinds() {
+        List<RegistryKey<StructureSet>> out = new ArrayList<>();
+        for (var entry : this.registries.get(RegistryKeys.STRUCTURE_SET).streamEntries().toList()) {
+            if (this.listed(entry.value(), entry.registryKey())) out.add(entry.registryKey());
+        }
+        return out;
+    }
+
+    private NoiseConfig noiseConfig() {
+        // As the world makes it for a generator of its own kind (Moderner Beta's is not the game's noise generator).
+        if (this.noiseConfig == null) this.noiseConfig = NoiseConfig.create(net.minecraft.world.gen.chunk.ChunkGeneratorSettings.createMissingSettings(),
+                this.registries.getWrapperOrThrow(RegistryKeys.NOISE_PARAMETERS), this.seed);
+        return this.noiseConfig;
+    }
+
+    /**
+     * True when the world will build a structure of this set starting in this chunk, all of it on one face: the
+     * structure is laid out as the world lays it out (its pieces, the ground and biomes under it), then checked to
+     * fit. Like the world, it tries the set's structures in turn until one can stand there.
+     */
+    private boolean built(StructureSet set, ChunkPos start) {
+        for (StructureSet.WeightedEntry e : set.structures()) {
+            var structure = e.structure().value();
+            try {
+                net.minecraft.structure.StructureStart st = structure.createStructureStart(this.registries, this.generator,
+                        this.generator.getBiomeSource(), this.noiseConfig(), this.templates, this.seed, start, 0, this.heights,
+                        b -> structure.getValidBiomes().contains(b));
+                if (DEBUG) org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("planet debug: {} at {} children {} box {} fits {}",
+                        e.structure().getKey().map(k -> k.getValue().toString()).orElse("?"), start, st.hasChildren(),
+                        st.hasChildren() ? st.getBoundingBox() : null, st.hasChildren() && this.layout.structureFits(st.getBoundingBox()));
+                if (st.hasChildren()) return this.layout.structureFits(st.getBoundingBox());
+            } catch (Throwable t) {
+                // A structure that can't be laid out here (say, a piece missing): not built.
+            }
+        }
+        return false;
+    }
+
+    private boolean suits(StructureSet set, RegistryKey<StructureSet> key, ChunkPos start) {
         int x = start.getCenterX(), z = start.getCenterZ();
-        if (!this.fitsOnFace(x, z)) return false;
+        if (this.templates != null) return this.fitsOnFace(x, z, 0) && this.built(set, start);
+        if (!this.fitsOnFace(x, z, this.margin(key))) return false;
         // Unbeta's own strongholds keep away from spawn (the middle of the top face).
         if (set.structures().get(0).structure().getKey().map(k -> k.getValue().getNamespace().equals("unbeta-content")).orElse(false)
                 && net.unbeta.content.skyhold.SkyholdSpawnGuard.tooClose(x, z)) return false;
@@ -220,7 +364,61 @@ public final class PlanetSampler {
         }
         log.info("preview test: {}/{} biomes match in {} ms{}", same, total, System.currentTimeMillis() - t0, diff);
         long t1 = System.currentTimeMillis();
-        for (Found f : s.structures(() -> false).values()) log.info("preview test: {} x{} {}", f.key().getValue(), f.places().size(), f.places());
+        s.marginOverride = 0;
+        Map<RegistryKey<StructureSet>, Found> candidates = s.structures(() -> false);
+        PlanetSampler real = create(world.getChunkManager().getChunkGenerator(), world.getRegistryManager(), world.getSeed(), l.diameterChunks,
+                world.getStructureTemplateManager(), world);
+        long t2 = System.currentTimeMillis();
+        Map<RegistryKey<StructureSet>, Found> said = real.structures(() -> false);
+        log.info("preview test: real structure check took {} ms", System.currentTimeMillis() - t2);
+        for (Found f : candidates.values()) {
+            int hit = 0, falseYes = 0, falseNo = 0, no = 0;
+            List<ChunkPos> yes = said.containsKey(f.key()) ? said.get(f.key()).places() : List.of();
+            for (ChunkPos p : f.places()) {
+                var chunk = world.getChunk(p.x, p.z, net.minecraft.world.chunk.ChunkStatus.STRUCTURE_STARTS);
+                boolean built = !chunk.getStructureStarts().isEmpty();
+                boolean predicted = yes.contains(p);
+                if (built && predicted) hit++;
+                else if (predicted) falseYes++;
+                else if (built) falseNo++;
+                else no++;
+            }
+            log.info("preview test: {} candidates {}: right yes {}, right no {}, said yes but not built {}, said no but built {}",
+                    f.key().getValue(), f.places().size(), hit, no, falseYes, falseNo);
+        }
         log.info("preview test: structures in {} ms", System.currentTimeMillis() - t1);
+    }
+
+    /** Test aid: how far each structure reaches from its start chunk, on a flat world (-Dunbeta.planet.measure). */
+    public static void measure(net.minecraft.server.world.ServerWorld world) {
+        var log = org.slf4j.LoggerFactory.getLogger("Unbeta Cube");
+        var sets = world.getRegistryManager().get(RegistryKeys.STRUCTURE_SET);
+        for (var entry : sets.streamEntries().toList()) {
+            StructureSet set = entry.value();
+            if (set.structures().isEmpty() || !(set.placement() instanceof RandomSpreadStructurePlacement spread)) continue;
+            String name = entry.registryKey().getValue().toString();
+            if (name.contains("mineshaft") || name.contains("indev")) continue;
+            int range = spread.getSpacing() > 100 ? 2 : 5;
+            List<int[]> found = new ArrayList<>();
+            long t0 = System.currentTimeMillis();
+            for (int cx = -range; cx <= range; cx++) {
+                for (int cz = -range; cz <= range; cz++) {
+                    ChunkPos p = spread.getStartChunk(world.getSeed(), cx * spread.getSpacing(), cz * spread.getSpacing());
+                    var chunk = world.getChunk(p.x, p.z, net.minecraft.world.chunk.ChunkStatus.STRUCTURE_STARTS);
+                    for (var start : chunk.getStructureStarts().values()) {
+                        if (!start.hasChildren()) continue;
+                        var box = start.getBoundingBox();
+                        int mx = p.getCenterX(), mz = p.getCenterZ();
+                        int reach = Math.max(Math.max(Math.abs(box.getMinX() - mx), Math.abs(box.getMaxX() - mx)), Math.max(Math.abs(box.getMinZ() - mz), Math.abs(box.getMaxZ() - mz)));
+                        found.add(new int[] {reach, box.getMinY(), box.getMaxY()});
+                    }
+                }
+            }
+            found.sort((a, b) -> a[0] - b[0]);
+            int minY = found.stream().mapToInt(a -> a[1]).min().orElse(0);
+            StringBuilder sb = new StringBuilder();
+            for (int[] a : found) sb.append(" ").append(a[0]).append("/").append(a[1]);
+            log.info("structure measure: {} n{} minY {} ms {} reach/minY:{}", name, found.size(), minY, System.currentTimeMillis() - t0, sb);
+        }
     }
 }

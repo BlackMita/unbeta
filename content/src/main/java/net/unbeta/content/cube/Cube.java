@@ -44,11 +44,23 @@ public final class Cube {
     private static volatile @Nullable CubeLayout layout;
 
     public static @Nullable CubeLayout layout() {
-        return layout;
+        CubeLayout preview = PREVIEW.get();
+        return preview != null ? preview : layout;
     }
 
     public static boolean active() {
-        return layout != null;
+        return layout() != null;
+    }
+
+    /**
+     * The planet being previewed by this thread (Customize Planet, before the world exists): while set, the cube's
+     * terrain, climate and structure rules work for it, as they will in the world.
+     */
+    private static final ThreadLocal<CubeLayout> PREVIEW = new ThreadLocal<>();
+
+    public static void preview(@Nullable CubeLayout l) {
+        if (l == null) PREVIEW.remove();
+        else PREVIEW.set(l);
     }
 
     /** The cube that the server told this client about when it joined, or null. */
@@ -98,6 +110,9 @@ public final class Cube {
                     layout.diameterChunks, layout.radius * 2, layout.radius);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> layout = null);
+        if (Boolean.getBoolean("unbeta.planet.measure")) {
+            ServerLifecycleEvents.SERVER_STARTED.register(server -> PlanetSampler.measure(server.getOverworld()));
+        }
         if (Boolean.getBoolean("unbeta.cube.previewTest")) {
             ServerLifecycleEvents.SERVER_STARTED.register(server -> PlanetSampler.selfTest(server.getOverworld()));
         }

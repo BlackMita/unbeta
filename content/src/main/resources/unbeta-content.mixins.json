@@ -241,6 +241,7 @@
     "CubeVanillaBuildMixin",
     "CubeRegionWorldAccess",
     "CubeSeamLightMixin",
-    "PlanetCustomizeMixin"
+    "PlanetCustomizeMixin",
+    "CreateWorldPacksAccess"
   ]
 }

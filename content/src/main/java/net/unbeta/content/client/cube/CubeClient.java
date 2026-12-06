@@ -31,20 +31,18 @@ public final class CubeClient {
                     org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("planet test: provider {}", provider);
                     if (provider != null) client.setScreen(provider.createEditScreen(create, create.getWorldCreator().getGeneratorOptionsHolder()));
                     at[0] = 2000;
-                } else if (at[0] == 2100 || at[0] == 2600 || at[0] == 3400) {
+                } else if (at[0] == 2100 || at[0] == 2690 || at[0] == 2800 || at[0] == 3400 || at[0] == 3900) {
                     net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(client.runDirectory, "planet" + at[0] + ".png", client.getFramebuffer(), t -> {});
-                } else if (at[0] == 3420 && client.currentScreen != null) {
+                } else if (at[0] == 2700 && client.currentScreen != null && !Boolean.getBoolean("unbeta.planet.nosearch")) {
+                    // Tick Tundra (4th biome) and Villages (4th structure), then Search.
+                    int w = client.currentScreen.width;
+                    client.currentScreen.mouseClicked(12, 28 + 14 + 3 * 11 + 4, 0);
+                    client.currentScreen.mouseClicked(w - 8 - 120 + 4, 28 + 14 + (System.getProperty("unbeta.planet.row") == null ? 3 : Integer.getInteger("unbeta.planet.row")) * 11 + 4, 0);
+                } else if (at[0] == 2720 && client.currentScreen != null && !Boolean.getBoolean("unbeta.planet.nosearch")) {
                     for (var child : client.currentScreen.children()) {
-                        if (child instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().equals(net.minecraft.screen.ScreenTexts.DONE)) b.onPress();
+                        if (child instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().equals("Search")) b.onPress();
                     }
-                } else if (at[0] == 3500) {
-                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(client.runDirectory, "planet" + at[0] + ".png", client.getFramebuffer(), t -> {});
-                } else if (at[0] == 3510 && client.currentScreen != null) {
-                    double sc = client.getWindow().getScaleFactor();
-                    client.currentScreen.mouseClicked(640 / sc, 27 / sc, 0);
-                } else if (at[0] == 3540) {
-                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(client.runDirectory, "planet" + at[0] + ".png", client.getFramebuffer(), t -> {});
-                } else if (at[0] == 3560) {
+                } else if (at[0] == 3960) {
                     client.scheduleStop();
                 }
             });

@@ -200,6 +200,24 @@ public final class CubeLayout {
     }
 
     /**
+     * True when a structure with this box fits inside the wedge of one face, clear of every edge (structures do not
+     * cross edges yet: CubeStructureMixin).
+     */
+    public boolean structureFits(net.minecraft.util.math.BlockBox box) {
+        CubeLayout layout = this;
+        int margin = 2;
+        if (!layout.inRegion(box.getMinX(), box.getMinZ()) || !layout.inRegion(box.getMaxX(), box.getMaxZ())) return false;
+        int face = layout.faceIndexAt(box.getMinX());
+        if (layout.faceIndexAt(box.getMaxX()) != face) return false;
+        int offset = layout.offsetX(face);
+        int side = Math.max(Math.max(Math.abs(box.getMinX() - offset), Math.abs(box.getMaxX() - offset)),
+                Math.max(Math.abs(box.getMinZ()), Math.abs(box.getMaxZ())));
+        if (side > layout.radius - margin) return false;
+        // Its bottom must lie inside the wedge: deep down, a wedge is narrower than its face.
+        return side + margin <= box.getMinY() - layout.centerY;
+    }
+
+    /**
      * Quick form of {@link #insideWedge}, for light: 1 when the storage position is inside the wedge of its face, 0
      * when it lies in a face region but outside the wedge (space kept by another face, stored elsewhere), -1 when it
      * is in no face region. Exact; the slower test runs only for positions right on a dividing line.

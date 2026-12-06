@@ -37,19 +37,7 @@ public abstract class CubeStructureMixin {
         StructureStart start = cir.getReturnValue();
         if (layout == null || start == null || !start.hasChildren()) return;
         if (world.getBottomY() != CubeLayout.STORAGE_MIN_Y || !generator.getClass().getName().contains("ModernBeta")) return;
-        if (!fits(layout, start.getBoundingBox())) cir.setReturnValue(StructureStart.DEFAULT);
+        if (!layout.structureFits(start.getBoundingBox())) cir.setReturnValue(StructureStart.DEFAULT);
     }
 
-    private static boolean fits(CubeLayout layout, BlockBox box) {
-        int margin = 2;
-        if (!layout.inRegion(box.getMinX(), box.getMinZ()) || !layout.inRegion(box.getMaxX(), box.getMaxZ())) return false;
-        int face = layout.faceIndexAt(box.getMinX());
-        if (layout.faceIndexAt(box.getMaxX()) != face) return false;
-        int offset = layout.offsetX(face);
-        int side = Math.max(Math.max(Math.abs(box.getMinX() - offset), Math.abs(box.getMaxX() - offset)),
-                Math.max(Math.abs(box.getMinZ()), Math.abs(box.getMaxZ())));
-        if (side > layout.radius - margin) return false;
-        // Its bottom must lie inside the wedge: deep down, a wedge is narrower than its face.
-        return side + margin <= box.getMinY() - layout.centerY;
-    }
 }
