@@ -13,6 +13,9 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(ThreadedAnvilChunkStorage.class)
 public interface CubeChunkStorageAccess {
 
+    @Accessor("world")
+    net.minecraft.server.world.ServerWorld unbeta$world();
+
     @Accessor("watchDistance")
     int unbeta$watchDistance();
 

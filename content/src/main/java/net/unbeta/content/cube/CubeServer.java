@@ -48,6 +48,8 @@ public final class CubeServer {
 
     /** Test logging (start the game with -Dunbeta.cube.debug=true). */
     public static final boolean DEBUG = Boolean.getBoolean("unbeta.cube.debug");
+    /** Test aid: blocks whose light is logged ("x y z|x y z"), with DEBUG. */
+    private static final String PROBE = System.getProperty("unbeta.cube.probe");
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Unbeta Cube");
 
 
@@ -132,6 +134,17 @@ public final class CubeServer {
             }
         }
         for (ServerPlayerEntity p : world.getPlayers()) updateExtra(world, layout, p);
+        if (DEBUG && world.getTime() % 100 == 0 && PROBE != null) {
+            StringBuilder sb = new StringBuilder("light probe");
+            for (String p : PROBE.split("\\|")) {
+                String[] c = p.trim().split("[ _]");
+                net.minecraft.util.math.BlockPos bp = new net.minecraft.util.math.BlockPos(Integer.parseInt(c[0]), Integer.parseInt(c[1]), Integer.parseInt(c[2]));
+                if (!LoadedChunks.isLoaded(world, bp.getX() >> 4, bp.getZ() >> 4)) { sb.append(" | ").append(p.trim()).append(" -"); continue; }
+                sb.append(" | ").append(p.trim()).append(" b").append(world.getLightLevel(net.minecraft.world.LightType.BLOCK, bp))
+                        .append(" s").append(world.getLightLevel(net.minecraft.world.LightType.SKY, bp));
+            }
+            LOG.info(sb.toString());
+        }
         if (DEBUG && world.getTime() % 100 == 0) {
             int extra = 0;
             for (LongSet set : EXTRA.values()) extra += set.size();
@@ -219,8 +232,12 @@ public final class CubeServer {
         for (int i = 0; i < old.getLength(); i++) {
             net.minecraft.entity.ai.pathing.PathNode n = old.getNode(i);
             net.minecraft.util.math.BlockPos p = net.minecraft.util.math.BlockPos.ofFloored(layout.unfold(from, to, new Vec3d(n.x + 0.5, n.y + 0.5, n.z + 0.5)));
+            // Only as far as the ground is loaded: the game looks at the ground under every step of a path it is
+            // given, and ground not loaded would make it stop everything and load it (a 12-second freeze once).
+            if (!LoadedChunks.isLoaded(mob.getWorld(), p.getX() >> 4, p.getZ() >> 4)) break;
             nodes.add(n.copyWithNewPosition(p.getX(), p.getY(), p.getZ()));
         }
+        if (nodes.size() <= old.getCurrentNodeIndex() + 1) return false;
         net.minecraft.util.math.BlockPos target = net.minecraft.util.math.BlockPos.ofFloored(layout.unfold(from, to, net.minecraft.util.math.Vec3d.ofCenter(old.getTarget())));
         net.minecraft.entity.ai.pathing.Path path = new net.minecraft.entity.ai.pathing.Path(nodes, target, old.reachesTarget());
         path.setCurrentNodeIndex(old.getCurrentNodeIndex());

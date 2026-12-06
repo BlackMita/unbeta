@@ -193,7 +193,13 @@
     "CubeAimDropMixin",
     "CubeAimRaycastMixin",
     "CubeWanderFavorMixin",
-    "CubeCaveCarveMixin"
+    "CubeCaveCarveMixin",
+    "CubeLightAccess",
+    "CubeLightStorageAccess",
+    "CubeChunkSkyLightMixin",
+    "CubeLightBlockMixin",
+    "CubeLightSkyMixin",
+    "CubeLightSendMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -232,6 +238,8 @@
     "CubeFarKeepMixin",
     "CubeSkyMixin",
     "CubeVanillaTerrainMixin",
-    "CubeVanillaBuildMixin"
+    "CubeVanillaBuildMixin",
+    "CubeRegionWorldAccess",
+    "CubeSeamLightMixin"
   ]
 }

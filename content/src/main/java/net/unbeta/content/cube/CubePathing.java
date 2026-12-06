@@ -31,6 +31,13 @@ public final class CubePathing {
 
     public static BlockPos realOrSame(World world, BlockPos pos) {
         BlockPos real = real(world, pos);
-        return real == null ? pos : real;
+        if (real != null) return real;
+        // Past an edge where the ground is not loaded: read as empty space above the world (never loaded, so the
+        // game does not stop to load it), so the spot is simply not chosen.
+        CubeLayout layout = Cube.of(world);
+        if (layout != null && layout.unfoldedFace(pos.getX(), pos.getY(), pos.getZ()) >= 0) {
+            return new BlockPos(pos.getX(), world.getTopY() + 16, pos.getZ());
+        }
+        return pos;
     }
 }

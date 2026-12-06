@@ -200,6 +200,22 @@ public final class CubeLayout {
     }
 
     /**
+     * Quick form of {@link #insideWedge}, for light: 1 when the storage position is inside the wedge of its face, 0
+     * when it lies in a face region but outside the wedge (space kept by another face, stored elsewhere), -1 when it
+     * is in no face region. Exact; the slower test runs only for positions right on a dividing line.
+     */
+    public int wedgeSide(int sx, int sy, int sz) {
+        int half = this.spacing / 2;
+        int index = Math.floorDiv(sx + half, this.spacing);
+        if (index < 0 || index >= FACES.length || Math.abs(sz) >= half) return -1;
+        int a = Math.max(Math.abs(sx - index * this.spacing), Math.abs(sz));
+        int h = sy - this.centerY;
+        if (h > a) return 1;
+        if (h < a) return 0;
+        return this.insideWedge(sx, sy, sz) ? 1 : 0;
+    }
+
+    /**
      * The lowest storage Y of a column that can be inside its wedge, give or take the tie rule on the diagonal:
      * every position at least one block above it is inside, every position one block below it is outside.
      */
