@@ -16,6 +16,8 @@ public abstract class IslandWorldTabMixin {
 
     @Unique private GridWidget.Adder unbeta_rows;
 
+    @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final private net.minecraft.client.gui.widget.TextFieldWidget seedField;
+
     /** Keep hold of the tab's own column of rows (the first one made, one column wide). */
     @Redirect(method = "<init>", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/widget/GridWidget;createAdder(I)Lnet/minecraft/client/gui/widget/GridWidget$Adder;"))
@@ -27,6 +29,10 @@ public abstract class IslandWorldTabMixin {
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void unbeta_addIslandRow(CreateWorldScreen screen, CallbackInfo ci) {
+        // A seed chosen in Customize Planet shows in the seed box.
+        screen.getWorldCreator().addListener(c -> {
+            if (this.seedField != null && !this.seedField.getText().equals(c.getSeed())) this.seedField.setText(c.getSeed());
+        });
         if (unbeta_rows != null) {
             unbeta_rows.add(net.unbeta.content.client.island.CubeOption.row(screen.getWorldCreator()));
             unbeta_rows.add(net.unbeta.content.client.island.CubeOption.pregenRow(screen.getWorldCreator()));

@@ -77,7 +77,7 @@ public final class CubeOption {
         return creator.getGameRules().getInt(Cube.RULE);
     }
 
-    private static void write(WorldCreator creator, int chunks) {
+    public static void write(WorldCreator creator, int chunks) {
         GameRules rules = creator.getGameRules();
         rules.get(Cube.RULE).set(chunks, null);
         creator.setGameRules(rules);

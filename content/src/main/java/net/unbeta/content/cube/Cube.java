@@ -98,6 +98,9 @@ public final class Cube {
                     layout.diameterChunks, layout.radius * 2, layout.radius);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> layout = null);
+        if (Boolean.getBoolean("unbeta.cube.previewTest")) {
+            ServerLifecycleEvents.SERVER_STARTED.register(server -> PlanetSampler.selfTest(server.getOverworld()));
+        }
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             CubeLayout l = layout;
             net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();

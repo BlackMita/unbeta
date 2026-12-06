@@ -240,6 +240,7 @@
     "CubeVanillaTerrainMixin",
     "CubeVanillaBuildMixin",
     "CubeRegionWorldAccess",
-    "CubeSeamLightMixin"
+    "CubeSeamLightMixin",
+    "PlanetCustomizeMixin"
   ]
 }

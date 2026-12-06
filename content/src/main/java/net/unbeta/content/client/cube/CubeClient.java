@@ -16,6 +16,39 @@ public final class CubeClient {
             Cube.setClientLayout(chunks > 0 ? new CubeLayout(chunks) : null);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Cube.setClientLayout(null));
+        String planetTest = System.getProperty("unbeta.planet.test");
+        if (planetTest != null) {
+            // Test aid: opens Create New World and Customize Planet with this seed, screenshots it, and quits.
+            long[] at = {-1};
+            net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+                at[0]++;
+                if (client.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen title && at[0] > 40 && at[0] < 1000) {
+                    net.minecraft.client.gui.screen.world.CreateWorldScreen.create(client, title);
+                    at[0] = 1000;
+                } else if (client.currentScreen instanceof net.minecraft.client.gui.screen.world.CreateWorldScreen create && at[0] > 1040 && at[0] < 2000) {
+                    create.getWorldCreator().setSeed(planetTest);
+                    var provider = create.getWorldCreator().getLevelScreenProvider();
+                    org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("planet test: provider {}", provider);
+                    if (provider != null) client.setScreen(provider.createEditScreen(create, create.getWorldCreator().getGeneratorOptionsHolder()));
+                    at[0] = 2000;
+                } else if (at[0] == 2100 || at[0] == 2600 || at[0] == 3400) {
+                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(client.runDirectory, "planet" + at[0] + ".png", client.getFramebuffer(), t -> {});
+                } else if (at[0] == 3420 && client.currentScreen != null) {
+                    for (var child : client.currentScreen.children()) {
+                        if (child instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().equals(net.minecraft.screen.ScreenTexts.DONE)) b.onPress();
+                    }
+                } else if (at[0] == 3500) {
+                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(client.runDirectory, "planet" + at[0] + ".png", client.getFramebuffer(), t -> {});
+                } else if (at[0] == 3510 && client.currentScreen != null) {
+                    double sc = client.getWindow().getScaleFactor();
+                    client.currentScreen.mouseClicked(640 / sc, 27 / sc, 0);
+                } else if (at[0] == 3540) {
+                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(client.runDirectory, "planet" + at[0] + ".png", client.getFramebuffer(), t -> {});
+                } else if (at[0] == 3560) {
+                    client.scheduleStop();
+                }
+            });
+        }
         String probe = System.getProperty("unbeta.cube.probe");
         if (probe != null) {
             // Test aid: the light this game has at chosen blocks ("x_y_z|x_y_z"), logged every 5 seconds.
