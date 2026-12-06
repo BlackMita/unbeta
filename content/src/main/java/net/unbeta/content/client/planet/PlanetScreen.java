@@ -28,6 +28,8 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.GeneratorOptions;
 import net.minecraft.world.gen.chunk.ChunkGenerator;
 import net.unbeta.content.client.island.CubeOption;
+import net.unbeta.content.cube.Cube;
+import net.unbeta.content.cube.CubeHolds;
 import net.unbeta.content.cube.CubeLayout;
 import net.unbeta.content.cube.CubeSizes;
 import net.unbeta.content.cube.PlanetSampler;
@@ -388,10 +390,25 @@ public final class PlanetScreen extends Screen {
             String num = count < 0 ? "..." : String.valueOf(count);
             ctx.drawText(this.textRenderer, num, x + SIDE - this.textRenderer.getWidth(num), yy, count > 0 ? WHITE : GREY, count > 0);
         }
-        int yy = y + 14 + k * 11 + 6;
+        int yy = y + 14 + k * 11 + 4;
         for (var line : this.textRenderer.wrapLines(Text.translatable("unbeta-content.planet.structures.note"), SIDE)) {
             ctx.drawText(this.textRenderer, line, x, yy, GREY, false);
             yy += 10;
+        }
+        // Which kind of hold each face has (one kind a face).
+        yy += 6;
+        CubeHolds.Kind[] faceKinds = CubeHolds.faceKinds(m.layout, m.seed);
+        ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.holds").formatted(Formatting.UNDERLINE), x, yy, 0xFFD080);
+        yy += 12;
+        for (CubeHolds.Kind kind : CubeHolds.Kind.values()) {
+            int faces = 0;
+            for (CubeHolds.Kind fk : faceKinds) if (fk == kind) faces++;
+            Text line = CubeHolds.fits(kind, m.layout) ? Text.translatable("unbeta-content.planet.holds." + kind.id, faces)
+                    : Text.translatable("unbeta-content.planet.holds.too_small." + kind.id);
+            for (var l : this.textRenderer.wrapLines(line, SIDE)) {
+                ctx.drawText(this.textRenderer, l, x, yy, 0xE0C8A0, false);
+                yy += 10;
+            }
         }
     }
 
@@ -429,13 +446,13 @@ public final class PlanetScreen extends Screen {
         else if (m.failed) text = Text.translatable("unbeta-content.planet.failed");
         else if (!m.biomesDone()) text = Text.translatable("unbeta-content.planet.mapping", m.done.get() * 100 / Math.max(1, m.total()));
         else if (m.structures == null) text = Text.translatable("unbeta-content.planet.mapping_structures");
-        else text = Text.translatable("unbeta-content.planet.drag");
+        else text = Text.translatable("unbeta-content.planet.idle");
         ctx.drawCenteredTextWithShadow(this.textRenderer, text, cx, y, DIM);
     }
 
     // ------------------------------------------------------------------ input
 
-    /** A click on a row of either list ticks it or unticks it. */
+    /** A click on a row of either list ticks it or unticks it; one on a world rule turns it on or off. */
     private boolean clickRow(double mx, double my) {
         PlanetMap m = this.map;
         if (m == null || my < TOP + 14) return false;

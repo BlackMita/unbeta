@@ -224,7 +224,20 @@ public final class PlanetSampler {
             RegistryKey<StructureSet> key = entry.registryKey();
             if (!wanted.test(key) || !this.listed(set, key)) continue;
             List<ChunkPos> places = new ArrayList<>();
-            if (set.placement() instanceof RandomSpreadStructurePlacement spread) {
+            CubeHolds.Kind hold = set.placement() instanceof CubeHoldPlacement hp ? hp.kind
+                    : set.placement() instanceof ConcentricRingsStructurePlacement r && r.getCount() >= 8 ? CubeHolds.Kind.STRONGHOLD : null;
+            if (hold != null) {
+                // Holds stand spread over each face (CubeHolds), as in the world, with the world rules chosen here.
+                Map<ChunkPos, Boolean> tried = new java.util.HashMap<>();
+                java.util.function.Predicate<ChunkPos> builds = this.templates == null ? null
+                        : p -> tried.computeIfAbsent(p, q -> this.built(set, q));
+                for (int face = 0; face < CubeLayout.FACES.length && !cancelled.getAsBoolean(); face++) {
+                    for (ChunkPos p : CubeHolds.chosen(hold, this.layout, this.seed, face, builds)) {
+                        boolean ok = builds != null ? builds.test(p) : this.fitsOnFace(p.getCenterX(), p.getCenterZ(), this.margin(key));
+                        if (ok && !places.contains(p)) places.add(p);
+                    }
+                }
+            } else if (set.placement() instanceof RandomSpreadStructurePlacement spread) {
                 int spacing = spread.getSpacing();
                 for (int face = 0; face < CubeLayout.FACES.length; face++) {
                     int x0 = this.layout.offsetX(face) - this.layout.radius, x1 = this.layout.offsetX(face) + this.layout.radius;
@@ -275,7 +288,7 @@ public final class PlanetSampler {
      */
     private boolean listed(StructureSet set, RegistryKey<StructureSet> key) {
         if (set.structures().isEmpty() || key.getValue().getPath().equals("mineshafts")) return false;
-        if (!(set.placement() instanceof RandomSpreadStructurePlacement) && !(set.placement() instanceof ConcentricRingsStructurePlacement)) return false;
+        if (!(set.placement() instanceof RandomSpreadStructurePlacement) && !(set.placement() instanceof ConcentricRingsStructurePlacement) && !(set.placement() instanceof CubeHoldPlacement)) return false;
         for (StructureSet.WeightedEntry e : set.structures()) {
             for (RegistryEntry<Biome> b : this.generator.getBiomeSource().getBiomes()) {
                 if (e.structure().value().getValidBiomes().contains(b)) return true;
@@ -371,6 +384,16 @@ public final class PlanetSampler {
         long t2 = System.currentTimeMillis();
         Map<RegistryKey<StructureSet>, Found> said = real.structures(() -> false);
         log.info("preview test: real structure check took {} ms", System.currentTimeMillis() - t2);
+        for (Found f : said.values()) {
+            int ok = 0;
+            for (ChunkPos p : f.places()) {
+                if (!world.getChunk(p.x, p.z, net.minecraft.world.chunk.ChunkStatus.STRUCTURE_STARTS).getStructureStarts().isEmpty()) ok++;
+            }
+            StringBuilder faces = new StringBuilder();
+            for (ChunkPos p : f.places()) faces.append(l.faceIndexAt(p.getCenterX()));
+            log.info("preview test: {} predicted {}, of them built {}, on faces {} (face kinds {})", f.key().getValue(), f.places().size(), ok, faces,
+                    java.util.Arrays.toString(CubeHolds.faceKinds(l, world.getSeed())));
+        }
         for (Found f : candidates.values()) {
             int hit = 0, falseYes = 0, falseNo = 0, no = 0;
             List<ChunkPos> yes = said.containsKey(f.key()) ? said.get(f.key()).places() : List.of();

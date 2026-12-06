@@ -6,7 +6,8 @@
     }
   ],
   "placement": {
-    "type": "minecraft:random_spread",
+    "type": "unbeta-content:per_face",
+    "kind": "darkhold",
     "spacing": 80,
     "separation": 36,
     "salt": 640217943

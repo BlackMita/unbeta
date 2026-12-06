@@ -199,7 +199,10 @@
     "CubeChunkSkyLightMixin",
     "CubeLightBlockMixin",
     "CubeLightSkyMixin",
-    "CubeLightSendMixin"
+    "CubeLightSendMixin",
+    "CubeStrongholdPlacementMixin",
+    "CubeStrongholdFindMixin",
+    "CubeHoldContextMixin"
   ],
   "injectors": {
     "defaultRequire": 1

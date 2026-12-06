@@ -90,6 +90,7 @@ public final class Cube {
     public static void register() {
         RULE = GameRuleRegistry.register(RULE_NAME, GameRules.Category.MISC,
                 GameRuleFactory.createIntRule(Integer.getInteger("unbeta.cube.defaultChunks", CubeSizes.DEFAULT), CubeSizes.MIN, 4096, (server, rule) -> keepSaved(server)));
+        CubeHoldPlacement.register();
         PREGEN_RULE = GameRuleRegistry.register("unbetaCubePregenerate", GameRules.Category.MISC,
                 GameRuleFactory.createBooleanRule(Boolean.getBoolean("unbeta.cube.pregen")));
 

@@ -6,7 +6,8 @@
     }
   ],
   "placement": {
-    "type": "minecraft:random_spread",
+    "type": "unbeta-content:per_face",
+    "kind": "skyhold",
     "spacing": 160,
     "separation": 80,
     "salt": 1873462913
