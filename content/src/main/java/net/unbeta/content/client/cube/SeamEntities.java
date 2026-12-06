@@ -52,6 +52,7 @@ public final class SeamEntities {
             Vec3d here = new Vec3d(x, y, z);
             if (layout.movePosition(face, camFace, here).squaredDistanceTo(cam) > RANGE * RANGE) continue;
             Vec3d camThere = layout.movePosition(camFace, face, cam);
+            keepAwake(e);
             int[] m = layout.motion(face, camFace);
             Matrix3f r = new Matrix3f(m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
             matrices.push();
@@ -66,6 +67,42 @@ public final class SeamEntities {
             }
         }
         if (DEBUG && ++frames % 200 == 0) org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("seam entities: {} in world, {} drawn across an edge (camera face {})", seen, drawn, camFace);
+    }
+
+    /**
+     * The Entity Culling mod lets mobs it thinks are hidden skip most of their updates in the player's game: their
+     * heads then jerk instead of turning smoothly. It judges by where they are stored, so to it every mob on another
+     * face is far away and hidden. Those drawn here are marked as seen.
+     */
+    private static void keepAwake(Entity e) {
+        if (CULLABLE == null || !CULLABLE.isInstance(e)) return;
+        try {
+            SET_TIMEOUT.invoke(e);
+            SET_CULLED.invoke(e, false);
+            SET_OUT_OF_CAMERA.invoke(e, false);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // A version of the mod without these: nothing to do.
+        }
+    }
+
+    private static final Class<?> CULLABLE;
+    private static final java.lang.reflect.Method SET_TIMEOUT, SET_CULLED, SET_OUT_OF_CAMERA;
+
+    static {
+        Class<?> c = null;
+        java.lang.reflect.Method a = null, b = null, d = null;
+        try {
+            c = Class.forName("dev.tr7zw.entityculling.versionless.access.Cullable");
+            a = c.getMethod("setTimeout");
+            b = c.getMethod("setCulled", boolean.class);
+            d = c.getMethod("setOutOfCamera", boolean.class);
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            c = null;
+        }
+        CULLABLE = c;
+        SET_TIMEOUT = a;
+        SET_CULLED = b;
+        SET_OUT_OF_CAMERA = d;
     }
 
     private static final boolean DEBUG = Boolean.getBoolean("unbeta.cube.debug");
