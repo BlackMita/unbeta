@@ -64,6 +64,16 @@ public final class CubeCrossing {
     public static Plan planTo(World world, CubeLayout layout, Entity e, int from, int to, Vec3d pos, Vec3d velocity, float yaw, float pitch) {
         Vec3d newPos = freeSpot(world, layout, e, from, to, pos);
         Vec3d newVel = layout.turnVector(from, to, velocity);
+        if (e instanceof net.minecraft.entity.projectile.ProjectileEntity) {
+            // A flying arrow (or snowball, pearl...) keeps pointing the way it flies: the same direction in space,
+            // only seen from the new face. (It is not a body standing on the ground, so it does not turn with it.)
+            double across = Math.sqrt(newVel.x * newVel.x + newVel.z * newVel.z);
+            if (newVel.lengthSquared() > 1.0E-7) {
+                float flyYaw = (float) (MathHelper.atan2(newVel.x, newVel.z) * (180.0 / Math.PI));
+                float flyPitch = (float) (MathHelper.atan2(newVel.y, across) * (180.0 / Math.PI));
+                return new Plan(from, to, newPos, newVel, flyYaw, flyPitch);
+            }
+        }
         // The look turns with the feet: up stays up, and toward the edge becomes away from it on the new face.
         Vec3d look = Vec3d.fromPolar(pitch, yaw);
         Vec3d newLook = layout.turnVector(from, to, bodyTurn(layout, from, pos, look));

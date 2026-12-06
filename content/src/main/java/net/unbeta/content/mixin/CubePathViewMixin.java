@@ -52,7 +52,19 @@ public abstract class CubePathViewMixin {
         BlockPos real = this.unbeta_real(layout, pos);
         if (real == null) return;
         WorldChunk chunk = LoadedChunks.get(this.world, real.getX() >> 4, real.getZ() >> 4);
-        cir.setReturnValue(chunk == null ? Blocks.STONE.getDefaultState() : chunk.getBlockState(real));
+        BlockState state = chunk == null ? Blocks.STONE.getDefaultState() : chunk.getBlockState(real);
+        // The column right on the edge: laid flat it is the next face's first column, but a mob walking over meets
+        // what really stands there too (a hill reaching over the edge, say). Whatever is solid in either counts.
+        if (state.isAir() && layout.unfoldedFace(pos.getX(), pos.getY(), pos.getZ(), false) < 0
+                && !layout.insideWedge(pos.getX(), pos.getY(), pos.getZ())) {
+            int[] out = new int[3];
+            if (layout.ownerStorage(pos.getX(), pos.getY(), pos.getZ(), out)) {
+                BlockPos there = new BlockPos(out[0], out[1], out[2]);
+                WorldChunk c2 = LoadedChunks.get(this.world, there.getX() >> 4, there.getZ() >> 4);
+                if (c2 != null && !c2.getBlockState(there).isAir()) state = c2.getBlockState(there);
+            }
+        }
+        cir.setReturnValue(state);
     }
 
     /**

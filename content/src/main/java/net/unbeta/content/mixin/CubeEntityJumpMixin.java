@@ -37,6 +37,9 @@ public abstract class CubeEntityJumpMixin {
         if (!layout.inRegion(ox, oz) || !layout.inRegion(nx, nz) || layout.faceIndexAt(ox) == layout.faceIndexAt(nx)) return;
         float yaw = packet.getYaw() * 360 / 256.0F;
         float pitch = packet.getPitch() * 360 / 256.0F;
+        // Its motion is turned the same way, so an arrow flies on in the same direction until the server's own
+        // update of its motion arrives.
+        e.setVelocity(layout.turnVector(layout.faceIndexAt(ox), layout.faceIndexAt(nx), e.getVelocity()));
         e.updateTrackedPosition(x, y, z);
         e.refreshPositionAndAngles(x, y, z, yaw, pitch);
         // Ends any glide toward where it was before.

@@ -316,12 +316,20 @@ public final class CubeLayout {
      * beside it (see unfold): the block lies out past that face's edge. -1 when it lies over its own face.
      */
     public int unfoldedFace(int sx, int sy, int sz) {
+        return this.unfoldedFace(sx, sy, sz, true);
+    }
+
+    /**
+     * As {@link #unfoldedFace(int, int, int)}; with {@code corner} false, the column right on the edge (the cube's
+     * corner, which the unfolding shows as the first column of the next face) does not count.
+     */
+    public int unfoldedFace(int sx, int sy, int sz, boolean corner) {
         if (!this.inRegion(sx, sz)) return -1;
         int face = this.faceIndexAt(sx);
         Vec3d c = this.cubeOffset(face, sx + 0.5, sy + 0.5, sz + 0.5);
         Direction own = FACES[face];
         int best = -1;
-        double most = this.radius - 1.0;
+        double most = corner ? this.radius - 1.0 : this.radius;
         for (int g = 0; g < FACES.length; g++) {
             if (!this.sharesSeam(face, g)) continue;
             Direction o = FACES[g];

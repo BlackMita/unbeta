@@ -122,6 +122,15 @@ public final class CubeServer {
             crossing.add(e);
         }
         for (Entity e : crossing) cross(world, layout, e);
+        if (DEBUG) {
+            for (Entity e : crossing) {
+                if (e instanceof net.minecraft.entity.LivingEntity l && e.getCommandTags().contains("dbg") && debugLines < 120) {
+                    debugLines++;
+                    LOG.info("dbg {} t{} pos {} yaw {} head {} body {}", e.getName().getString(), world.getTime(), e.getBlockPos().toShortString(),
+                            String.format("%.1f", e.getYaw()), String.format("%.1f", l.headYaw), String.format("%.1f", l.bodyYaw));
+                }
+            }
+        }
         for (ServerPlayerEntity p : world.getPlayers()) updateExtra(world, layout, p);
         if (DEBUG && world.getTime() % 100 == 0) {
             int extra = 0;
@@ -137,6 +146,8 @@ public final class CubeServer {
     private static final int BACK_COOLDOWN = 20;
     /** Mobs that crossed an edge lately: when, and the face they came from. */
     private static final java.util.Map<Entity, long[]> JUST_CROSSED = new java.util.WeakHashMap<>();
+
+    private static int debugLines;
 
     private static void cross(ServerWorld world, CubeLayout layout, Entity e) {
         // A player, and a boat or horse a player steers, crosses on that player's own game (CubeClientCrossing);
