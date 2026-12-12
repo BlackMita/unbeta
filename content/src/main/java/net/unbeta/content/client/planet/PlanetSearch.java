@@ -58,10 +58,11 @@ final class PlanetSearch {
     }
 
     void start(ChunkGenerator template, DynamicRegistryManager registries, net.minecraft.structure.@org.jetbrains.annotations.Nullable StructureTemplateManager templates,
-               net.minecraft.world.HeightLimitView heights, int chunks, ExecutorService pool, int threads) {
+               net.minecraft.world.HeightLimitView heights, net.unbeta.content.cube.CubePresets.Preset preset, int chunks, ExecutorService pool, int threads) {
         this.running.set(threads);
         for (int t = 0; t < threads; t++) {
             pool.execute(() -> {
+                net.unbeta.content.cube.CubePresets.preview(new CubeLayout(chunks), preset);
                 try {
                     PlanetSampler sampler = PlanetSampler.create(template, registries, 0L, chunks, templates, heights);
                     if (sampler == null) {
@@ -80,6 +81,7 @@ final class PlanetSearch {
                     org.slf4j.LoggerFactory.getLogger("Unbeta Cube").warn("Planet search stopped: {}", e.toString());
                     this.failed = true;
                 } finally {
+                    net.unbeta.content.cube.CubePresets.preview(null, null);
                     this.running.decrementAndGet();
                 }
             });

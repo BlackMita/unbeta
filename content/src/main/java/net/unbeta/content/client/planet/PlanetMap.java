@@ -80,7 +80,8 @@ final class PlanetMap {
 
     /** Starts the work: {@code threads} workers share the cells, and the last one to finish finds the structures. */
     void start(ChunkGenerator template, DynamicRegistryManager registries, net.minecraft.structure.@Nullable StructureTemplateManager templates,
-               net.minecraft.world.HeightLimitView heights, ExecutorService pool, int threads) {
+               net.minecraft.world.HeightLimitView heights, net.unbeta.content.cube.CubePresets.Preset preset, ExecutorService pool, int threads) {
+        this.preset = preset;
         pool.execute(() -> {
             PlanetSampler sampler = PlanetSampler.create(template, registries, this.seed, this.chunks, templates, heights);
             if (sampler == null) {
@@ -97,7 +98,19 @@ final class PlanetMap {
         });
     }
 
+    /** The planet type (its climates are worked out on the threads doing the work). */
+    private net.unbeta.content.cube.CubePresets.Preset preset = net.unbeta.content.cube.CubePresets.Preset.NORMAL;
+
     private void work(PlanetSampler sampler) {
+        net.unbeta.content.cube.CubePresets.preview(this.layout, this.preset);
+        try {
+            this.workAs(sampler);
+        } finally {
+            net.unbeta.content.cube.CubePresets.preview(null, null);
+        }
+    }
+
+    private void workAs(PlanetSampler sampler) {
         int per = this.cells * this.cells;
         double size = 2.0 * this.layout.radius / this.cells;
         try {

@@ -48,6 +48,20 @@ public final class CubeClimate {
     }
 
     /**
+     * A face's own climate at a storage column, pulled toward the realm of its planet type (CubePresets); the
+     * same climate when the face has none.
+     */
+    public static Object realm(Object sampler, Object clime, int x, int z) {
+        CubePresets.Realm realm = CubePresets.realmAt(x, z);
+        if (realm == CubePresets.Realm.NORMAL || !init(sampler)) return clime;
+        try {
+            return make.invoke(realm.temp((double) temp.invoke(clime)), realm.rain((double) rain.invoke(clime)), (double) weird.invoke(clime));
+        } catch (Throwable e) {
+            return clime;
+        }
+    }
+
+    /**
      * The mixed climate at a storage column, or null when the column is far from every edge (then the face's own
      * climate stands).
      */

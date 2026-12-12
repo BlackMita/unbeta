@@ -376,6 +376,14 @@ public final class PlanetSampler {
             }
         }
         log.info("preview test: {}/{} biomes match in {} ms{}", same, total, System.currentTimeMillis() - t0, diff);
+        for (int face = 0; face < 6; face++) {
+            java.util.Map<String, Integer> count = new java.util.TreeMap<>();
+            for (int i = 0; i < 12; i++) for (int j = 0; j < 12; j++) {
+                int u = (int) (-l.radius + (i + 0.5) * 2 * l.radius / 12), v = (int) (-l.radius + (j + 0.5) * 2 * l.radius / 12);
+                count.merge(s.biomeOnFace(face, u, v).getKey().map(k -> k.getValue().getPath()).orElse("?"), 1, Integer::sum);
+            }
+            log.info("preview test: face {} {}", CubeLayout.FACE_KEYS[face], count);
+        }
         long t1 = System.currentTimeMillis();
         s.marginOverride = 0;
         Map<RegistryKey<StructureSet>, Found> candidates = s.structures(() -> false);

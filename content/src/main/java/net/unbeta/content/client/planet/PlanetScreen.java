@@ -30,6 +30,7 @@ import net.minecraft.world.gen.chunk.ChunkGenerator;
 import net.unbeta.content.client.island.CubeOption;
 import net.unbeta.content.cube.Cube;
 import net.unbeta.content.cube.CubeHolds;
+import net.unbeta.content.cube.CubePresets;
 import net.unbeta.content.cube.CubeLayout;
 import net.unbeta.content.cube.CubeSizes;
 import net.unbeta.content.cube.PlanetSampler;
@@ -57,7 +58,7 @@ public final class PlanetScreen extends Screen {
     private static final int SIDE = 120;
     private static final int GAP = 8;
     private static final int TOP = 28;
-    private static final int BOTTOM = 56;
+    private static final int BOTTOM = 80;
     /** Ticks after the last key before a typed seed is mapped. */
     private static final int TYPING_PAUSE = 12;
     private static final int WHITE = 0xFFFFFF, GREY = 0x707070, DIM = 0xA0A0A0;
@@ -85,6 +86,8 @@ public final class PlanetScreen extends Screen {
     private boolean dragging;
     private long lastFrame = Util.getMeasuringTimeMs();
     private int scrollLeft, scrollRight;
+    /** The planet type (changes the world; written as a game rule on Done). */
+    private CubePresets.Preset preset;
     /** What the seed finder looks for: ticked biomes and structures (kept when the seed or size changes). */
     private final java.util.Set<RegistryEntry<Biome>> tickedBiomes = new java.util.LinkedHashSet<>();
     private final java.util.Set<RegistryKey<StructureSet>> tickedStructures = new java.util.LinkedHashSet<>();
@@ -102,6 +105,7 @@ public final class PlanetScreen extends Screen {
         if (this.seedText.isBlank()) this.seedText = String.valueOf(new Random().nextLong());
         this.chunks = this.creator.getGameRules().getInt(net.unbeta.content.cube.Cube.RULE);
         this.pieces = PlanetPieces.open(parent, registries);
+        this.preset = CubePresets.Preset.byIndex(this.creator.getGameRules().getInt(Cube.TYPE_RULE));
         var type = this.creator.getGeneratorOptionsHolder().selectedDimensions().getOrEmpty(net.minecraft.world.dimension.DimensionOptions.OVERWORLD)
                 .map(o -> o.dimensionTypeEntry().value()).orElse(null);
         this.heights = type == null ? net.minecraft.world.HeightLimitView.create(CubeLayout.STORAGE_MIN_Y, 384)
@@ -147,8 +151,20 @@ public final class PlanetScreen extends Screen {
                     this.stopSearch();
                     this.remap();
                 }));
-        this.addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> this.done()).dimensions(left + 160, y2, 74, 20).build());
-        this.addDrawableChild(ButtonWidget.builder(ScreenTexts.CANCEL, b -> this.close()).dimensions(left + 236, y2, 74, 20).build());
+        this.addDrawableChild(CyclingButtonWidget.<CubePresets.Preset>builder(p -> Text.translatable("unbeta-content.planet.type." + p.id))
+                .values(CubePresets.Preset.values()).initially(this.preset)
+                .tooltip(p -> Tooltip.of(Text.translatable("unbeta-content.planet.type." + p.id + ".tooltip")))
+                .build(left + 160, y2, 150, 20, Text.translatable("unbeta-content.planet.type"), (b, v) -> {
+                    this.preset = v;
+                    this.stopSearch();
+                    this.remap();
+                }));
+        int y3 = y2 + 24;
+        this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta-content.planet.quick"), b -> {
+            if (this.client != null) this.client.setScreen(new PlanetQuickScreen(this));
+        }).dimensions(left, y3, 150, 20).tooltip(Tooltip.of(Text.translatable("unbeta-content.planet.quick.tooltip"))).build());
+        this.addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> this.done()).dimensions(left + 160, y3, 74, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(ScreenTexts.CANCEL, b -> this.close()).dimensions(left + 236, y3, 74, 20).build());
         if (this.map == null) this.remap();
     }
 
@@ -162,7 +178,7 @@ public final class PlanetScreen extends Screen {
         if (this.map != null) this.map.cancelled = true;
         this.typingTicks = -1;
         this.map = new PlanetMap(seedOf(this.seedText), this.chunks);
-        this.map.start(this.template, this.registries, this.templates(), this.heights, POOL, THREADS);
+        this.map.start(this.template, this.registries, this.templates(), this.heights, this.preset, POOL, THREADS);
         this.scrollLeft = this.scrollRight = 0;
     }
 
@@ -174,6 +190,22 @@ public final class PlanetScreen extends Screen {
 
     // ------------------------------------------------------------------ the seed finder
 
+    /** Quick Search: ticks exactly these (biomes by name, structures by set) and searches. */
+    void quickSearch(java.util.function.Predicate<RegistryEntry<Biome>> biomes, java.util.function.Predicate<RegistryKey<StructureSet>> structures) {
+        this.stopSearch();
+        this.tickedBiomes.clear();
+        this.tickedStructures.clear();
+        PlanetMap m = this.map;
+        if (m != null) {
+            synchronized (m.palette) {
+                for (RegistryEntry<Biome> b : m.palette) if (biomes.test(b)) this.tickedBiomes.add(b);
+            }
+            for (RegistryKey<StructureSet> k : m.structureKinds) if (structures.test(k)) this.tickedStructures.add(k);
+        }
+        this.updateSearchButton();
+        if (!this.tickedBiomes.isEmpty() || !this.tickedStructures.isEmpty()) this.toggleSearch();
+    }
+
     private void toggleSearch() {
         if (this.search != null && this.search.running()) {
             this.stopSearch();
@@ -181,7 +213,7 @@ public final class PlanetScreen extends Screen {
         }
         if (this.tickedBiomes.isEmpty() && this.tickedStructures.isEmpty()) return;
         this.search = new PlanetSearch(this.tickedBiomes, this.tickedStructures);
-        this.search.start(this.template, this.registries, this.templates(), this.heights, this.chunks, POOL, THREADS);
+        this.search.start(this.template, this.registries, this.templates(), this.heights, this.preset, this.chunks, POOL, THREADS);
         // The preview stops while the search has the threads.
         if (this.map != null) this.map.cancelled = true;
         this.updateSearchButton();
@@ -210,6 +242,9 @@ public final class PlanetScreen extends Screen {
         this.stopSearch();
         this.creator.setSeed(this.seedText);
         CubeOption.write(this.creator, this.chunks);
+        var rules = this.creator.getGameRules();
+        rules.get(Cube.TYPE_RULE).set(this.preset.ordinal(), null);
+        this.creator.setGameRules(rules);
         this.close();
     }
 

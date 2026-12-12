@@ -87,10 +87,15 @@ public final class Cube {
         return overworld.getDimensionEntry().matchesKey(DIMENSION_TYPE);
     }
 
+    /** The planet type (CubePresets.Preset, by number): set in Customize Planet when the world is made. */
+    public static GameRules.Key<GameRules.IntRule> TYPE_RULE;
+
     public static void register() {
         RULE = GameRuleRegistry.register(RULE_NAME, GameRules.Category.MISC,
                 GameRuleFactory.createIntRule(Integer.getInteger("unbeta.cube.defaultChunks", CubeSizes.DEFAULT), CubeSizes.MIN, 4096, (server, rule) -> keepSaved(server)));
         CubeHoldPlacement.register();
+        TYPE_RULE = GameRuleRegistry.register("unbetaCubePlanetType", GameRules.Category.MISC,
+                GameRuleFactory.createIntRule(Integer.getInteger("unbeta.cube.planetType", 0), 0, 64));
         PREGEN_RULE = GameRuleRegistry.register("unbetaCubePregenerate", GameRules.Category.MISC,
                 GameRuleFactory.createBooleanRule(Boolean.getBoolean("unbeta.cube.pregen")));
 
@@ -106,11 +111,15 @@ public final class Cube {
                 saved.markDirty();
             }
             layout = new CubeLayout(saved.chunks);
+            CubePresets.set(CubePresets.Preset.byIndex(world.getGameRules().getInt(TYPE_RULE)));
             if (world.getGameRules().getInt(RULE) != saved.chunks) world.getGameRules().get(RULE).set(saved.chunks, server);
             LOG.info("Cube planet: {} chunks across a face ({} blocks), {} blocks from the surface to the center.",
                     layout.diameterChunks, layout.radius * 2, layout.radius);
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> layout = null);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            layout = null;
+            CubePresets.set(CubePresets.Preset.NORMAL);
+        });
         if (Boolean.getBoolean("unbeta.planet.measure")) {
             ServerLifecycleEvents.SERVER_STARTED.register(server -> PlanetSampler.measure(server.getOverworld()));
         }
