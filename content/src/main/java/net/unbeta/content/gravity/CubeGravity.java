@@ -46,8 +46,22 @@ public final class CubeGravity {
     /** To watching players: a locked entity crossed an edge (id, from, to, place, look, motion). */
     public static final Identifier FOLD_PACKET = new Identifier("unbeta-content", "cube_fold");
 
+    public static final net.minecraft.registry.RegistryKey<net.minecraft.entity.damage.DamageType> SIDEWAYS_FALL =
+            net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE, new Identifier("unbeta-content", "sideways_fall"));
+
     static void register() {
         GravityComponent.GRAVITY_UPDATE_EVENT.register(CubeGravity::update);
+        // A fall while pulled some other way than toward the ground underfoot: the same damage, a knowing message.
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (!source.isOf(net.minecraft.entity.damage.DamageTypes.FALL) || Cube.of(entity.getWorld()) == null) return true;
+            if (GravityChangerAPI.getGravityDirection(entity) == Direction.DOWN) return true;
+            entity.damage(damage(entity.getWorld(), SIDEWAYS_FALL), amount);
+            return false;
+        });
+    }
+
+    static net.minecraft.entity.damage.DamageSource damage(World world, net.minecraft.registry.RegistryKey<net.minecraft.entity.damage.DamageType> key) {
+        return new net.minecraft.entity.damage.DamageSource(world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).entryOf(key));
     }
 
     /** Each tick, for each entity: a carried core sets its gravity (in the frame of the face it is stored on). */
@@ -211,7 +225,7 @@ public final class CubeGravity {
                 if (p.squaredDistanceTo(e) < 48.0 * 48.0) p.sendMessage(message, false);
             }
         }
-        e.damage(new net.minecraft.entity.damage.DamageSource(world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).entryOf(TORN_APART)), Float.MAX_VALUE);
+        e.damage(damage(world, TORN_APART), Float.MAX_VALUE);
         // Nothing survives it, not even what shrugs off damage.
         if (e.isAlive()) e.kill();
     }
@@ -221,8 +235,17 @@ public final class CubeGravity {
         if (e instanceof PlayerEntity p && p.isSpectator()) return;
         if (e instanceof LivingEntity living) {
             living.damage(e.getWorld().getDamageSources().outOfWorld(), 4.0F);
-        } else {
-            e.discard();
+            return;
         }
+        if (e instanceof net.minecraft.entity.ItemEntity item && item.getStack().isOf(HeavyCore.ITEM) && e.getWorld() instanceof ServerWorld world) {
+            // Told to whoever dropped it, or else to those who could see it go.
+            net.minecraft.text.Text message = net.minecraft.text.Text.translatable("unbeta-content.heavy_core.left");
+            if (item.getOwner() instanceof ServerPlayerEntity owner) {
+                owner.sendMessage(message, false);
+            } else {
+                for (ServerPlayerEntity p : PlayerLookup.tracking(e)) p.sendMessage(message, false);
+            }
+        }
+        e.discard();
     }
 }

@@ -421,5 +421,8 @@
   "block.unbeta-content.heavy_core": "Heavy Core",
   "item.unbeta-content.heavy_core.down": "Pulls you toward the ground of the %s",
   "item.unbeta-content.heavy_core.unset": "Not set yet: place it to set its pull",
-  "death.attack.unbeta_torn_apart": "Heavy Cores of differing orientations tore %1$s into separate pieces!"
+  "death.attack.unbeta_torn_apart": "Heavy Cores of differing orientations tore %1$s into separate pieces!",
+  "death.attack.unbeta_sideways_fall": "%1$s \"fell\" from a \"high\" place",
+  "death.attack.unbeta_sideways_fall.player": "%1$s \"fell\" from a \"high\" place while fighting %2$s",
+  "unbeta-content.heavy_core.left": "A Heavy Core left the planet."
 }

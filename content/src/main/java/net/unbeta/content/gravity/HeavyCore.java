@@ -56,6 +56,7 @@ public final class HeavyCore {
                 new HeavyCoreItem(BLOCK, new Item.Settings().maxCount(1)));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> entries.add(ITEM));
         CubeGravity.register();
+        BedrockCores.register();
     }
 
     /** The down a core remembers, or null for any other item and for a core never placed. */
