@@ -37,6 +37,11 @@ public final class CubeClient {
                     // Tick Tundra (4th biome) and Villages (4th structure), then Search.
                     int w = client.currentScreen.width;
                     client.currentScreen.mouseClicked(12, 28 + 14 + 3 * 11 + 4, 0);
+                    Integer cross = Integer.getInteger("unbeta.planet.cross");
+                    if (cross != null) {
+                        client.currentScreen.mouseClicked(12, 28 + 14 + cross * 11 + 4, 0);
+                        client.currentScreen.mouseClicked(12, 28 + 14 + cross * 11 + 4, 0);
+                    }
                     client.currentScreen.mouseClicked(w - 8 - 120 + 4, 28 + 14 + (System.getProperty("unbeta.planet.row") == null ? 3 : Integer.getInteger("unbeta.planet.row")) * 11 + 4, 0);
                 } else if (at[0] == 2720 && client.currentScreen != null && !Boolean.getBoolean("unbeta.planet.nosearch")) {
                     for (var child : client.currentScreen.children()) {

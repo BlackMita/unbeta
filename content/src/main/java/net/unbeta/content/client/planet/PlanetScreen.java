@@ -91,6 +91,9 @@ public final class PlanetScreen extends Screen {
     /** What the seed finder looks for: ticked biomes and structures (kept when the seed or size changes). */
     private final java.util.Set<RegistryEntry<Biome>> tickedBiomes = new java.util.LinkedHashSet<>();
     private final java.util.Set<RegistryKey<StructureSet>> tickedStructures = new java.util.LinkedHashSet<>();
+    /** Crossed out: the seed must NOT have these. */
+    private final java.util.Set<RegistryEntry<Biome>> crossedBiomes = new java.util.LinkedHashSet<>();
+    private final java.util.Set<RegistryKey<StructureSet>> crossedStructures = new java.util.LinkedHashSet<>();
     private @Nullable PlanetSearch search;
     private ButtonWidget searchButton;
     private static final int ROW = 11;
@@ -195,6 +198,8 @@ public final class PlanetScreen extends Screen {
         this.stopSearch();
         this.tickedBiomes.clear();
         this.tickedStructures.clear();
+        this.crossedBiomes.clear();
+        this.crossedStructures.clear();
         PlanetMap m = this.map;
         if (m != null) {
             synchronized (m.palette) {
@@ -211,8 +216,8 @@ public final class PlanetScreen extends Screen {
             this.stopSearch();
             return;
         }
-        if (this.tickedBiomes.isEmpty() && this.tickedStructures.isEmpty()) return;
-        this.search = new PlanetSearch(this.tickedBiomes, this.tickedStructures);
+        if (!this.anyMarked()) return;
+        this.search = new PlanetSearch(this.tickedBiomes, this.tickedStructures, this.crossedBiomes, this.crossedStructures);
         this.search.start(this.template, this.registries, this.templates(), this.heights, this.preset, this.chunks, POOL, THREADS);
         // The preview stops while the search has the threads.
         if (this.map != null) this.map.cancelled = true;
@@ -229,11 +234,21 @@ public final class PlanetScreen extends Screen {
         this.updateSearchButton();
     }
 
+    private boolean anyMarked() {
+        return !this.tickedBiomes.isEmpty() || !this.tickedStructures.isEmpty() || !this.crossedBiomes.isEmpty() || !this.crossedStructures.isEmpty();
+    }
+
+    /** A row's mark goes round: nothing, then a tick (must have), then a cross (must not have). */
+    private static <T> void cycle(java.util.Set<T> ticked, java.util.Set<T> crossed, T t) {
+        if (ticked.remove(t)) crossed.add(t);
+        else if (!crossed.remove(t)) ticked.add(t);
+    }
+
     private void updateSearchButton() {
         if (this.searchButton == null) return;
         boolean running = this.search != null && this.search.running();
         this.searchButton.setMessage(Text.translatable(running ? "unbeta-content.planet.stop" : "unbeta-content.planet.search"));
-        this.searchButton.active = running || !this.tickedBiomes.isEmpty() || !this.tickedStructures.isEmpty();
+        this.searchButton.active = running || this.anyMarked();
         this.searchButton.setTooltip(Tooltip.of(Text.translatable(this.searchButton.active ? "unbeta-content.planet.search.tooltip"
                 : "unbeta-content.planet.search.none")));
     }
@@ -379,7 +394,7 @@ public final class PlanetScreen extends Screen {
             int yy = top + (k - this.scrollLeft) * row;
             boolean has = k < present.length && present[k];
             RegistryEntry<Biome> biome = palette.get(k);
-            this.drawTick(ctx, x, yy, this.tickedBiomes.contains(biome));
+            this.drawTick(ctx, x, yy, this.tickedBiomes.contains(biome) ? 1 : this.crossedBiomes.contains(biome) ? 2 : 0);
             int color = PlanetColors.of(biome);
             ctx.fill(x + 11, yy, x + 19, yy + 8, 0xFF000000 | (has ? color : dim(color)));
             String rate = this.rate(biome);
@@ -417,7 +432,7 @@ public final class PlanetScreen extends Screen {
             int yy = y + 14 + k++ * 11;
             int count = f.places() == null ? -1 : f.places().size();
             Text name = structureName(f.key());
-            this.drawTick(ctx, x, yy, this.tickedStructures.contains(f.key()));
+            this.drawTick(ctx, x, yy, this.tickedStructures.contains(f.key()) ? 1 : this.crossedStructures.contains(f.key()) ? 2 : 0);
             String rate = this.rate(f.key());
             String line = this.textRenderer.trimToWidth(name, SIDE - 36 - (rate.isEmpty() ? 0 : this.textRenderer.getWidth(rate) + 3)).getString();
             ctx.drawText(this.textRenderer, line, x + 11, yy, count > 0 ? WHITE : count < 0 ? DIM : GREY, count > 0);
@@ -448,11 +463,27 @@ public final class PlanetScreen extends Screen {
         }
     }
 
-    /** A tick box: a small frame, filled when ticked. */
-    private void drawTick(DrawContext ctx, int x, int y, boolean ticked) {
+    /** A mark box: empty, a green tick (must have) or a red cross (must not have), drawn pixel by pixel. */
+    private void drawTick(DrawContext ctx, int x, int y, int mark) {
         ctx.fill(x, y, x + 8, y + 8, 0xFFA0A0A0);
         ctx.fill(x + 1, y + 1, x + 7, y + 7, 0xFF000000);
-        if (ticked) ctx.fill(x + 2, y + 2, x + 6, y + 6, 0xFFFFFFFF);
+        if (mark == 1) {
+            int c = 0xFF60E060;
+            ctx.fill(x + 1, y + 4, x + 2, y + 5, c);
+            ctx.fill(x + 2, y + 5, x + 3, y + 6, c);
+            ctx.fill(x + 3, y + 6, x + 4, y + 7, c);
+            ctx.fill(x + 4, y + 5, x + 5, y + 6, c);
+            ctx.fill(x + 5, y + 4, x + 6, y + 5, c);
+            ctx.fill(x + 6, y + 2, x + 7, y + 4, c);
+        } else if (mark == 2) {
+            int c = 0xFFF05050;
+            for (int i = 0; i < 5; i++) {
+                ctx.fill(x + 1 + i, y + 1 + i, x + 3 + i, y + 2 + i, c);
+                ctx.fill(x + 5 - i, y + 1 + i, x + 7 - i, y + 2 + i, c);
+            }
+            ctx.fill(x + 1, y + 6, x + 3, y + 7, c);
+            ctx.fill(x + 5, y + 6, x + 7, y + 7, c);
+        }
     }
 
     /** "12%" for a ticked thing while a search is counting, else nothing. */
@@ -501,12 +532,12 @@ public final class PlanetScreen extends Screen {
             int index = k + this.scrollLeft;
             if (index < 0 || index >= palette.size() || my >= this.height - BOTTOM - 4) return false;
             RegistryEntry<Biome> b = palette.get(index);
-            if (!this.tickedBiomes.remove(b)) this.tickedBiomes.add(b);
+            cycle(this.tickedBiomes, this.crossedBiomes, b);
         } else if (mx >= this.width - GAP - SIDE && mx < this.width - GAP) {
             List<RegistryKey<StructureSet>> kinds = m.structureKinds;
             if (k < 0 || k >= kinds.size()) return false;
             RegistryKey<StructureSet> key = kinds.get(k);
-            if (!this.tickedStructures.remove(key)) this.tickedStructures.add(key);
+            cycle(this.tickedStructures, this.crossedStructures, key);
         } else {
             return false;
         }

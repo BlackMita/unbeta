@@ -34,6 +34,9 @@ final class PlanetSearch {
 
     final Set<RegistryEntry<Biome>> biomes;
     final Set<RegistryKey<StructureSet>> structures;
+    /** Marked with a cross: the seed must NOT have these. */
+    final Set<RegistryEntry<Biome>> noBiomes;
+    final Set<RegistryKey<StructureSet>> noStructures;
     final AtomicLong tried = new AtomicLong();
     /** Per ticked biome or structure: the seeds tried that had it. */
     final Map<Object, AtomicLong> hits = new ConcurrentHashMap<>();
@@ -42,11 +45,16 @@ final class PlanetSearch {
     volatile boolean failed;
     private final AtomicInteger running = new AtomicInteger();
 
-    PlanetSearch(Set<RegistryEntry<Biome>> biomes, Set<RegistryKey<StructureSet>> structures) {
+    PlanetSearch(Set<RegistryEntry<Biome>> biomes, Set<RegistryKey<StructureSet>> structures,
+                 Set<RegistryEntry<Biome>> noBiomes, Set<RegistryKey<StructureSet>> noStructures) {
         this.biomes = Set.copyOf(biomes);
         this.structures = Set.copyOf(structures);
+        this.noBiomes = Set.copyOf(noBiomes);
+        this.noStructures = Set.copyOf(noStructures);
         for (Object o : this.biomes) this.hits.put(o, new AtomicLong());
         for (Object o : this.structures) this.hits.put(o, new AtomicLong());
+        for (Object o : this.noBiomes) this.hits.put(o, new AtomicLong());
+        for (Object o : this.noStructures) this.hits.put(o, new AtomicLong());
     }
 
     boolean running() {
@@ -93,13 +101,17 @@ final class PlanetSearch {
         CubeLayout layout = sampler.layout;
         // The quick look: what the climate gives, as land and as sea, over a coarse grid.
         Set<RegistryEntry<Biome>> seen = new HashSet<>();
+        // What the land surely has (the sea climates above are only where the ground is low, so only "maybe").
+        Set<RegistryEntry<Biome>> land = new HashSet<>();
         double step = 2.0 * layout.radius / QUICK_CELLS;
         for (int f = 0; f < CubeLayout.FACES.length && !this.stopped; f++) {
             for (int i = 0; i < QUICK_CELLS; i++) {
                 for (int j = 0; j < QUICK_CELLS; j++) {
                     int x = layout.offsetX(f) + (int) Math.floor(-layout.radius + (i + 0.5) * step);
                     int z = (int) Math.floor(-layout.radius + (j + 0.5) * step);
-                    seen.add(sampler.landClimate(x, z));
+                    RegistryEntry<Biome> l = sampler.landClimate(x, z);
+                    seen.add(l);
+                    land.add(l);
                     seen.add(sampler.seaClimate(x, z));
                 }
             }
@@ -110,20 +122,38 @@ final class PlanetSearch {
             if (seen.contains(b)) this.hits.get(b).incrementAndGet();
             else all = false;
         }
-        // Structures (only the ticked ones), with the real ground where they would stand.
-        if (!this.structures.isEmpty() && all) {
-            Map<RegistryKey<StructureSet>, PlanetSampler.Found> got = sampler.structures(() -> this.stopped, this.structures::contains);
+        for (RegistryEntry<Biome> b : this.noBiomes) {
+            // A crossed-out biome the land climate already shows: this seed has it (a rough look; confirmed below).
+            if (land.contains(b)) {
+                this.hits.get(b).incrementAndGet();
+                all = false;
+            }
+        }
+        // Structures (only the marked ones), with the real ground where they would stand.
+        if ((!this.structures.isEmpty() || !this.noStructures.isEmpty()) && all) {
+            Map<RegistryKey<StructureSet>, PlanetSampler.Found> got = sampler.structures(() -> this.stopped,
+                    k -> this.structures.contains(k) || this.noStructures.contains(k));
             for (RegistryKey<StructureSet> k : this.structures) {
                 PlanetSampler.Found f = got.get(k);
                 if (f != null && !f.places().isEmpty()) this.hits.get(k).incrementAndGet();
                 else all = false;
             }
+            for (RegistryKey<StructureSet> k : this.noStructures) {
+                PlanetSampler.Found f = got.get(k);
+                if (f != null && !f.places().isEmpty()) {
+                    this.hits.get(k).incrementAndGet();
+                    all = false;
+                }
+            }
         }
         if (!all || this.stopped) return false;
-        return this.biomes.isEmpty() || this.fullBiomes(sampler);
+        return (this.biomes.isEmpty() && this.noBiomes.isEmpty()) || this.fullBiomes(sampler);
     }
 
-    /** The proper look at the biomes: the ground too (sea where it is low), until every ticked biome is found. */
+    /**
+     * The proper look at the biomes: the ground too (sea where it is low). True when every ticked biome is found and
+     * no crossed-out one (with none crossed out, it stops as soon as the ticked ones are all found).
+     */
     private boolean fullBiomes(PlanetSampler sampler) {
         CubeLayout layout = sampler.layout;
         Set<RegistryEntry<Biome>> missing = new HashSet<>(this.biomes);
@@ -134,12 +164,14 @@ final class PlanetSearch {
             for (int i = 0; i < cells; i++) {
                 for (int j = 0; j < cells; j++) {
                     if (this.stopped) return false;
-                    missing.remove(sampler.biomeOnFace(f, (int) Math.floor(-layout.radius + (i + 0.5) * step), (int) Math.floor(-layout.radius + (j + 0.5) * step)));
-                    if (missing.isEmpty()) return true;
+                    RegistryEntry<Biome> b = sampler.biomeOnFace(f, (int) Math.floor(-layout.radius + (i + 0.5) * step), (int) Math.floor(-layout.radius + (j + 0.5) * step));
+                    if (this.noBiomes.contains(b)) return false;
+                    missing.remove(b);
+                    if (missing.isEmpty() && this.noBiomes.isEmpty()) return true;
                 }
             }
         }
-        return false;
+        return missing.isEmpty();
     }
 
     /** How many in a hundred tried seeds had this ticked thing, or -1 before there are enough tries to say. */
