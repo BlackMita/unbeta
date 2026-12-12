@@ -417,5 +417,9 @@
   "unbeta-content.cube.pregen.progress": "Generating the whole planet: %s%% (%s of %s chunks)",
   "gamerule.unbetaCubePregenerate": "Cube Planet: generate the whole planet when the world is made",
   "gamerule.unbetaCubeChunks": "Cube planet size (chunks across a face; fixed when the world is made)",
-  "generator.minecraft.normal": "Cube Planet"
+  "generator.minecraft.normal": "Cube Planet",
+  "block.unbeta-content.heavy_core": "Heavy Core",
+  "item.unbeta-content.heavy_core.down": "Pulls you toward the ground of the %s",
+  "item.unbeta-content.heavy_core.unset": "Not set yet: place it to set its pull",
+  "death.attack.unbeta_torn_apart": "Heavy Cores of differing orientations tore %1$s into separate pieces!"
 }

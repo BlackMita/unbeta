@@ -131,6 +131,7 @@ public final class UnbetaContent implements ModInitializer {
         net.unbeta.content.glow.Glow.register();
         net.unbeta.content.island.Island.register();
         net.unbeta.content.cube.Cube.register();
+        net.unbeta.content.gravity.HeavyCore.register();
         net.unbeta.content.lag.LagReport.register();
         LOG.info("Registered Bone Pile.");
 

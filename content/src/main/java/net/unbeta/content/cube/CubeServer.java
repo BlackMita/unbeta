@@ -119,11 +119,18 @@ public final class CubeServer {
         CubeLayout layout = Cube.of(world);
         if (layout == null) return;
         List<Entity> crossing = new ArrayList<>();
+        List<net.minecraft.entity.LivingEntity> living = new ArrayList<>();
         for (Entity e : world.iterateEntities()) {
+            if (e instanceof net.minecraft.entity.LivingEntity l && !e.isRemoved()) living.add(l);
             if (e.hasVehicle() || e.isRemoved()) continue;
             crossing.add(e);
         }
+        // Heavy Cores of different downs carried at once tear the carrier apart (after the loop: it drops things).
+        for (net.minecraft.entity.LivingEntity l : living) net.unbeta.content.gravity.CubeGravity.tearIfPulledApart(world, l);
         for (Entity e : crossing) cross(world, layout, e);
+        // Too far up in the sky is like below the bottom of the world.
+        int ceiling = world.getTopY() + net.unbeta.content.gravity.CubeGravity.VOID_ABOVE;
+        for (Entity e : crossing) if (!e.isRemoved() && e.getY() > ceiling) net.unbeta.content.gravity.CubeGravity.voidAbove(e);
         if (DEBUG) {
             for (Entity e : crossing) {
                 if (e instanceof net.minecraft.entity.LivingEntity l && e.getCommandTags().contains("dbg") && debugLines < 120) {
@@ -166,6 +173,19 @@ public final class CubeServer {
         // A player, and a boat or horse a player steers, crosses on that player's own game (CubeClientCrossing);
         // the server steps in only well past the edge.
         boolean steered = e.getControllingPassenger() instanceof ServerPlayerEntity;
+        if (net.unbeta.content.gravity.CubeGravity.locked(e)) {
+            // Held to a Heavy Core's down (or pulled some other way): over an edge without turning. A player's own
+            // game moves the player (CubeClientCrossing); the server moves the rest.
+            int to = e instanceof ServerPlayerEntity ? -1 : net.unbeta.content.gravity.CubeGravity.crossing(world, layout, e);
+            if (to >= 0) {
+                if (DEBUG) LOG.info("locked cross {} face {}->{} at {}", e.getName().getString(), layout.faceIndexAt(MathHelper.floor(e.getX())), to, e.getPos());
+                net.unbeta.content.gravity.CubeGravity.serverCross(world, layout, e, to);
+            } else {
+                Vec3d pos = e.getPos();
+                if (layout.inRegion(MathHelper.floor(pos.x), MathHelper.floor(pos.z))) keepInRegion(layout, e, layout.faceIndexAt(MathHelper.floor(pos.x)));
+            }
+            return;
+        }
         double margin = e instanceof ServerPlayerEntity || steered ? CubeCrossing.SERVER_PLAYER_MARGIN : CubeCrossing.MARGIN;
         // A mob steps over at its feet, as a player does: just past the line, while its feet are still on the
         // ground at the edge, so it walks over instead of tipping off and falling.
@@ -295,11 +315,27 @@ public final class CubeServer {
                 && layout.faceIndexAt(MathHelper.floor(before.x)) == from
                 && player.getPos().squaredDistanceTo(before) < 10.0 * 10.0
                 && layout.movePosition(from, to, before).squaredDistanceTo(after) < 3.0 * 3.0;
-        // At or near the dividing line toward that face (the game crosses at the feet, just past it).
-        if (ok) ok = layout.aheadOfSeam(from, to, before.add(0, 0.1, 0)) < 1.5;
+        boolean locked = net.unbeta.content.gravity.CubeGravity.locked(player);
+        // At or near the dividing line toward that face (the game crosses at the feet, just past it; a player held
+        // to a Heavy Core's down at the middle of the body).
+        Vec3d judged = locked ? before.add(player.getBoundingBox().getCenter().subtract(player.getPos())) : before.add(0, 0.1, 0);
+        if (ok) ok = layout.aheadOfSeam(from, to, judged) < 1.5;
         if (!ok) {
             if (DEBUG) LOG.info("refused crossing of {} {}->{} at {} (server has {})", player.getName().getString(), from, to, before, player.getPos());
             refuse(player);
+            return;
+        }
+        if (locked) {
+            // Moved stiffly: the motion and gravity are written in the new face's frame, nothing turns.
+            net.minecraft.util.math.Direction oldG = gravity_changer.api.GravityChangerAPI.getGravityDirection(player);
+            Vec3d v = net.unbeta.content.gravity.CubeGravity.foldLocal(layout, from, to, oldG, layout.turnDirection(from, to, oldG), player.getVelocity());
+            player.refreshPositionAndAngles(after.x, after.y, after.z, yaw, pitch);
+            player.setVelocity(v);
+            net.unbeta.content.gravity.CubeGravity.sendFold(player, from, to);
+            net.unbeta.content.gravity.CubeGravity.foldGravity(layout, player, from, to);
+            player.networkHandler.syncWithPlayerPosition();
+            world.getChunkManager().updatePosition(player);
+            if (DEBUG) LOG.info("client locked cross {} face {}->{} {} -> {}", player.getName().getString(), from, to, before, after);
             return;
         }
         Vec3d velocity = layout.turnVector(from, to, player.getVelocity());
@@ -324,8 +360,9 @@ public final class CubeServer {
         if (Math.abs(lx) <= limit && Math.abs(lz) <= limit) return;
         double x = layout.offsetX(face) + MathHelper.clamp(lx, -limit, limit);
         double z = MathHelper.clamp(lz, -limit, limit);
-        Vec3d v = e.getVelocity();
-        e.setVelocity(Math.abs(lx) > limit ? 0 : v.x, v.y, Math.abs(lz) > limit ? 0 : v.z);
+        // In storage directions (Gravity Changer keeps the motion of a sideways-pulled entity in its own frame).
+        Vec3d v = gravity_changer.api.GravityChangerAPI.getWorldVelocity(e);
+        gravity_changer.api.GravityChangerAPI.setWorldVelocity(e, new Vec3d(Math.abs(lx) > limit ? 0 : v.x, v.y, Math.abs(lz) > limit ? 0 : v.z));
         if (e instanceof ServerPlayerEntity player) {
             player.networkHandler.requestTeleport(x, e.getY(), z, e.getYaw(), e.getPitch());
         } else {

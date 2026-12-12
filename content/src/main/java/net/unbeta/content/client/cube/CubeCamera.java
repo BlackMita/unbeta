@@ -69,6 +69,8 @@ public final class CubeCamera {
         if (client.world == null || focus == null) return null;
         CubeLayout layout = Cube.of(client.world);
         if (layout == null) return null;
+        // Held to a Heavy Core's down, nobody turns over an edge, so nothing leans toward one.
+        if (net.unbeta.content.gravity.CubeGravity.locked(focus)) return null;
         Vec3d up = up(layout, focus.getLerpedPos(tickDelta));
         if (up == null || up.y > 0.99999) return null;
         // The view turns the other way round: the world is drawn leaned back, so the viewer's up is the lean.

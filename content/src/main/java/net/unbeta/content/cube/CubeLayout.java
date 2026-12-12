@@ -393,6 +393,22 @@ public final class CubeLayout {
         return out == null ? d : out;
     }
 
+    /** A direction in the storage frame of a face, as a direction of the cube (the frame of the top face). */
+    public Direction cubeDirection(int face, Direction d) {
+        int[] m = this.rotations[face];
+        int x = d.getOffsetX(), y = d.getOffsetY(), z = d.getOffsetZ();
+        Direction out = Direction.fromVector(m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z);
+        return out == null ? d : out;
+    }
+
+    /** A direction of the cube, as a direction in the storage frame of a face (the reverse of cubeDirection). */
+    public Direction storageDirection(int face, Direction c) {
+        int[] m = this.rotations[face];
+        int x = c.getOffsetX(), y = c.getOffsetY(), z = c.getOffsetZ();
+        Direction out = Direction.fromVector(m[0] * x + m[3] * y + m[6] * z, m[1] * x + m[4] * y + m[7] * z, m[2] * x + m[5] * y + m[8] * z);
+        return out == null ? c : out;
+    }
+
     /** Half the width of a face region, less a margin: an entity is kept inside it. */
     public double regionLimit() {
         return this.spacing / 2.0 - 4.0;

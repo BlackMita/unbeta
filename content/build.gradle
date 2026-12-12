@@ -1,5 +1,11 @@
 repositories {
     maven { name = 'WTHIT'; url = 'https://maven4.bai.lol' }
+    // Gravity Changer (qouteall's fork, MIT): from Modrinth's maven.
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
 }
 
 base { archivesName = "${project.archives_base_name}-content" }
@@ -7,6 +13,11 @@ base { archivesName = "${project.archives_base_name}-content" }
 loom {
     accessWidenerPath = file('src/main/resources/unbeta-content.accesswidener')
 }
+
+// Cardinal Components: Gravity Changer's gravity component is a CCA component. CCA rides inside the Gravity
+// Changer jar (and the pack has it), but the compiler only sees jars on the classpath, so it gets small stand-ins
+// for the three CCA types it needs to know (src/ccaStub). They are compile-only, never packed into Unbeta's jar.
+sourceSets { ccaStub { java.srcDir 'src/ccaStub/java' } }
 
 dependencies {
     // The `namedElements` configuration is REQUIRED. A plain project(':core')
@@ -16,4 +27,11 @@ dependencies {
     // WTHIT plugin (mimic disguise). Compile-only: players supply WTHIT themselves.
     // Downloaded from WTHIT's official maven, so GitHub's build can get it too.
     modCompileOnly "mcp.mobius.waila:wthit-api:fabric-8.16.0"
+
+    // Gravity Changer: gravity in any of the six directions, for players, mobs and items (walking on walls and
+    // ceilings with a Heavy Core). Packed inside Unbeta's jar, so players need nothing extra. It needs Cloth Config
+    // and Cardinal Components, which the pack has.
+    modImplementation "maven.modrinth:gravity-api-fork:v1.1.2-mc1.20.1"
+    include "maven.modrinth:gravity-api-fork:v1.1.2-mc1.20.1"
+    compileOnly sourceSets.ccaStub.output
 }

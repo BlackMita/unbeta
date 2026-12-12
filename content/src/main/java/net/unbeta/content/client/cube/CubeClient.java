@@ -16,6 +16,7 @@ public final class CubeClient {
             Cube.setClientLayout(chunks > 0 ? new CubeLayout(chunks) : null);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Cube.setClientLayout(null));
+        CubeGravityClient.register();
         String planetTest = System.getProperty("unbeta.planet.test");
         if (planetTest != null) {
             // Test aid: opens Create New World and Customize Planet with this seed, screenshots it, and quits.
@@ -52,6 +53,8 @@ public final class CubeClient {
                 }
             });
         }
+        String driver = System.getProperty("unbeta.test.driver");
+        if (driver != null) TestDriver.start(driver);
         String probe = System.getProperty("unbeta.cube.probe");
         if (probe != null) {
             // Test aid: the light this game has at chosen blocks ("x_y_z|x_y_z"), logged every 5 seconds.

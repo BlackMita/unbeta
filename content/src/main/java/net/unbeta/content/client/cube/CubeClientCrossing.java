@@ -12,6 +12,7 @@ import net.minecraft.world.World;
 import net.unbeta.content.cube.Cube;
 import net.unbeta.content.cube.CubeCrossing;
 import net.unbeta.content.cube.CubeLayout;
+import net.unbeta.content.gravity.CubeGravity;
 
 /**
  * Cube planet: the player crosses an edge on their own game, right after moving, and tells the server, which
@@ -21,6 +22,8 @@ import net.unbeta.content.cube.CubeLayout;
 public final class CubeClientCrossing {
 
     private CubeClientCrossing() {}
+
+    private static final boolean DEBUG = Boolean.getBoolean("unbeta.cube.debug");
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(CubeClientCrossing::tick);
@@ -36,6 +39,10 @@ public final class CubeClientCrossing {
         if (client.world.getRegistryKey() != World.OVERWORLD || !ClientPlayNetworking.canSend(Cube.CROSS_PACKET)) return;
         CubeLayout layout = Cube.of(client.world);
         if (layout == null) return;
+        if (CubeGravity.locked(player)) {
+            locked(client, layout, player);
+            return;
+        }
         CubeCrossing.Plan plan = CubeCrossing.plan(client.world, layout, player, CubeCrossing.FEET_MARGIN, true);
         if (plan == null) return;
         Vec3d before = player.getPos();
@@ -59,6 +66,32 @@ public final class CubeClientCrossing {
         buf.writeDouble(before.x).writeDouble(before.y).writeDouble(before.z);
         buf.writeDouble(p.x).writeDouble(p.y).writeDouble(p.z);
         buf.writeFloat(plan.yaw()).writeFloat(plan.pitch());
+        ClientPlayNetworking.send(Cube.CROSS_PACKET, buf);
+    }
+
+    /**
+     * A player held by a Heavy Core (or whose gravity is not plain down) goes over an edge without turning: moved
+     * stiffly onto the next face when the middle of their body is past the dividing line (see CubeGravity).
+     */
+    private static void locked(MinecraftClient client, CubeLayout layout, ClientPlayerEntity player) {
+        int to = CubeGravity.crossing(client.world, layout, player);
+        if (DEBUG && client.world.getTime() % 10 == 0) {
+            Vec3d m = player.getBoundingBox().getCenter();
+            int f = layout.faceIndexAt(net.minecraft.util.math.MathHelper.floor(m.x));
+            org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("locked check mid {} past {} crossing {} -> {}", m, layout.pastWedge(f, m.x, m.y, m.z), layout.crossingFace(m.x, m.y, m.z, CubeGravity.MARGIN), to);
+        }
+        if (to < 0) return;
+        int from = layout.faceIndexAt(net.minecraft.util.math.MathHelper.floor(player.getX()));
+        Vec3d before = player.getPos();
+        CubeGravity.moveBody(layout, player, from, to);
+        CubeGravity.foldGravity(layout, player, from, to);
+        Vec3d p = player.getPos();
+        PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
+        buf.writeVarInt(from);
+        buf.writeVarInt(to);
+        buf.writeDouble(before.x).writeDouble(before.y).writeDouble(before.z);
+        buf.writeDouble(p.x).writeDouble(p.y).writeDouble(p.z);
+        buf.writeFloat(player.getYaw()).writeFloat(player.getPitch());
         ClientPlayNetworking.send(Cube.CROSS_PACKET, buf);
     }
 

@@ -60,6 +60,7 @@ public final class CubeLean {
         if (!(entity instanceof PlayerEntity)) return look;
         CubeLayout layout = Cube.of(entity.getWorld());
         if (layout == null) return look;
+        if (net.unbeta.content.gravity.CubeGravity.locked(entity)) return look;
         Vec3d up = up(layout, entity.getPos());
         if (up == null) return look;
         // The view turns the world by the rotation taking "up" to straight up; the crosshair is the plain look
