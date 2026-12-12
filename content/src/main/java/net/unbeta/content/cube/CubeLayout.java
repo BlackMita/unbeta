@@ -455,6 +455,23 @@ public final class CubeLayout {
     }
 
     /**
+     * About how far apart two storage columns are over the planet's surface: exact on one face; across faces, the
+     * angle between them seen from the planet's middle, on a round planet of the same girth (a cube's way round, 8
+     * radii, makes a circle of radius 4R/pi). For telling the nearest of several places, and showing how far.
+     */
+    public double surfaceDistance(int x1, int z1, int x2, int z2) {
+        if (!this.inRegion(x1, z1) || !this.inRegion(x2, z2)) return Math.hypot(x1 - x2, z1 - z2);
+        int f1 = this.faceIndexAt(x1), f2 = this.faceIndexAt(x2);
+        if (f1 == f2) return Math.hypot(x1 - x2, z1 - z2);
+        int[] a = new int[3], b = new int[3];
+        this.toCube(f1, x1, SURFACE_Y, z1, a);
+        this.toCube(f2, x2, SURFACE_Y, z2, b);
+        double ax = a[0], ay = a[1] - this.centerY, az = a[2], bx = b[0], by = b[1] - this.centerY, bz = b[2];
+        double cos = (ax * bx + ay * by + az * bz) / (Math.sqrt(ax * ax + ay * ay + az * az) * Math.sqrt(bx * bx + by * by + bz * bz));
+        return Math.acos(Math.max(-1.0, Math.min(1.0, cos))) * 4.0 * this.radius / Math.PI;
+    }
+
+    /**
      * How far a viewer at a storage position would walk, over the shared edge, to the middle of a chunk on a face
      * next to theirs (the cube unfolded flat; a chunk's own half-width taken off). Infinite for any other chunk.
      */

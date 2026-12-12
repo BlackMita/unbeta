@@ -201,13 +201,9 @@ public final class CubeHolds {
             for (List<ChunkPos> h : spots.each) mine.add(h.get(0));
             return mine;
         }
-        for (List<ChunkPos> h : spots.each) {
-            for (ChunkPos p : h) {
-                if (builds.test(p)) {
-                    mine.add(p);
-                    break;
-                }
-            }
+        for (int i = 0; i < spots.each.size(); i++) {
+            ChunkPos p = resolve(kind, layout, seed, i, spots.each.get(i), builds);
+            if (p != null) mine.add(p);
         }
         for (ChunkPos p : spots.spares) {
             if (mine.size() >= kind.least) break;
@@ -216,6 +212,97 @@ public final class CubeHolds {
         List<ChunkPos> done = List.copyOf(mine);
         PLAN.putIfAbsent(key, done);
         return PLAN.get(key);
+    }
+
+    /** For each structure of a kind, the spot it stands at (null: none of its spots works), once worked out. */
+    private static final Map<String, java.util.Optional<ChunkPos>> EACH = new ConcurrentHashMap<>();
+
+    private static @Nullable ChunkPos resolve(Kind kind, CubeLayout layout, long seed, int index, List<ChunkPos> tries, Predicate<ChunkPos> builds) {
+        String key = kind.id + "/" + seed + "/" + layout.diameterChunks + "/" + index;
+        java.util.Optional<ChunkPos> known = EACH.get(key);
+        if (known == null) {
+            ChunkPos found = null;
+            for (ChunkPos p : tries) {
+                if (builds.test(p)) {
+                    found = p;
+                    break;
+                }
+            }
+            known = java.util.Optional.ofNullable(found);
+            EACH.putIfAbsent(key, known);
+        }
+        return known.orElse(null);
+    }
+
+    /**
+     * The nearest structure of a kind to a storage column, over the planet's surface (for /locate and the Eye of
+     * Ender): its structures are tried nearest first, so on a big planet only those around are laid out, not all.
+     * Null when the planet has none.
+     */
+    public static @Nullable ChunkPos nearest(Kind kind, CubeLayout layout, long seed, int x, int z, Predicate<ChunkPos> builds) {
+        Spots spots = spots(kind, layout, seed);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < spots.each.size(); i++) order.add(i);
+        java.util.function.ToDoubleFunction<ChunkPos> far = p -> layout.surfaceDistance(x, z, p.getCenterX(), p.getCenterZ());
+        order.sort(java.util.Comparator.comparingDouble(i -> far.applyAsDouble(spots.each.get(i).get(0))));
+        // A structure stands within its own part of its face: about this far from its first spot at most.
+        double slack = 2.0 * layout.radius / Math.max(1, Math.sqrt(spots.each.size() / 6.0));
+        ChunkPos best = null;
+        double bestFar = Double.POSITIVE_INFINITY;
+        for (int i : order) {
+            if (far.applyAsDouble(spots.each.get(i).get(0)) - slack > bestFar) break;
+            ChunkPos p = resolve(kind, layout, seed, i, spots.each.get(i), builds);
+            if (p != null && far.applyAsDouble(p) < bestFar) {
+                best = p;
+                bestFar = far.applyAsDouble(p);
+            }
+        }
+        if (best != null) return best;
+        // None of them could stand anywhere: the spare spots, as the world would use them.
+        for (ChunkPos p : plan(kind, layout, seed, builds)) {
+            if (far.applyAsDouble(p) < bestFar) {
+                best = p;
+                bestFar = far.applyAsDouble(p);
+            }
+        }
+        return best;
+    }
+
+    /**
+     * A tester laying structures out as the world does (with the world's own generator, pieces and ground), for the
+     * structure set(s) of a kind.
+     */
+    public static Tester testerFor(net.minecraft.registry.DynamicRegistryManager registries, net.minecraft.world.gen.chunk.ChunkGenerator generator,
+                                   net.minecraft.world.gen.chunk.placement.StructurePlacementCalculator calculator,
+                                   net.minecraft.structure.StructureTemplateManager templates, net.minecraft.world.HeightLimitView heights) {
+        return (kind, pos) -> {
+            for (var entry : calculator.getStructureSets()) {
+                net.minecraft.structure.StructureSet set = entry.value();
+                if (kindOf(set) != kind) continue;
+                for (net.minecraft.structure.StructureSet.WeightedEntry e : set.structures()) {
+                    var structure = e.structure().value();
+                    try {
+                        net.minecraft.structure.StructureStart start = structure.createStructureStart(registries, generator, generator.getBiomeSource(),
+                                calculator.getNoiseConfig(), templates, calculator.getStructureSeed(), pos, 0, heights,
+                                b -> structure.getValidBiomes().contains(b));
+                        if (start.hasChildren()) return true;
+                    } catch (Throwable t) {
+                        // Can't be laid out there.
+                    }
+                }
+            }
+            return false;
+        };
+    }
+
+    /** The kind a structure set is placed as on a cube planet, or null for a set placed the game's own way. */
+    public static @Nullable Kind kindOf(net.minecraft.structure.StructureSet set) {
+        var placement = set.placement();
+        if (placement instanceof CubeHoldPlacement hp) return hp.kind;
+        if (placement instanceof net.minecraft.world.gen.chunk.placement.ConcentricRingsStructurePlacement r && r.getCount() >= 8) return Kind.STRONGHOLD;
+        if (placement instanceof net.minecraft.world.gen.chunk.placement.RandomSpreadStructurePlacement
+                && ((net.unbeta.content.mixin.StructurePlacementSaltAccess) placement).unbeta$salt() == VILLAGE_SALT) return Kind.VILLAGE;
+        return null;
     }
 
     /** True when a structure of this kind starts in this chunk. */

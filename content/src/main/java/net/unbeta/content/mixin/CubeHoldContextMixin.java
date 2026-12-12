@@ -29,29 +29,7 @@ public abstract class CubeHoldContextMixin {
     private void unbeta_cubeHoldTester(DynamicRegistryManager registries, StructurePlacementCalculator calculator, StructureAccessor accessor,
                                        Chunk chunk, StructureTemplateManager templates, CallbackInfo ci) {
         if (!Cube.active()) return;
-        ChunkGenerator generator = (ChunkGenerator) (Object) this;
-        CubeHolds.tester((kind, pos) -> {
-            for (RegistryEntry<StructureSet> entry : calculator.getStructureSets()) {
-                StructureSet set = entry.value();
-                boolean mine = set.placement() instanceof CubeHoldPlacement p ? p.kind == kind
-                        : kind == CubeHolds.Kind.STRONGHOLD ? set.placement() instanceof ConcentricRingsStructurePlacement r && r.getCount() >= 8
-                        : kind == CubeHolds.Kind.VILLAGE && set.placement() instanceof net.minecraft.world.gen.chunk.placement.RandomSpreadStructurePlacement
-                          && ((StructurePlacementSaltAccess) set.placement()).unbeta$salt() == CubeHolds.VILLAGE_SALT;
-                if (!mine) continue;
-                for (StructureSet.WeightedEntry e : set.structures()) {
-                    var structure = e.structure().value();
-                    try {
-                        StructureStart start = structure.createStructureStart(registries, generator, generator.getBiomeSource(),
-                                calculator.getNoiseConfig(), templates, calculator.getStructureSeed(), pos, 0, chunk,
-                                b -> structure.getValidBiomes().contains(b));
-                        if (start.hasChildren()) return true;
-                    } catch (Throwable t) {
-                        // Can't be laid out there.
-                    }
-                }
-            }
-            return false;
-        });
+        CubeHolds.tester(CubeHolds.testerFor(registries, (ChunkGenerator) (Object) this, calculator, templates, chunk));
     }
 
     @Inject(method = "setStructureStarts", at = @At("RETURN"))

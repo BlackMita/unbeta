@@ -204,7 +204,9 @@
     "CubeStrongholdFindMixin",
     "CubeHoldContextMixin",
     "StructurePlacementSaltAccess",
-    "CubeVillagePlacementMixin"
+    "CubeVillagePlacementMixin",
+    "CubeLocateMixin",
+    "CubeLocateDistanceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
