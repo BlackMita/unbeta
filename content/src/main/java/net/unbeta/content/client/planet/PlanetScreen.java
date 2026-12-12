@@ -469,12 +469,13 @@ public final class PlanetScreen extends Screen {
         ctx.fill(x + 1, y + 1, x + 7, y + 7, 0xFF000000);
         if (mark == 1) {
             int c = 0xFF60E060;
-            ctx.fill(x + 1, y + 4, x + 2, y + 5, c);
-            ctx.fill(x + 2, y + 5, x + 3, y + 6, c);
-            ctx.fill(x + 3, y + 6, x + 4, y + 7, c);
-            ctx.fill(x + 4, y + 5, x + 5, y + 6, c);
-            ctx.fill(x + 5, y + 4, x + 6, y + 5, c);
-            ctx.fill(x + 6, y + 2, x + 7, y + 4, c);
+            // Each column of the tick two pixels tall.
+            ctx.fill(x + 1, y + 3, x + 2, y + 5, c);
+            ctx.fill(x + 2, y + 4, x + 3, y + 6, c);
+            ctx.fill(x + 3, y + 5, x + 4, y + 7, c);
+            ctx.fill(x + 4, y + 4, x + 5, y + 6, c);
+            ctx.fill(x + 5, y + 3, x + 6, y + 5, c);
+            ctx.fill(x + 6, y + 1, x + 7, y + 4, c);
         } else if (mark == 2) {
             int c = 0xFFF05050;
             for (int i = 0; i < 5; i++) {
