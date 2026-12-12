@@ -44,6 +44,7 @@ final class TestDriver {
             case "jump" -> c.options.jumpKey;
             case "sneak" -> c.options.sneakKey;
             case "attack" -> c.options.attackKey;
+            case "use" -> c.options.useKey;
             default -> null;
         };
     }

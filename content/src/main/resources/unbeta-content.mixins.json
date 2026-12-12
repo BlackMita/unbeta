@@ -207,7 +207,8 @@
     "CubeVillagePlacementMixin",
     "CubeLocateMixin",
     "CubeLocateDistanceMixin",
-    "BedrockMiningMixin"
+    "BedrockMiningMixin",
+    "StrikerPowerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -424,5 +424,7 @@
   "death.attack.unbeta_torn_apart": "Heavy Cores of differing orientations tore %1$s into separate pieces!",
   "death.attack.unbeta_sideways_fall": "%1$s \"fell\" from a \"high\" place",
   "death.attack.unbeta_sideways_fall.player": "%1$s \"fell\" from a \"high\" place while fighting %2$s",
-  "unbeta-content.heavy_core.left": "A Heavy Core left the planet."
+  "unbeta-content.heavy_core.left": "A Heavy Core left the planet.",
+  "item.unbeta-content.redstone_striker": "Redstone Striker",
+  "item.unbeta-content.redstone_striker.tooltip": "Use on a block: powers it like a button for 1 second"
 }
