@@ -219,7 +219,8 @@
     "CrossingCartMixin",
     "RailWorldgenGuardMixin",
     "CartKnockMixin",
-    "CartLootMixin"
+    "CartLootMixin",
+    "SneakPushChassisMixin"
   ],
   "injectors": {
     "defaultRequire": 1

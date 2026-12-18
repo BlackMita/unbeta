@@ -65,13 +65,13 @@ final class TestDriver {
     private static void tick(MinecraftClient c) {
         if (c.player == null || c.world == null) return;
         if (held != null) {
-            var k = key(c, held);
-            if (heldTicks-- > 0) {
-                if (k != null) k.setPressed(true);
-            } else {
-                if (k != null) k.setPressed(false);
-                held = null;
+            // Several keys at once: "sneak+forward".
+            boolean down = heldTicks-- > 0;
+            for (String name : held.split("\\+")) {
+                var k = key(c, name);
+                if (k != null) k.setPressed(down);
             }
+            if (!down) held = null;
         }
         if (tracing > 0) {
             tracing--;
