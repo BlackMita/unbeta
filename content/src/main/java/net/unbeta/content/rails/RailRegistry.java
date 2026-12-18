@@ -28,11 +28,17 @@ public final class RailRegistry {
         RAIL_SEGMENT = Registry.register(Registries.FEATURE, FEATURE_ID,
                 new RailSegmentFeature(DefaultFeatureConfig.CODEC));
 
-        // Rails belong to the overworld only. Added at the surface-structures step so the
-        // terrain heightmap is already final when surface trails query it.
+        // The plan is kept while a world is open, and forgotten with it.
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> RailPlan.clear());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server -> RailPlan.clear());
+
+        RailCheck.register();
+
+        // Rails belong to the overworld only. Built in the last step, after the trees, so the lines are cut clear
+        // through them (the plan itself never looks at the world, only at the shape of the land).
         BiomeModifications.addFeature(
                 BiomeSelectors.foundInOverworld(),
-                GenerationStep.Feature.SURFACE_STRUCTURES,
+                GenerationStep.Feature.TOP_LAYER_MODIFICATION,
                 PLACED_KEY);
     }
 }

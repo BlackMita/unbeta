@@ -48,6 +48,11 @@ public final class RailNetwork {
         return (int) Math.floorMod(hash(seed, cx, cz, salt), bound);
     }
 
+    /** A hashed number from 0 to {@code bound} - 1 for a cell and a purpose ({@code salt}). */
+    public static int roll(long seed, int cx, int cz, int salt, int bound) {
+        return hashRange(seed, cx, cz, salt, bound);
+    }
+
     public static int nodeX(long seed, int cx, int cz) {
         int span = CELL_SIZE - CELL_MARGIN * 2;
         return cx * CELL_SIZE + CELL_MARGIN + hashRange(seed, cx, cz, 1, span);

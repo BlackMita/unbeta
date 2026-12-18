@@ -209,7 +209,10 @@
     "CubeLocateDistanceMixin",
     "BedrockMiningMixin",
     "StrikerPowerMixin",
-    "BedrockHarvestMixin"
+    "BedrockHarvestMixin",
+    "LeavesCartMixin",
+    "DungeonRailMixin",
+    "CartThroughMobsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

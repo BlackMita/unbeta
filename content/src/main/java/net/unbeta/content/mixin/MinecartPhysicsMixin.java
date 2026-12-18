@@ -10,7 +10,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Tuned minecart physics:
- * - 1.3x top speed (0.4 -> 0.52) - noticeable but won't overshoot turns
+ * - 1.25x top speed (0.4 -> 0.5 blocks a tick). Not more: a cart is 0.98 wide, so at more than 0.51 a tick one
+ *   step can carry its nose from the level rail before a slope into the block the slope leans on. It then stops
+ *   dead and rolls back down (at 0.52 this happened on about 1 climb in 50).
  * - Passenger multiplier 0.75 -> 0.95 - fixes turn momentum loss with rider
  * - Uphill drag halved (0.0078125 -> 0.00390625) - ascents feel less punishing
  * - Powered rail boost force 0.06 -> 0.10 - meaningful without flying off track
@@ -19,10 +21,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractMinecartEntity.class)
 public class MinecartPhysicsMixin {
 
-    /** 1.3x top speed cap. */
+    /** 1.25x top speed cap. */
     @Inject(method = "getMaxSpeed", at = @At("RETURN"), cancellable = true)
     private void unbeta_tuneMaxSpeed(CallbackInfoReturnable<Double> cir) {
-        cir.setReturnValue(cir.getReturnValue() * 1.3);
+        cir.setReturnValue(cir.getReturnValue() * 1.25);
     }
 
     /** Halve uphill drag so ascents feel less punishing. */

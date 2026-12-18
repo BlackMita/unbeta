@@ -158,7 +158,7 @@ public final class Trains {
                 toward = toward.normalize();
                 Vec3d v = cart.getVelocity();
                 double own = flat(v).dotProduct(toward);
-                double sp = MathHelper.clamp(Math.max(own, 0.08 + 0.12 * (dist - HOLD_SLACK)), -0.52, 0.52);
+                double sp = MathHelper.clamp(Math.max(own, 0.08 + 0.12 * (dist - HOLD_SLACK)), -0.5, 0.5);
                 cart.setVelocity(toward.x * sp, v.y, toward.z * sp);
                 cart.velocityModified = true;
                 if (cart instanceof FurnaceMinecartEntity) ((TrainCart) cart).unbeta_setDragged(5);
@@ -397,7 +397,7 @@ public final class Trains {
     private static final double SPACING = CART + GAP;
     /** Furthest a following cart is moved in one tick (more than a cart's top speed). */
     private static final double FOLLOW_STEP = 0.6;
-    private static final double TOP_SPEED = 0.52;     // Unbeta's minecart top speed
+    private static final double TOP_SPEED = 0.5;      // Unbeta's minecart top speed
     private static final double FURNACE_SPEED = 0.2;  // a furnace minecart's own top speed
 
     private static String pairKey(AbstractMinecartEntity a, AbstractMinecartEntity b) {
@@ -693,7 +693,7 @@ public final class Trains {
     /** Each tick in the air: fall faster, and keep the speed the cart took off with. */
     public static void airTick(AbstractMinecartEntity cart) {
         Vec3d v = cart.getVelocity();
-        double max = 0.52;
+        double max = 0.5;
         double x = MathHelper.clamp(v.x / 0.95, -max, max), z = MathHelper.clamp(v.z / 0.95, -max, max);
         cart.setVelocity(x, v.y - AIR_GRAVITY, z);
         cart.velocityModified = true;
