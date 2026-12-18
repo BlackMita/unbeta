@@ -42,8 +42,10 @@ public class UnlikeLikeGrabGoal extends Goal {
         if (target.hasVehicle()) {
             net.minecraft.entity.Entity vehicle = target.getVehicle();
             target.stopRiding();
-            if (vehicle instanceof net.minecraft.entity.vehicle.BoatEntity
-                    || vehicle instanceof net.minecraft.entity.vehicle.AbstractMinecartEntity) {
+            if (vehicle instanceof net.minecraft.entity.vehicle.AbstractMinecartEntity cart) {
+                // A minecart comes apart as if broken: chassis, body (keeping its wear) and anything it carried.
+                cart.dropItems(cart.getWorld().getDamageSources().generic());
+            } else if (vehicle instanceof net.minecraft.entity.vehicle.BoatEntity) {
                 // Non-living vehicle → drop-ify it
                 net.minecraft.item.ItemStack drop = vehicle.getPickBlockStack();
                 if (drop != null && !drop.isEmpty()) {

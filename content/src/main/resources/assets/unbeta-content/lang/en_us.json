@@ -428,5 +428,14 @@
   "item.unbeta-content.redstone_striker": "Redstone Striker",
   "item.unbeta-content.redstone_striker.tooltip": "Use on a block: powers it like a button for 1 second",
   "block.unbeta-content.rail_crossing": "Rail Crossing",
-  "block.unbeta-content.powered_rail_crossing": "Powered Rail Crossing"
+  "block.unbeta-content.powered_rail_crossing": "Powered Rail Crossing",
+  "item.unbeta-content.minecart_chassis": "Minecart Chassis",
+  "item.unbeta-content.iron_minecart_body": "Iron Minecart Body",
+  "item.unbeta-content.wooden_minecart_body": "Wooden Minecart Body",
+  "item.unbeta-content.minecart_body.tooltip": "Set it down anywhere, or use it on a Minecart Chassis",
+  "entity.unbeta-content.minecart_chassis": "Minecart Chassis",
+  "entity.unbeta-content.minecart": "Minecart",
+  "entity.unbeta-content.chest_minecart": "Minecart with Chest",
+  "entity.unbeta-content.furnace_minecart": "Minecart with Furnace",
+  "entity.unbeta-content.minecart_body": "Minecart Body"
 }

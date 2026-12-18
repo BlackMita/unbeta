@@ -58,10 +58,16 @@ final class RailPen {
         return !this.in(x, z) || !this.inHeight(y) || this.get(x, y, z).isOf(Blocks.BEDROCK);
     }
 
-    /** Sets a block, in this chunk only. */
+    /** Sets a block, in this chunk only. Grass under it that was snowy (from snow just cleared) is not any more. */
     boolean set(int x, int y, int z, BlockState state) {
         if (state == null || this.locked(x, y, z)) return false;
         this.world.setBlockState(this.m.set(x, y, z), state, 2);
+        if (!state.isOf(Blocks.SNOW) && !state.isOf(Blocks.SNOW_BLOCK) && this.inHeight(y - 1)) {
+            BlockState below = this.world.getBlockState(this.m.set(x, y - 1, z));
+            if (below.contains(net.minecraft.state.property.Properties.SNOWY) && below.get(net.minecraft.state.property.Properties.SNOWY)) {
+                this.world.setBlockState(this.m, below.with(net.minecraft.state.property.Properties.SNOWY, false), 2);
+            }
+        }
         return true;
     }
 
@@ -73,6 +79,7 @@ final class RailPen {
     static boolean structural(BlockState state) {
         return state.getBlock() instanceof AbstractRailBlock
                 || state.isOf(Blocks.OAK_PLANKS)
-                || state.isOf(Blocks.REDSTONE_BLOCK);
+                || state.isOf(Blocks.REDSTONE_BLOCK)
+                || state.isOf(Blocks.REDSTONE_TORCH);
     }
 }

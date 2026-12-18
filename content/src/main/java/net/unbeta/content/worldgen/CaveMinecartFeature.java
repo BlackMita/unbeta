@@ -17,7 +17,7 @@ import net.minecraft.world.gen.feature.util.FeatureContext;
 
 /**
  * A very rare find underground: a straight, flat run of rail on a cave floor with a single
- * minecart sitting on it, as if left behind. Generated with new terrain only - it never
+ * minecart sitting on it, as if left behind (a whole one, or only its chassis or its body). Generated with new terrain only - it never
  * appears in chunks that already exist. Rarity is set in the placed feature's JSON.
  */
 public class CaveMinecartFeature extends Feature<DefaultFeatureConfig> {
@@ -56,9 +56,28 @@ public class CaveMinecartFeature extends Feature<DefaultFeatureConfig> {
                 world.setBlockState(start.offset(d, i), rail, Block.NOTIFY_LISTENERS);
             }
             BlockPos at = start.offset(d, random.nextInt(run));
-            MinecartEntity cart = new MinecartEntity(world.toServerWorld(),
-                    at.getX() + 0.5, at.getY() + 0.0625, at.getZ() + 0.5);
-            world.spawnEntity(cart);
+            // What was left behind: a whole minecart (half the time), or just its chassis, or just its body.
+            double x = at.getX() + 0.5, y = at.getY() + 0.0625, z = at.getZ() + 0.5;
+            float yaw = d.getAxis() == Direction.Axis.X ? 0.0F : 90.0F;
+            int material = random.nextInt(5) < 3 ? net.unbeta.content.cart.Carts.WOOD : net.unbeta.content.cart.Carts.IRON;
+            int wear = material == net.unbeta.content.cart.Carts.WOOD ? 20 + random.nextInt(60) : 0;
+            int roll = random.nextInt(4);
+            net.minecraft.entity.Entity left;
+            if (roll == 0) {
+                left = new net.unbeta.content.cart.MinecartChassisEntity(net.unbeta.content.cart.Carts.CHASSIS, world.toServerWorld());
+            } else if (roll == 1) {
+                net.unbeta.content.cart.MinecartBodyEntity body = new net.unbeta.content.cart.MinecartBodyEntity(net.unbeta.content.cart.Carts.BODY, world.toServerWorld());
+                body.setMaterial(material);
+                body.setWear(wear);
+                left = body;
+            } else {
+                net.unbeta.content.cart.UnbetaMinecartEntity cart = new net.unbeta.content.cart.UnbetaMinecartEntity(net.unbeta.content.cart.Carts.CART, world.toServerWorld());
+                cart.unbeta$setMaterial(material);
+                cart.unbeta$setWear(wear);
+                left = cart;
+            }
+            left.refreshPositionAndAngles(x, y, z, yaw, 0.0F);
+            world.spawnEntity(left);
             return true;
         }
         return false;

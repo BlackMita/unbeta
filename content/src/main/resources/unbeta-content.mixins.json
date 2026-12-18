@@ -217,7 +217,9 @@
     "RailCrossingFormMixin",
     "PoweredCrossingPowerMixin",
     "CrossingCartMixin",
-    "RailWorldgenGuardMixin"
+    "RailWorldgenGuardMixin",
+    "CartKnockMixin",
+    "CartLootMixin"
   ],
   "injectors": {
     "defaultRequire": 1

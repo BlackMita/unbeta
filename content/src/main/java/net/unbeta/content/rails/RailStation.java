@@ -35,7 +35,7 @@ import net.unbeta.content.village.StructureBlocks;
  * apartment house opening straight onto it: one home on each floor, where a village would have three houses.
  * Nobody lives there: Unbeta has no villagers. On the other side: a short platform, a well, a wheat field and lamp posts. Signs on the platform
  * give the station's name. About 1 in 7 was abandoned long ago: mossy, holed, dark, its windows out, cobwebs in
- * every room, and its signs say Closed.
+ * every room, and its signs say Closed. Half the stations have two chunks already sullied: a zombie waiting in each.
  *
  * <p>Laid out along the main track ("u", toward the east) and across it ("v", toward the south), heights counted
  * from the rails; where the main track runs north-south instead, everything is turned to match.
@@ -45,6 +45,16 @@ final class RailStation {
     private RailStation() {}
 
     public static final Identifier LOOT = new Identifier("unbeta-content", "chests/train_station");
+    /** The top-floor tenant's chest: better things, and a cart part. */
+    public static final Identifier LOOT_EXTRA = new Identifier("unbeta-content", "chests/train_station_apartment");
+    private static final int EXTRA_CHEST_CHANCE = 25;
+    /** Out of 100 lamp post places, how many have one. */
+    private static final int LAMP_CHANCE = 40;
+    /** Out of 100 stations, how many have two chunks already sullied (a zombie waiting in each). */
+    private static final int SULLIED_CHANCE = 50;
+
+    /** Chunks to sully, made while the world is being made and handed to the server's own thread to note. */
+    static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> SULLY = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     private static final int REACH = RailPlan.STATION_REACH;
     private static final int NORTH_EDGE = -17, SOUTH_EDGE = 15;
@@ -177,6 +187,22 @@ final class RailStation {
             this.apartments();
             this.yard();
             if (this.old) this.cobwebs();
+            this.sully();
+        }
+
+        /**
+         * Half the stations have two of their chunks sullied: a zombie waiting to rise in each when someone comes.
+         * Noted once, by the chunk the junction is in.
+         */
+        void sully() {
+            if (!this.pen.in(this.node.x, this.node.z) || this.roll(0, 0, 0, 37) >= SULLIED_CHANCE) return;
+            var key = this.pen.world.toServerWorld().getRegistryKey();
+            net.minecraft.util.math.ChunkPos a = new net.minecraft.util.math.ChunkPos(this.node.x >> 4, this.node.z >> 4);
+            net.minecraft.util.math.ChunkPos b = new net.minecraft.util.math.ChunkPos(this.wx(-10, -7) >> 4, this.wz(-10, -7) >> 4);
+            if (b.equals(a)) b = new net.minecraft.util.math.ChunkPos(this.wx(10, -7) >> 4, this.wz(10, -7) >> 4);
+            if (b.equals(a)) b = new net.minecraft.util.math.ChunkPos(this.wx(18, 8) >> 4, this.wz(18, 8) >> 4);
+            SULLY.add(new Object[] {key, a});
+            if (!b.equals(a)) SULLY.add(new Object[] {key, b});
         }
 
         /** An abandoned station: cobwebs in the corners of every room and up under the canopy. */
@@ -291,7 +317,7 @@ final class RailStation {
         void stationHouse() {
             int u0 = 4, u1 = 12, v0 = -10, v1 = -4;
             BlockState planks = Blocks.OAK_PLANKS.getDefaultState(), log = Blocks.OAK_LOG.getDefaultState();
-            BlockState stone = Blocks.COBBLESTONE.getDefaultState(), glass = Blocks.GLASS_PANE.getDefaultState();
+            BlockState stone = Blocks.COBBLESTONE.getDefaultState();
             this.fill(u0, 0, v0, u1, 0, v1, stone);
             this.fill(u0 + 1, 0, v0 + 1, u1 - 1, 0, v1 - 1, planks);
             for (int u = u0; u <= u1; u++) {
@@ -302,12 +328,12 @@ final class RailStation {
                 }
             }
             for (int u : new int[] {6, 10}) {
-                this.put(u, 2, v1, glass);
-                this.put(u, 2, v0, glass);
+                this.put(u, 2, v1, this.pane(true));
+                this.put(u, 2, v0, this.pane(true));
             }
-            this.put(8, 2, v0, glass);
-            this.put(u0, 2, -7, glass);
-            this.put(u1, 2, -7, glass);
+            this.put(8, 2, v0, this.pane(true));
+            this.put(u0, 2, -7, this.pane(false));
+            this.put(u1, 2, -7, this.pane(false));
             this.door(8, 1, v1, Direction.NORTH);
             // The roof: a gable, its ridge along the track.
             BlockState stairs = Blocks.OAK_STAIRS.getDefaultState();
@@ -321,7 +347,7 @@ final class RailStation {
                 this.fill(u1, 4 + j, v0 + j, u1, 4 + j, v1 - j, planks);
             }
             // Inside: the counter (a chest of travellers' goods), a work table, a furnace, light.
-            this.chest(5, 1, -9, Direction.SOUTH);
+            this.chest(5, 1, -9, Direction.SOUTH, LOOT);
             this.put(6, 1, -9, Blocks.CRAFTING_TABLE.getDefaultState());
             this.put(11, 1, -9, Blocks.FURNACE.getDefaultState().with(FurnaceBlock.FACING, Direction.SOUTH));
             this.torch(9, 3, -9, Direction.SOUTH);
@@ -333,7 +359,7 @@ final class RailStation {
         void apartments() {
             int u0 = -13, u1 = -7, v0 = -10, v1 = -4;
             BlockState planks = Blocks.OAK_PLANKS.getDefaultState(), log = Blocks.OAK_LOG.getDefaultState();
-            BlockState stone = Blocks.COBBLESTONE.getDefaultState(), glass = Blocks.GLASS_PANE.getDefaultState();
+            BlockState stone = Blocks.COBBLESTONE.getDefaultState();
             for (int k = 0; k < 3; k++) {
                 int f = 4 * k;
                 this.fill(u0, f, v0, u1, f, v1, k == 0 ? stone : planks);
@@ -346,17 +372,19 @@ final class RailStation {
                     }
                 }
                 // Windows.
-                this.put(-12, f + 2, v1, glass);
-                this.put(-8, f + 2, v1, glass);
-                if (k > 0) this.put(-10, f + 2, v1, glass);
-                this.put(-11, f + 2, v0, glass);
-                this.put(-9, f + 2, v0, glass);
-                this.put(u1, f + 2, -7, glass);
+                this.put(-12, f + 2, v1, this.pane(true));
+                this.put(-8, f + 2, v1, this.pane(true));
+                if (k > 0) this.put(-10, f + 2, v1, this.pane(true));
+                this.put(-11, f + 2, v0, this.pane(true));
+                this.put(-9, f + 2, v0, this.pane(true));
+                this.put(u1, f + 2, -7, this.pane(false));
                 // A bed and light.
                 this.put(-9, f + 1, -9, Blocks.RED_BED.getDefaultState().with(BedBlock.FACING, Direction.EAST).with(BedBlock.PART, BedPart.FOOT));
                 this.put(-8, f + 1, -9, Blocks.RED_BED.getDefaultState().with(BedBlock.FACING, Direction.EAST).with(BedBlock.PART, BedPart.HEAD));
                 this.torch(-8, f + 3, -6, Direction.WEST);
                 if (k == 0) this.put(-8, f + 1, -5, Blocks.CRAFTING_TABLE.getDefaultState());
+                // Now and then the top floor's tenant left a chest of better things behind, with a cart part.
+                if (k == 2 && this.roll(0, 0, 0, 33) < EXTRA_CHEST_CHANCE) this.chest(-11, f + 1, -5, Direction.EAST, LOOT_EXTRA);
             }
             this.door(-10, 1, v1, Direction.NORTH);
             this.torch(-11, 3, -3, Direction.SOUTH);
@@ -414,10 +442,11 @@ final class RailStation {
                     }
                 }
             }
-            // Lamp posts.
+            // Lamp posts, here and there: an unlit jack o'lantern on a tall post.
             for (int[] at : new int[][] {{-17, 4}, {17, 4}, {-3, 7}, {3, 7}, {-18, -5}, {18, -5}}) {
+                if (this.roll(at[0], 0, at[1], 35) >= LAMP_CHANCE) continue;
                 this.fill(at[0], 0, at[1], at[0], 2, at[1], fence);
-                this.standingTorch(at[0], 3, at[1]);
+                this.lantern(at[0], 3, at[1], at[1] > 0 ? Direction.NORTH : Direction.SOUTH);
             }
         }
 
@@ -440,6 +469,27 @@ final class RailStation {
             this.pen.set(this.wx(u, v), this.node.y + y, this.wz(u, v), this.turn(torch));
         }
 
+        /** A glass pane set in a wall: joined along the wall (east-west when the wall runs along the track). */
+        BlockState pane(boolean alongTrack) {
+            BlockState p = Blocks.GLASS_PANE.getDefaultState();
+            return alongTrack
+                    ? p.with(net.minecraft.block.PaneBlock.EAST, true).with(net.minecraft.block.PaneBlock.WEST, true)
+                    : p.with(net.minecraft.block.PaneBlock.NORTH, true).with(net.minecraft.block.PaneBlock.SOUTH, true);
+        }
+
+        /** An unlit Unbeta jack o'lantern on a lamp post, facing the track (gone, in an abandoned station, as often as not). */
+        void lantern(int u, int y, int v, Direction facing) {
+            if (!this.in(u, v) || (this.old && this.roll(u, y, v, 25) < 50)) return;
+            BlockState lantern;
+            try {
+                lantern = net.unbeta.content.jackolantern.JackOLanternRegistry.UNLIT_BLOCK.getDefaultState()
+                        .with(net.minecraft.block.HorizontalFacingBlock.FACING, facing);
+            } catch (Throwable t) {
+                lantern = Blocks.CARVED_PUMPKIN.getDefaultState().with(net.minecraft.block.HorizontalFacingBlock.FACING, facing);
+            }
+            this.pen.set(this.wx(u, v), this.node.y + y, this.wz(u, v), this.turn(lantern));
+        }
+
         void standingTorch(int u, int y, int v) {
             if (!this.in(u, v) || (this.old && this.roll(u, y, v, 25) < 80)) return;
             BlockState torch = Blocks.TORCH.getDefaultState();
@@ -450,11 +500,11 @@ final class RailStation {
             this.pen.set(this.wx(u, v), this.node.y + y, this.wz(u, v), torch);
         }
 
-        void chest(int u, int y, int v, Direction facing) {
+        void chest(int u, int y, int v, Direction facing, Identifier loot) {
             if (!this.in(u, v)) return;
             this.put(u, y, v, Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, facing));
             BlockEntity be = this.pen.world.getBlockEntity(this.pos(u, y, v));
-            if (be instanceof ChestBlockEntity chest) chest.setLootTable(LOOT, this.node.seed);
+            if (be instanceof ChestBlockEntity chest) chest.setLootTable(loot, this.node.seed + u * 31L + y);
         }
     }
 }

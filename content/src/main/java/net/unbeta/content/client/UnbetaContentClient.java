@@ -77,6 +77,16 @@ public final class UnbetaContentClient implements ClientModInitializer {
         net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlocks(
                 net.minecraft.client.render.RenderLayer.getCutout(),
                 net.unbeta.content.rails.CrossingRails.CROSSING, net.unbeta.content.rails.CrossingRails.POWERED_CROSSING);
+        // Unbeta's minecarts: chassis, bodies, and bodies on chassis.
+        net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry.registerModelLayer(
+                net.unbeta.content.client.cart.CartRendering.CHASSIS_LAYER, net.unbeta.content.client.cart.CartRendering::chassisModel);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry.registerModelLayer(
+                net.unbeta.content.client.cart.CartRendering.BODY_LAYER, net.unbeta.content.client.cart.CartRendering::bodyModel);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.unbeta.content.cart.Carts.CHASSIS, net.unbeta.content.client.cart.UnbetaCartRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.unbeta.content.cart.Carts.CART, net.unbeta.content.client.cart.UnbetaCartRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.unbeta.content.cart.Carts.CHEST_CART, net.unbeta.content.client.cart.UnbetaCartRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.unbeta.content.cart.Carts.FURNACE_CART, net.unbeta.content.client.cart.UnbetaCartRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.unbeta.content.cart.Carts.BODY, net.unbeta.content.client.cart.MinecartBodyRenderer::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
                 net.unbeta.content.clambox.ClamboxRegistry.PEARL_ENTITY,
                 ctx -> new net.minecraft.client.render.entity.FlyingItemEntityRenderer<>(ctx));

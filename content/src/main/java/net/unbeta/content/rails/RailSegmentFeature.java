@@ -155,17 +155,13 @@ public class RailSegmentFeature extends Feature<DefaultFeatureConfig> {
 
         // 1. Headroom: the rail's own column and one each side (all around on a curve).
         boolean roofed = this.open(pen, x, y, z, corner ? 1 : sideX, corner ? 1 : sideZ, height);
-        this.seal(pen, x, y, z, sideX, sideZ, height, corner);
+        this.seal(pen, line, x, y, z, sideX, sideZ, height, corner);
 
-        // 2. The deck under the rail: a redstone block under a powered rail, planks where there is no ground.
+        // 2. The deck under the rail: planks where there is no ground, and in place of sand or gravel.
         boolean powered = line.powered[i] && !line.gap[i];
         if (pen.in(x, z) && !pen.locked(x, y - 1, z)) {
             BlockState below = pen.get(x, y - 1, z);
-            if (powered) {
-                pen.set(x, y - 1, z, Blocks.REDSTONE_BLOCK.getDefaultState());
-            } else if (!RailPen.structural(below) && (!pen.solid(x, y - 1, z)
-                    || (below.getBlock() instanceof net.minecraft.block.FallingBlock && !pen.solid(x, y - 2, z)))) {
-                // No ground, or sand or gravel with nothing under it (it would fall later, and the rail with it).
+            if (!RailPen.structural(below) && (!pen.solid(x, y - 1, z) || below.getBlock() instanceof net.minecraft.block.FallingBlock)) {
                 pen.set(x, y - 1, z, this.deck(line, y));
             }
         }
@@ -190,7 +186,21 @@ public class RailSegmentFeature extends Feature<DefaultFeatureConfig> {
             }
         }
 
-        // 4. The rail.
+        // 4. A powered rail is powered by a redstone torch on each side: on the ground there, or on top of a
+        // fence post standing at the level of the deck.
+        if (powered && !corner) {
+            for (int sign = -1; sign <= 1; sign += 2) {
+                int fx = x + sideX * sign, fz = z + sideZ * sign;
+                if (!pen.in(fx, fz) || pen.locked(fx, y - 1, fz)) continue;
+                BlockState base = pen.get(fx, y - 1, fz);
+                if (!pen.solid(fx, y - 1, fz) && !(base.getBlock() instanceof FenceBlock)) {
+                    pen.set(fx, y - 1, fz, Blocks.OAK_FENCE.getDefaultState().with(FenceBlock.WATERLOGGED, pen.fluid(fx, y - 1, fz)));
+                }
+                pen.set(fx, y, fz, Blocks.REDSTONE_TORCH.getDefaultState());
+            }
+        }
+
+        // 5. The rail.
         if (!line.gap[i] && pen.in(x, z)) {
             RailShape shape = flatShape(toPrev, toNext);
             if (!corner) {
@@ -205,7 +215,7 @@ public class RailSegmentFeature extends Feature<DefaultFeatureConfig> {
             }
         }
 
-        // 5. In a tunnel, a torch on the wall now and then.
+        // 6. In a tunnel, a torch on the wall now and then.
         if (roofed && !corner && RailPlan.pointHash(line.seed, i, 2) < TORCH_CHANCE) {
             int side = RailPlan.pointHash(line.seed, i, 3) % 2 == 0 ? -1 : 1;
             int tx = x + sideX * side, tz = z + sideZ * side;
@@ -237,9 +247,15 @@ public class RailSegmentFeature extends Feature<DefaultFeatureConfig> {
         return roofed;
     }
 
-    /** Walls off water and lava around the headroom, so a line through a lake or past a spring stays dry. */
-    private void seal(RailPen pen, int x, int y, int z, int sideX, int sideZ, int height, boolean corner) {
+    /**
+     * Walls off water and lava around the headroom, so a line through a lake or past a spring stays dry. Where a
+     * line runs at the water line, its deck has a walkway of cobblestone each side; or, on about half the lines
+     * (the whole line one way or the other), a fence each side instead, which nothing in the water can climb.
+     */
+    private void seal(RailPen pen, RailPlan.Line line, int x, int y, int z, int sideX, int sideZ, int height, boolean corner) {
         BlockState wall = Blocks.COBBLESTONE.getDefaultState();
+        boolean fenced = !line.deep && RailPlan.pointHash(line.seed, 0, 41) < 50;
+        BlockState walk = fenced ? Blocks.OAK_FENCE.getDefaultState().with(FenceBlock.WATERLOGGED, true) : wall;
         if (corner) {
             for (int ox = -2; ox <= 2; ox++) {
                 for (int oz = -2; oz <= 2; oz++) {
@@ -247,7 +263,12 @@ public class RailSegmentFeature extends Feature<DefaultFeatureConfig> {
                     for (int oy = -1; oy <= height; oy++) {
                         if (!rim && oy >= 0 && oy < height) continue;
                         if (!rim && oy == -1 && ox == 0 && oz == 0) continue;
-                        if (pen.fluid(x + ox, y + oy, z + oz)) pen.set(x + ox, y + oy, z + oz, wall);
+                        if (!pen.fluid(x + ox, y + oy, z + oz)) continue;
+                        boolean walkway = !rim && oy == -1;
+                        // Fences beside the deck only where water is not over the deck too (then it is a channel).
+                        boolean fence = walkway && !pen.get(x + ox, y + oy, z + oz).getFluidState().isOf(net.minecraft.fluid.Fluids.LAVA)
+                                && !pen.fluid(x + ox, y, z + oz);
+                        pen.set(x + ox, y + oy, z + oz, fence ? walk : wall);
                     }
                 }
             }
@@ -260,7 +281,10 @@ public class RailSegmentFeature extends Feature<DefaultFeatureConfig> {
                 for (int oy = 0; oy < height; oy++) if (pen.fluid(px, y + oy, pz)) pen.set(px, y + oy, pz, wall);
             } else {
                 if (pen.fluid(px, y + height, pz)) pen.set(px, y + height, pz, wall);
-                if (s != 0 && pen.fluid(px, y - 1, pz)) pen.set(px, y - 1, pz, wall);
+                if (s != 0 && pen.fluid(px, y - 1, pz)) {
+                    boolean fence = !pen.fluid(px, y, pz) && pen.get(px, y - 1, pz).getFluidState().isIn(net.minecraft.registry.tag.FluidTags.WATER);
+                    pen.set(px, y - 1, pz, fence ? walk : wall);
+                }
             }
         }
     }

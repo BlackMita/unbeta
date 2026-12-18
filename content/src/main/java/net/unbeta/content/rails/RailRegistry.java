@@ -33,6 +33,19 @@ public final class RailRegistry {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server -> RailPlan.clear());
 
         CrossingRails.register();
+        // Stations' sullied chunks, noted on the server's own thread (the world is made on others).
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            Object[] e;
+            while ((e = RailStation.SULLY.poll()) != null) {
+                @SuppressWarnings("unchecked")
+                var key = (net.minecraft.registry.RegistryKey<net.minecraft.world.World>) e[0];
+                net.minecraft.server.world.ServerWorld world = server.getWorld(key);
+                if (world == null) continue;
+                var state = net.unbeta.content.zombie.SulliedChunkState.getOrCreate(world);
+                net.minecraft.util.math.ChunkPos pos = (net.minecraft.util.math.ChunkPos) e[1];
+                if (!state.hasMemory(pos)) state.remember(pos, net.unbeta.content.zombie.SulliedChunkState.ZOMBIE);
+            }
+        });
         RailCheck.register();
 
         // Rails belong to the overworld only. Built in the last step, after the trees, so the lines are cut clear
