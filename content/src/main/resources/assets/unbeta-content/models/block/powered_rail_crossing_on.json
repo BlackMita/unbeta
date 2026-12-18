@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/rail_flat",
+  "textures": {
+    "rail": "unbeta-content:block/powered_rail_crossing_on"
+  }
+}

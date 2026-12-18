@@ -426,5 +426,7 @@
   "death.attack.unbeta_sideways_fall.player": "%1$s \"fell\" from a \"high\" place while fighting %2$s",
   "unbeta-content.heavy_core.left": "A Heavy Core left the planet.",
   "item.unbeta-content.redstone_striker": "Redstone Striker",
-  "item.unbeta-content.redstone_striker.tooltip": "Use on a block: powers it like a button for 1 second"
+  "item.unbeta-content.redstone_striker.tooltip": "Use on a block: powers it like a button for 1 second",
+  "block.unbeta-content.rail_crossing": "Rail Crossing",
+  "block.unbeta-content.powered_rail_crossing": "Powered Rail Crossing"
 }

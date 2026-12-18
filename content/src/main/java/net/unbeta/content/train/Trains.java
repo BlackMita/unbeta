@@ -712,7 +712,9 @@ public final class Trains {
         BlockState rail = world.getBlockState(rp);
         if (rail.getBlock() instanceof AbstractRailBlock railBlock && cart.getY() - rp.getY() < 0.5) {
             t.unbeta_setAirborne(false);
-            RailShape shape = rail.get(railBlock.getShapeProperty());
+            RailShape shape = net.unbeta.content.rails.CrossingRails.isCrossing(rail)
+                    ? net.unbeta.content.rails.CrossingRails.axisFor(cart.getVelocity())
+                    : rail.get(railBlock.getShapeProperty());
             if (linedUp(shape, cart.getVelocity())) {
                 world.playSound(null, cart.getBlockPos(), SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.NEUTRAL, 0.5F, 1.0F);
             } else {

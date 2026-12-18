@@ -74,6 +74,9 @@ public final class UnbetaContentClient implements ClientModInitializer {
         net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(
                 net.unbeta.content.obsidiandoor.ObsidianDoorRegistry.OBSIDIAN_DOOR,
                 net.minecraft.client.render.RenderLayer.getCutout());
+        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlocks(
+                net.minecraft.client.render.RenderLayer.getCutout(),
+                net.unbeta.content.rails.CrossingRails.CROSSING, net.unbeta.content.rails.CrossingRails.POWERED_CROSSING);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
                 net.unbeta.content.clambox.ClamboxRegistry.PEARL_ENTITY,
                 ctx -> new net.minecraft.client.render.entity.FlyingItemEntityRenderer<>(ctx));

@@ -226,7 +226,9 @@ public class RailSegmentFeature extends Feature<DefaultFeatureConfig> {
                 if (!pen.in(x + ox, z + oz)) continue;
                 for (int oy = 0; oy < height; oy++) {
                     BlockState state = pen.get(x + ox, y + oy, z + oz);
-                    if (state.isAir() || RailPen.structural(state)) continue;
+                    // A rail or deck is spared only level with the rail: anything over it is in the way (the
+                    // planks of a mineshaft, say), and nothing of a railway is ever built over its own track.
+                    if (state.isAir() || (oy == 0 && RailPen.structural(state))) continue;
                     if (ox == 0 && oz == 0 && pen.solid(x, y + oy, z)) roofed = true;
                     pen.set(x + ox, y + oy, z + oz, Blocks.CAVE_AIR.getDefaultState());
                 }
@@ -275,9 +277,9 @@ public class RailSegmentFeature extends Feature<DefaultFeatureConfig> {
     // ---- A JUNCTION ----
 
     /**
-     * The rail where lines meet. Two lines join into one track (straight or curved). With three or four, the pair
-     * facing each other (east-west first) runs straight through and the others end against its side: a cart off a
-     * side line rolls onto the through track. One line alone ends at a buffer.
+     * The rail where lines meet. Two lines join into one track (straight or curved). Four cross on a rail crossing.
+     * With three, the pair facing each other runs straight through and the third ends against its side: a cart off
+     * the side line rolls onto the through track. One line alone ends at a buffer.
      */
     private void placeNode(RailPen pen, RailPlan.Node node, boolean deep) {
         int count = node.count();
@@ -310,7 +312,11 @@ public class RailSegmentFeature extends Feature<DefaultFeatureConfig> {
         if (!pen.solid(x, y - 1, z) && !RailPen.structural(pen.get(x, y - 1, z))) {
             pen.set(x, y - 1, z, deep && y <= 16 ? Blocks.COBBLESTONE.getDefaultState() : Blocks.OAK_PLANKS.getDefaultState());
         }
-        pen.set(x, y, z, Blocks.RAIL.getDefaultState().with(RailBlock.SHAPE, shape));
+        // Four lines: a crossing, so carts go straight over either way.
+        BlockState rail = count == 4 && CrossingRails.CROSSING != null
+                ? CrossingRails.CROSSING.getDefaultState()
+                : Blocks.RAIL.getDefaultState().with(RailBlock.SHAPE, shape);
+        pen.set(x, y, z, rail);
     }
 
     /** The rail the plan puts at a place along a line: its shape, or null where a rail is missing on purpose. */

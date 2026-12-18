@@ -32,6 +32,7 @@ public final class RailRegistry {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> RailPlan.clear());
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server -> RailPlan.clear());
 
+        CrossingRails.register();
         RailCheck.register();
 
         // Rails belong to the overworld only. Built in the last step, after the trees, so the lines are cut clear

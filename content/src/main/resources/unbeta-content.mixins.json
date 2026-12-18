@@ -212,7 +212,12 @@
     "BedrockHarvestMixin",
     "LeavesCartMixin",
     "DungeonRailMixin",
-    "CartThroughMobsMixin"
+    "CartThroughMobsMixin",
+    "RailPlacementHelperMixin",
+    "RailCrossingFormMixin",
+    "PoweredCrossingPowerMixin",
+    "CrossingCartMixin",
+    "RailWorldgenGuardMixin"
   ],
   "injectors": {
     "defaultRequire": 1

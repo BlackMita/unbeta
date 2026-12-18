@@ -34,7 +34,8 @@ import net.unbeta.content.village.StructureBlocks;
  * under a wooden canopy, with the station house (a chest of travellers' goods inside) and a three-storey
  * apartment house opening straight onto it: one home on each floor, where a village would have three houses.
  * Nobody lives there: Unbeta has no villagers. On the other side: a short platform, a well, a wheat field and lamp posts. Signs on the platform
- * give the station's name.
+ * give the station's name. About 1 in 7 was abandoned long ago: mossy, holed, dark, its windows out, cobwebs in
+ * every room, and its signs say Closed.
  *
  * <p>Laid out along the main track ("u", toward the east) and across it ("v", toward the south), heights counted
  * from the rails; where the main track runs north-south instead, everything is turned to match.
@@ -59,7 +60,18 @@ final class RailStation {
         return FIRST[a] + LAST[b];
     }
 
+    /** Out of 100 stations, how many were abandoned long ago (as some villages are). */
+    private static final int ABANDONED_CHANCE = 15;
+    private static final boolean ALL_ABANDONED = Boolean.getBoolean("unbeta.rails.allAbandoned");
+
+    /** True for a station long abandoned: mossy, holed, dark, its windows out and cobwebs everywhere. */
+    static boolean abandoned(RailPlan.Node node) {
+        // (-Dunbeta.rails.allAbandoned=true, a test aid: every station is.)
+        return ALL_ABANDONED || RailPlan.pointHash(node.seed, 0, 31) < ABANDONED_CHANCE;
+    }
+
     static String kind(RailPlan.Node node) {
+        if (abandoned(node)) return "Closed";
         int count = node.count();
         return count >= 3 ? "Junction" : count == 1 ? "Terminus" : "Station";
     }
@@ -76,9 +88,13 @@ final class RailStation {
         /** A side line crosses the main track on the north (v below 0) or south side. */
         final boolean crossNorth, crossSouth;
 
+        /** Long abandoned (see abandoned()). */
+        final boolean old;
+
         Build(RailPen pen, RailPlan.Node node) {
             this.pen = pen;
             this.node = node;
+            this.old = abandoned(node);
             this.turned = !node.alongX;
             this.crossNorth = node.alongX && node.sides[RailPlan.N];
             this.crossSouth = node.alongX && node.sides[RailPlan.S];
@@ -100,14 +116,35 @@ final class RailStation {
             return this.turned ? state.mirror(BlockMirror.LEFT_RIGHT).rotate(BlockRotation.CLOCKWISE_90) : state;
         }
 
+        /** A hashed number from 0 to 99 for a place and a purpose. */
+        int roll(int u, int y, int v, int salt) {
+            return RailPlan.pointHash(this.node.seed, (u * 131 + y) * 131 + v, salt);
+        }
+
         /** Puts a block (the nearest Unbeta block, where it is not one), turned to the station's lie. */
         void put(int u, int y, int v, BlockState state) {
             if (!this.in(u, v)) return;
+            if (this.old && y >= 0) state = this.decay(u, y, v, state);
+            if (state == null) return;
             // The swap answers null for a block that is fine as it is, air for one to leave out.
             BlockState swapped = StructureBlocks.swap(state);
             BlockState use = swapped == null ? state : swapped;
             if (use.isAir()) return;
             this.pen.set(this.wx(u, v), this.node.y + y, this.wz(u, v), this.turn(use));
+        }
+
+        /** What time has left of a block in an abandoned station: null where it is gone. */
+        BlockState decay(int u, int y, int v, BlockState state) {
+            int r = this.roll(u, y, v, 21);
+            if (state.isOf(Blocks.COBBLESTONE)) return r < 45 ? Blocks.MOSSY_COBBLESTONE.getDefaultState() : state;
+            if (state.isOf(Blocks.GLASS_PANE)) return r < 65 ? null : state;
+            if (state.isOf(Blocks.OAK_PLANKS)) return r < 9 ? null : state;
+            if (state.isOf(Blocks.OAK_SLAB) || state.isOf(Blocks.OAK_STAIRS)) return r < 12 ? null : state;
+            if (state.isOf(Blocks.OAK_FENCE)) return r < 15 ? null : state;
+            if (state.isOf(Blocks.WHEAT)) return r < 75 ? null : state.with(CropBlock.AGE, r % 2);
+            if (state.isOf(Blocks.FARMLAND)) return r < 50 ? Blocks.COARSE_DIRT.getDefaultState() : state;
+            if (state.isOf(Blocks.RED_BED)) return null;
+            return state;
         }
 
         void air(int u, int y, int v) {
@@ -139,6 +176,33 @@ final class RailStation {
             this.stationHouse();
             this.apartments();
             this.yard();
+            if (this.old) this.cobwebs();
+        }
+
+        /** An abandoned station: cobwebs in the corners of every room and up under the canopy. */
+        void cobwebs() {
+            BlockState web = Blocks.COBWEB.getDefaultState();
+            // The station house, each floor of the apartments, and the canopy (not over the track).
+            int[][] rooms = {{5, 11, -9, -5, 1, 3}, {-12, -8, -9, -5, 1, 3}, {-12, -8, -9, -5, 5, 7}, {-12, -8, -9, -5, 9, 11},
+                    {-15, 15, -3, -2, 3, 3}};
+            for (int[] r : rooms) {
+                for (int u = r[0]; u <= r[1]; u++) {
+                    for (int v = r[2]; v <= r[3]; v++) {
+                        for (int y = r[4]; y <= r[5]; y++) {
+                            if (!this.in(u, v)) continue;
+                            int x = this.wx(u, v), z = this.wz(u, v);
+                            if (!this.pen.get(x, this.node.y + y, z).isAir()) continue;
+                            // More near the walls and ceiling.
+                            int walls = 0;
+                            for (int[] d : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}}) {
+                                int nu = u + d[0], nv = v + d[2], ny = y + d[1];
+                                if (this.in(nu, nv) && this.pen.solid(this.wx(nu, nv), this.node.y + ny, this.wz(nu, nv))) walls++;
+                            }
+                            if (this.roll(u, y, v, 23) < 4 + walls * 9) this.pen.set(x, this.node.y + y, z, web);
+                        }
+                    }
+                }
+            }
         }
 
         // ---- The ground: level, with a bed of gravel under the tracks. ----
@@ -362,6 +426,7 @@ final class RailStation {
         void door(int u, int y, int v, Direction facing) {
             this.air(u, y, v);
             this.air(u, y + 1, v);
+            if (this.old && this.roll(u, y, v, 27) < 50) return;
             BlockState door = Blocks.OAK_DOOR.getDefaultState().with(DoorBlock.FACING, facing);
             this.put(u, y, v, door.with(DoorBlock.HALF, DoubleBlockHalf.LOWER));
             this.put(u, y + 1, v, door.with(DoorBlock.HALF, DoubleBlockHalf.UPPER));
@@ -369,14 +434,14 @@ final class RailStation {
 
         /** A torch on a wall, facing away from it (Unbeta's own torch, where it has one). */
         void torch(int u, int y, int v, Direction facing) {
-            if (!this.in(u, v)) return;
+            if (!this.in(u, v) || (this.old && this.roll(u, y, v, 25) < 80)) return;
             BlockState torch = RailSegmentFeature.unbetaWallTorch(facing);
             if (torch == null) torch = Blocks.WALL_TORCH.getDefaultState().with(net.minecraft.block.WallTorchBlock.FACING, facing);
             this.pen.set(this.wx(u, v), this.node.y + y, this.wz(u, v), this.turn(torch));
         }
 
         void standingTorch(int u, int y, int v) {
-            if (!this.in(u, v)) return;
+            if (!this.in(u, v) || (this.old && this.roll(u, y, v, 25) < 80)) return;
             BlockState torch = Blocks.TORCH.getDefaultState();
             try {
                 if (net.unbeta.content.torch.UnbetaTorchRegistry.TORCH != null) torch = net.unbeta.content.torch.UnbetaTorchRegistry.TORCH.getDefaultState();

@@ -53,10 +53,10 @@ public final class RailPlan {
 
     public static final int LOW = 0, ROLLING = 1, HIGH = 2;
     /**
-     * Out of 100 level places on the ground, how many have their rail missing. None: a cart that rolls over a
-     * missing rail loses nearly all its speed and crawls to the next booster, which reads as a broken line.
+     * Out of 100 level places on the ground, how many have their rail missing: an abandoned line has the odd rail
+     * gone, and a cart stops there. On purpose: a reason to craft rails and mend a line before riding it.
      */
-    private static final int GAP_CHANCE = 0;
+    private static final int GAP_CHANCE = 3;
 
     private static final int CACHE_LIMIT = 768;
     private static final Map<String, Object> CACHE = new ConcurrentHashMap<>();
@@ -684,7 +684,7 @@ public final class RailPlan {
         return line;
     }
 
-    /** Boosters: powered rails up every slope and now and then on the level. (And missing rails, were there any.) */
+    /** Boosters: powered rails up every slope and now and then on the level. And now and then a missing rail. */
     private static void dress(Line line, int flatA, int flatB) {
         int n = line.n;
         for (int i = 1; i < n - 1; i++) {
