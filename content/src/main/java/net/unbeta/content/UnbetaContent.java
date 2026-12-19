@@ -131,6 +131,7 @@ public final class UnbetaContent implements ModInitializer {
         net.unbeta.content.glow.Glow.register();
         net.unbeta.content.island.Island.register();
         net.unbeta.content.cube.Cube.register();
+        net.unbeta.content.cube.CubeLoadProbe.register();
         net.unbeta.content.gravity.HeavyCore.register();
         net.unbeta.content.striker.RedstoneStriker.register();
         net.unbeta.content.cart.Carts.register();

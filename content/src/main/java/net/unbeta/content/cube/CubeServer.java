@@ -141,6 +141,7 @@ public final class CubeServer {
             }
         }
         for (ServerPlayerEntity p : world.getPlayers()) updateExtra(world, layout, p);
+        for (ServerPlayerEntity p : world.getPlayers()) feedAhead(world, p);
         if (DEBUG && world.getTime() % 100 == 0 && PROBE != null) {
             StringBuilder sb = new StringBuilder("light probe");
             for (String p : PROBE.split("\\|")) {
@@ -506,6 +507,109 @@ public final class CubeServer {
             sending = false;
         }
         updateActive(world, layout, player, have);
+        planAhead(world, layout, player, want);
+    }
+
+    // ------------------------------------------------------------------ ground across an edge, made early
+
+    /**
+     * Chunks farther than this beyond the extra chunks (as the player would walk) are made ahead of time: the ground
+     * across an edge starts generating this much sooner, quietly, so that by the time it comes into view it is
+     * ready to send instead of only starting to be made.
+     */
+    public static final int AHEAD = 8;
+    /** At most this many chunks across an edge are being made ahead for one player. */
+    private static final int AHEAD_MAX = 640;
+    /** Chunks being made ahead for one player at once, at most: more wait their turn, so they never crowd out chunks needed now. */
+    private static final int AHEAD_IN_FLIGHT = 12;
+    /**
+     * Held ahead: made up to just short of a finished chunk (terrain, caves and features done; not loaded, ticking
+     * or sent), one level below anything the game needs now, so the makers always do those first. Its own type, so
+     * it never clashes with the chunks a player has. The chunk is saved when it is let go.
+     */
+    public static final ChunkTicketType<ChunkPos> AHEAD_TICKET = ChunkTicketType.create("unbeta_seam_ahead", Comparator.comparingLong(ChunkPos::toLong));
+    /** Per player: the chunks held ahead, and those still to be started (nearest first). */
+    private static final Map<UUID, LongSet> AHEAD_HELD = new HashMap<>();
+    private static final Map<UUID, it.unimi.dsi.fastutil.longs.LongArrayList> AHEAD_QUEUE = new HashMap<>();
+    /** Per player: the chunks started ahead and not yet made. */
+    private static final Map<UUID, LongSet> AHEAD_MAKING = new HashMap<>();
+    /** The ticket's level (one past a full chunk), and how far such a chunk gets made. */
+    private static final int AHEAD_RADIUS = -1;
+    private static final net.minecraft.world.chunk.ChunkStatus AHEAD_STATUS =
+            net.minecraft.server.world.ChunkLevels.getStatus(net.minecraft.server.world.ChunkLevels.getLevelFromType(net.minecraft.server.world.ChunkLevelType.FULL) - AHEAD_RADIUS);
+
+    /** For the load probe: how many chunks are held ahead of a player. */
+    public static int aheadHeld(ServerPlayerEntity player) {
+        LongSet held = AHEAD_HELD.get(player.getUuid());
+        return held == null ? 0 : held.size();
+    }
+
+    /** Works out which chunks across an edge to make ahead of this player, and lets go of the rest. */
+    private static void planAhead(ServerWorld world, CubeLayout layout, ServerPlayerEntity player, LongSet want) {
+        int view = Math.min(EXTRA_VIEW, world.getServer().getPlayerManager().getViewDistance());
+        LongSet ahead = new LongOpenHashSet();
+        layout.collectNeighborChunks(player.getBlockX(), player.getBlockY(), player.getBlockZ(), view + AHEAD, ahead);
+        ahead.removeAll(want);
+        LongSet held = AHEAD_HELD.computeIfAbsent(player.getUuid(), u -> new LongOpenHashSet());
+        for (LongIterator it = held.iterator(); it.hasNext(); ) {
+            long key = it.nextLong();
+            if (ahead.contains(key)) continue;
+            it.remove();
+            ChunkPos pos = new ChunkPos(key);
+            world.getChunkManager().removeTicket(AHEAD_TICKET, pos, AHEAD_RADIUS, pos);
+            LongSet making = AHEAD_MAKING.get(player.getUuid());
+            if (making != null) making.remove(key);
+        }
+        it.unimi.dsi.fastutil.longs.LongArrayList queue = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap far = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
+        for (LongIterator it = ahead.iterator(); it.hasNext(); ) {
+            long key = it.nextLong();
+            if (held.contains(key)) continue;
+            queue.add(key);
+            far.put(key, layout.walkDistance(player.getBlockX(), player.getBlockY(), player.getBlockZ(), ChunkPos.getPackedX(key), ChunkPos.getPackedZ(key)));
+        }
+        // Nearest first: those come into view first.
+        queue.sort((a, b) -> Double.compare(far.get(a), far.get(b)));
+        int room = Math.max(0, AHEAD_MAX - held.size());
+        if (queue.size() > room) queue.size(room);
+        AHEAD_QUEUE.put(player.getUuid(), queue);
+    }
+
+    /** Keeps a few of a player's chunks ahead being made: as each is done, the next starts. */
+    private static void feedAhead(ServerWorld world, ServerPlayerEntity player) {
+        LongSet making = AHEAD_MAKING.computeIfAbsent(player.getUuid(), u -> new LongOpenHashSet());
+        if (!making.isEmpty()) {
+            net.unbeta.content.mixin.CubeChunkManagerAccess chunks = (net.unbeta.content.mixin.CubeChunkManagerAccess) world.getChunkManager();
+            for (LongIterator it = making.iterator(); it.hasNext(); ) {
+                net.minecraft.server.world.ChunkHolder holder = chunks.unbeta$getChunkHolder(it.nextLong());
+                net.minecraft.world.chunk.ChunkStatus status = holder == null ? null : holder.getCurrentStatus();
+                if (status != null && status.isAtLeast(AHEAD_STATUS)) it.remove();
+            }
+        }
+        it.unimi.dsi.fastutil.longs.LongArrayList queue = AHEAD_QUEUE.get(player.getUuid());
+        if (queue == null || queue.isEmpty()) return;
+        LongSet held = AHEAD_HELD.computeIfAbsent(player.getUuid(), u -> new LongOpenHashSet());
+        int n = 0;
+        while (n < queue.size() && making.size() < AHEAD_IN_FLIGHT) {
+            long key = queue.getLong(n++);
+            if (!held.add(key)) continue;
+            ChunkPos pos = new ChunkPos(key);
+            world.getChunkManager().addTicket(AHEAD_TICKET, pos, AHEAD_RADIUS, pos);
+            making.add(key);
+        }
+        queue.removeElements(0, n);
+    }
+
+    /** A player gone: the chunks held ahead of them are let go. */
+    private static void forgetAhead(ServerPlayerEntity player, ServerWorld overworld) {
+        AHEAD_QUEUE.remove(player.getUuid());
+        AHEAD_MAKING.remove(player.getUuid());
+        LongSet held = AHEAD_HELD.remove(player.getUuid());
+        if (held == null || overworld == null) return;
+        for (LongIterator it = held.iterator(); it.hasNext(); ) {
+            ChunkPos pos = new ChunkPos(it.nextLong());
+            overworld.getChunkManager().removeTicket(AHEAD_TICKET, pos, AHEAD_RADIUS, pos);
+        }
     }
 
     private static boolean within(ChunkPos pos, ChunkSectionPos view, int distance) {
@@ -529,8 +633,9 @@ public final class CubeServer {
         BEFORE_MOVE.remove(player.getUuid());
         WANT_NOW.remove(player.getUuid());
         PENDING.remove(player.getUuid());
-        if (have == null) return;
         ServerWorld overworld = player.getServer() == null ? null : player.getServer().getOverworld();
+        forgetAhead(player, overworld);
+        if (have == null) return;
         for (LongIterator it = have.iterator(); it.hasNext(); ) {
             long key = it.nextLong();
             if (removeWatcher(key, player) && overworld != null) {

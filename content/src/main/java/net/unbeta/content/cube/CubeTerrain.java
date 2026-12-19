@@ -1,6 +1,5 @@
 package net.unbeta.content.cube;
 
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.math.ChunkPos;
@@ -28,15 +27,55 @@ public final class CubeTerrain {
     /** While set, the terrain maker's columns come out plain, for reads of a neighbor face. */
     public static final ThreadLocal<Boolean> RAW = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
-    private static final int CACHE_LIMIT = 16384;
+    /** For measuring: -Dunbeta.cube.noColumnShare=true never fills the cache from a face's own columns. */
+    private static final boolean NO_SHARE = Boolean.getBoolean("unbeta.cube.noColumnShare");
 
-    /** Plain columns of each thread, by noise column, for the reads across a diagonal. */
-    private static final ThreadLocal<ColumnCache> COLUMNS = ThreadLocal.withInitial(ColumnCache::new);
+    /** Plain columns kept (about half a kilobyte each). */
+    private static final int CACHE_LIMIT = 32768;
 
+    /**
+     * Plain columns by noise column, for the reads across a diagonal, shared by all the threads that make terrain
+     * (each kept its own once, so every thread worked out the same columns again). Filled both ways: a face's own
+     * columns near a diagonal go in as they are made, ready for the face across it, so each is worked out once.
+     */
     private static final class ColumnCache {
-        CubeNoiseAccess owner;
-        CubeLayout layout;
-        final Long2ObjectOpenHashMap<double[][]> map = new Long2ObjectOpenHashMap<>();
+        final CubeNoiseAccess owner;
+        final CubeLayout layout;
+        final java.util.concurrent.ConcurrentHashMap<Long, double[][]> map = new java.util.concurrent.ConcurrentHashMap<>();
+        final java.util.concurrent.ConcurrentLinkedQueue<Long> order = new java.util.concurrent.ConcurrentLinkedQueue<>();
+        final java.util.concurrent.atomic.AtomicInteger size = new java.util.concurrent.atomic.AtomicInteger();
+
+        ColumnCache(CubeNoiseAccess owner, CubeLayout layout) {
+            this.owner = owner;
+            this.layout = layout;
+        }
+
+        void put(long key, double[][] col) {
+            if (this.map.putIfAbsent(key, col) != null) return;
+            this.order.add(key);
+            if (this.size.incrementAndGet() > CACHE_LIMIT) {
+                Long oldest = this.order.poll();
+                if (oldest != null && this.map.remove(oldest) != null) this.size.decrementAndGet();
+            }
+        }
+    }
+
+    /** One cache per terrain maker (forgotten with it); each thread remembers the last one it used. */
+    private static final java.util.Map<CubeNoiseAccess, ColumnCache> CACHES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final ThreadLocal<ColumnCache> LAST = new ThreadLocal<>();
+
+    private static ColumnCache cache(CubeNoiseAccess noise, CubeLayout layout) {
+        ColumnCache cache = LAST.get();
+        if (cache != null && cache.owner == noise && cache.layout == layout) return cache;
+        synchronized (CACHES) {
+            cache = CACHES.get(noise);
+            if (cache == null || cache.layout != layout) {
+                cache = new ColumnCache(noise, layout);
+                CACHES.put(noise, cache);
+            }
+        }
+        LAST.set(cache);
+        return cache;
     }
 
     // ------------------------------------------------------------------ density
@@ -97,6 +136,8 @@ public final class CubeTerrain {
             mixedH[i] = sumH / weights;
         }
         if (mixedP != null) {
+            // This column lies near a diagonal, so the face across it will read it too: keep it as it is, plain.
+            if (!NO_SHARE) cache(noise, layout).put(ChunkPos.toLong(noiseX, noiseZ), new double[][] {primary.clone(), heightmap.clone()});
             System.arraycopy(mixedP, 0, primary, 0, primary.length);
             System.arraycopy(mixedH, 0, heightmap, 0, heightmap.length);
         }
@@ -141,12 +182,7 @@ public final class CubeTerrain {
     }
 
     private static double[][] column(CubeNoiseAccess noise, CubeLayout layout, int nx, int nz) {
-        ColumnCache cache = COLUMNS.get();
-        if (cache.owner != noise || cache.layout != layout || cache.map.size() > CACHE_LIMIT) {
-            cache.map.clear();
-            cache.owner = noise;
-            cache.layout = layout;
-        }
+        ColumnCache cache = cache(noise, layout);
         long key = ChunkPos.toLong(nx, nz);
         double[][] col = cache.map.get(key);
         if (col == null) {
@@ -159,7 +195,7 @@ public final class CubeTerrain {
             } finally {
                 RAW.set(before);
             }
-            cache.map.put(key, col);
+            cache.put(key, col);
         }
         return col;
     }

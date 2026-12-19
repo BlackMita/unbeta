@@ -220,7 +220,8 @@
     "RailWorldgenGuardMixin",
     "CartKnockMixin",
     "CartLootMixin",
-    "SneakPushChassisMixin"
+    "SneakPushChassisMixin",
+    "BetaChunkCacheMixin"
   ],
   "injectors": {
     "defaultRequire": 1
