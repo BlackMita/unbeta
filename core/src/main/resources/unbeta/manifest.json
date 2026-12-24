@@ -620,24 +620,16 @@
     {
       "id": "minecraft:bee_nest",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Kept as a block (empty, no bees) so it can drop a honey block; the item stays removed."
     },
     {
       "id": "minecraft:beehive",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Kept as a block (empty, no bees) so it can drop a honey block; the item stays removed."
     },
     {
       "id": "minecraft:beetroots",
@@ -4352,13 +4344,9 @@
     {
       "id": "minecraft:honey_block",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: hives drop honey blocks; both work with pistons."
     },
     {
       "id": "minecraft:honeycomb_block",
@@ -8426,13 +8414,9 @@
     {
       "id": "minecraft:slime_block",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: hives drop honey blocks; both work with pistons."
     },
     {
       "id": "minecraft:small_amethyst_bud",
@@ -16993,13 +16977,9 @@
     {
       "id": "minecraft:honey_block",
       "kind": "item",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: hives drop honey blocks; both work with pistons."
     },
     {
       "id": "minecraft:honey_bottle",
@@ -21816,13 +21796,9 @@
     {
       "id": "minecraft:slime_block",
       "kind": "item",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: hives drop honey blocks; both work with pistons."
     },
     {
       "id": "minecraft:slime_spawn_egg",

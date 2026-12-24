@@ -221,7 +221,10 @@
     "CartKnockMixin",
     "CartLootMixin",
     "SneakPushChassisMixin",
-    "BetaChunkCacheMixin"
+    "BetaChunkCacheMixin",
+    "BeehiveInertMixin",
+    "BeehiveBreakMixin",
+    "CubePistonSeamMixin"
   ],
   "injectors": {
     "defaultRequire": 1
