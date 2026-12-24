@@ -188,8 +188,7 @@ public class UnbetaMinecartEntity extends MinecartEntity implements CartBody, Lo
             }
             return ActionResult.success(this.getWorld().isClient);
         }
-        // You climb in with an empty hand (or something that isn't a block): a block in hand goes in instead.
-        if (stack.getItem() instanceof net.minecraft.item.BlockItem && !this.hasPassengers()) return CartLoad.wontFit(this.getWorld(), player);
+        // Anything in hand that isn't a block that fits in it: you climb in.
         return super.interact(player, hand);
     }
 
