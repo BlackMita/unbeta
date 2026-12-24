@@ -294,7 +294,13 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
             }
             case NONE -> {
                 if (this.hasPassengers()) return ActionResult.PASS;
-                if (!world.isClient) return player.startRiding(this) ? ActionResult.CONSUME : ActionResult.PASS;
+                // You climb in with an empty hand (or something that isn't a block): a block in hand goes in instead.
+                if (stack.getItem() instanceof net.minecraft.item.BlockItem) return CartLoad.wontFit(world, player);
+                if (!world.isClient) {
+                    boolean sat = player.startRiding(this);
+                    if (Boolean.getBoolean("unbeta.cartdebug")) org.slf4j.LoggerFactory.getLogger("Unbeta").info("body sit {} sneaking {} vehicle {}", sat, player.isSneaking(), player.getVehicle());
+                    return sat ? ActionResult.CONSUME : ActionResult.PASS;
+                }
                 return ActionResult.SUCCESS;
             }
             default -> {

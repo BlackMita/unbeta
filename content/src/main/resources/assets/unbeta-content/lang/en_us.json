@@ -444,5 +444,6 @@
   "item.unbeta-content.copper_chainmail_boots": "Copper Chainmail Boots",
   "item.unbeta-content.honey": "Honey",
   "block.unbeta-content.slimy_piston": "Slimy Piston",
-  "itemGroup.unbeta-content.legacy": "Legacy"
+  "itemGroup.unbeta-content.legacy": "Legacy",
+  "key.unbeta-content.toggle_gamemode": "Switch Survival / Creative"
 }

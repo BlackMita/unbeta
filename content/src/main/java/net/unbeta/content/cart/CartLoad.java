@@ -194,6 +194,13 @@ public final class CartLoad {
         return null;
     }
 
+    /** A block that can't go in (or a body that's full): say so, and don't climb in either. */
+    public static ActionResult wontFit(World world, PlayerEntity player) {
+        if (!world.isClient) player.sendMessage(Text.literal("That won't go in a minecart body. Empty your hand to climb in.").formatted(Formatting.GRAY), true);
+        // Handled (not refused): otherwise the game tries the other hand next, and an empty one climbs in.
+        return ActionResult.CONSUME;
+    }
+
     /** Puts a block in an empty body; true if it went in. */
     public static boolean load(Entity holder, LoadHolder load, BlockState state) {
         if (load.unbeta$loaded() || holder.hasPassengers()) return false;
