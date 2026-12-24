@@ -92,6 +92,8 @@ public final class CartRendering {
      * Draws a cart in the frame the renderer has set up (turned and tilted with the cart, 6 px above the rail): the
      * chassis if {@code chassis} is given, the body of {@code material} if {@code body} is given, and the cargo.
      */
+    private static ModelPart bellBody;
+
     public static void draw(MatrixStack matrices, VertexConsumerProvider buffers, int light, ModelPart chassis, ModelPart body,
                             int material, BlockState cargo, float wheels, BlockRenderManager blocks) {
         draw(matrices, buffers, light, chassis, body, material, cargo, 0, wheels, blocks);
@@ -107,6 +109,13 @@ public final class CartRendering {
             matrices.translate(-0.5F, (base + 1.0F - 6.0F) / 16.0F / 0.75F, -0.5F);
             if (cargo.getRenderType() != BlockRenderType.INVISIBLE) {
                 blocks.renderBlockAsEntity(cargo, matrices, buffers, light, OverlayTexture.DEFAULT_UV);
+                if (cargo.isOf(net.minecraft.block.Blocks.BELL)) {
+                    // The bell itself hangs in its frame (in the world its block entity draws it).
+                    if (bellBody == null) bellBody = net.minecraft.client.MinecraftClient.getInstance().getEntityModelLoader()
+                            .getModelPart(net.minecraft.client.render.entity.model.EntityModelLayers.BELL).getChild("bell_body");
+                    bellBody.render(matrices, net.minecraft.client.render.block.entity.BellBlockEntityRenderer.BELL_BODY_TEXTURE
+                            .getVertexConsumer(buffers, net.minecraft.client.render.RenderLayer::getEntitySolid), light, OverlayTexture.DEFAULT_UV);
+                }
             } else {
                 // Drawn by its block entity in the world (a sign, a head): shown here as its item.
                 matrices.translate(0.5F, 0.5F, 0.5F);

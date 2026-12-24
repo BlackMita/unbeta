@@ -446,5 +446,11 @@
   "block.unbeta-content.slimy_piston": "Slimy Piston",
   "itemGroup.unbeta-content.legacy": "Legacy",
   "key.unbeta-content.toggle_gamemode": "Switch Survival / Creative",
-  "container.unbeta-content.engine": "Minecart Engine"
+  "container.unbeta-content.engine": "Minecart Engine",
+  "entity.unbeta-content.bee_swarm": "Bees",
+  "item.unbeta-content.bee_swarm_spawn_egg": "Bees Spawn Egg",
+  "subtitles.unbeta-content.bee_swarm.buzz": "Bees buzz",
+  "subtitles.unbeta-content.bee_swarm.angry": "Bees buzz angrily",
+  "entity.unbeta-content.spider_spit": "Spider Web Spit",
+  "block.unbeta-content.spit_web": "Spit Web"
 }

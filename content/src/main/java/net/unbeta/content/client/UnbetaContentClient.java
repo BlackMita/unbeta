@@ -16,6 +16,12 @@ public final class UnbetaContentClient implements ClientModInitializer {
     public void onInitializeClient() {
         net.unbeta.content.client.cube.CubeClient.register();
         net.unbeta.content.client.GameModeKey.register();
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.unbeta.content.bee.BeeSwarms.SWARM,
+                net.unbeta.content.client.bee.BeeSwarmRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.unbeta.content.spider.Spiders.SPIT,
+                net.minecraft.client.render.entity.FlyingItemEntityRenderer::new);
+        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(net.unbeta.content.spider.Spiders.SPIT_WEB,
+                net.minecraft.client.render.RenderLayer.getCutout());
         net.minecraft.client.gui.screen.ingame.HandledScreens.register(net.unbeta.content.cart.Carts.ENGINE_SCREEN, net.unbeta.content.client.cart.EngineScreen::new);
         net.unbeta.content.client.cube.CubeLoadProbeClient.register();
         net.unbeta.content.client.cube.CubeClientCrossing.register();

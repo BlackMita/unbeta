@@ -74,7 +74,7 @@ public final class StructureBlocks {
             Map.entry("light_gray_wool", List.of("white_wool"))
     );
     /** Left out entirely (no Unbeta block plays their part). */
-    private static final java.util.Set<String> DROPPED = java.util.Set.of("bell", "lectern", "loom", "grindstone", "brewing_stand",
+    private static final java.util.Set<String> DROPPED = java.util.Set.of("lectern", "loom", "grindstone", "brewing_stand",
             "campfire", "soul_campfire", "sea_pickle", "composter", "jigsaw", "structure_void");
 
     /**

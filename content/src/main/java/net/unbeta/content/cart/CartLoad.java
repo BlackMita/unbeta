@@ -81,7 +81,7 @@ public final class CartLoad {
     public static boolean allowed(BlockState state) {
         Block b = state.getBlock();
         if (state.isAir() || b instanceof FluidBlock || b == Blocks.TNT) return false;
-        if (b == Blocks.CHEST || b == Blocks.FURNACE || b == Blocks.JUKEBOX) return true;
+        if (b == Blocks.CHEST || b == Blocks.FURNACE || b == Blocks.JUKEBOX || b == Blocks.BELL) return true;
         if (b instanceof AbstractSignBlock || b instanceof AbstractSkullBlock) return true;
         if (state.hasBlockEntity()) return false;
         if (b instanceof SlabBlock || b instanceof StairsBlock || b instanceof LanternBlock) return true;
@@ -278,9 +278,46 @@ public final class CartLoad {
     public static final Set<Entity> GOLD = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** Each tick on the server: light, gold, soaking things up, cooling. */
+    /** For a bell riding along: [ticks spent falling, 1 if a plain rail has re-armed it]. */
+    private static final java.util.Map<Entity, int[]> BELLS = new java.util.WeakHashMap<>();
+
+    /**
+     * A bell in a body or minecart rings when it lands after a fall, and (on a chassis) once as it runs over any rail
+     * that isn't a plain one, such as a powered rail. It rings again only after a plain rail.
+     */
+    private static void bell(ServerWorld world, Entity holder) {
+        int[] b = BELLS.computeIfAbsent(holder, h -> new int[] {0, 1});
+        BlockState rail = Blocks.AIR.getDefaultState();
+        if (holder instanceof net.minecraft.entity.vehicle.AbstractMinecartEntity) {
+            rail = world.getBlockState(holder.getBlockPos());
+            if (!(rail.getBlock() instanceof net.minecraft.block.AbstractRailBlock)) rail = world.getBlockState(holder.getBlockPos().down());
+        }
+        boolean onRail = rail.getBlock() instanceof net.minecraft.block.AbstractRailBlock;
+        boolean down = holder.isOnGround() || onRail;
+        if (!down && holder.getVelocity().y < -0.08) b[0]++;
+        else if (down) {
+            if (b[0] >= 4) ring(world, holder);
+            b[0] = 0;
+        }
+        if (onRail) {
+            if (rail.isOf(Blocks.RAIL)) b[1] = 1;
+            else if (b[1] == 1) {
+                b[1] = 0;
+                ring(world, holder);
+            }
+        }
+    }
+
+    private static void ring(ServerWorld world, Entity holder) {
+        world.playSound(null, holder.getX(), holder.getY() + 0.6, holder.getZ(), SoundEvents.BLOCK_BELL_USE, SoundCategory.BLOCKS, 2.0F, 1.0F);
+        world.emitGameEvent(holder, net.minecraft.world.event.GameEvent.BLOCK_CHANGE, holder.getPos());
+    }
+
     public static void tick(Entity holder, LoadHolder load) {
         if (!(holder.getWorld() instanceof ServerWorld world)) return;
         BlockState state = load.unbeta$block();
+        if (state.isOf(Blocks.BELL)) bell(world, holder);
+        else BELLS.remove(holder);
         if (state.isOf(Blocks.GOLD_BLOCK)) GOLD.add(holder);
         else GOLD.remove(holder);
         if (state.isOf(Blocks.SPONGE) && holder.age % 2 == 0 && near(world, holder, true) && soak(world, holder, true, 6, 64)) {

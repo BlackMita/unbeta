@@ -126,5 +126,25 @@
         "stream": false
       }
     ]
+  },
+  "entity.bee_swarm.buzz": {
+    "category": "neutral",
+    "subtitle": "subtitles.unbeta-content.bee_swarm.buzz",
+    "sounds": [
+      {
+        "name": "unbeta-content:entity/bee_swarm/buzz",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "entity.bee_swarm.angry": {
+    "category": "hostile",
+    "subtitle": "subtitles.unbeta-content.bee_swarm.angry",
+    "sounds": [
+      {
+        "name": "unbeta-content:entity/bee_swarm/buzz_angry",
+        "attenuation_distance": 14
+      }
+    ]
   }
 }

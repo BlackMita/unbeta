@@ -645,13 +645,9 @@
     {
       "id": "minecraft:bell",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: villages have bells again, and a bell rides in a Minecart Body."
     },
     {
       "id": "minecraft:big_dripleaf",
@@ -12417,13 +12413,9 @@
     {
       "id": "minecraft:bell",
       "kind": "item",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: villages have bells again, and a bell rides in a Minecart Body."
     },
     {
       "id": "minecraft:big_dripleaf",

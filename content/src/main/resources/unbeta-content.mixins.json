@@ -227,7 +227,10 @@
     "CubePistonSeamMixin",
     "SlimyPistonMixin",
     "SlimyPistonHeadMixin",
-    "NoPillarMixin"
+    "NoPillarMixin",
+    "ChassisStandMixin",
+    "SpiderBeeHuntMixin",
+    "BeehiveHarvestMixin"
   ],
   "injectors": {
     "defaultRequire": 1

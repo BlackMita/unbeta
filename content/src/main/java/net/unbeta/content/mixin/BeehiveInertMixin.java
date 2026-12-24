@@ -17,8 +17,8 @@ import java.util.List;
 /**
  * There are no bees in Unbeta, but hives and nests still grow on trees, and a new nest came with bees inside. The
  * hive kept trying to let them out (and the bees were never allowed into the world), so it went on working forever,
- * filling the air with its sound until it was broken. A hive here is empty and still: any bees in it are gone, and
- * none can go in.
+ * filling the air with its sound until it was broken. A hive here holds no bees inside: its bees are swarms that live
+ * around it (BeeSwarms.hiveTick lets them out).
  */
 @Mixin(BeehiveBlockEntity.class)
 public abstract class BeehiveInertMixin {
@@ -32,6 +32,7 @@ public abstract class BeehiveInertMixin {
             bees.clear();
             hive.markDirty();
         }
+        net.unbeta.content.bee.BeeSwarms.hiveTick(world, pos, state);
         ci.cancel();
     }
 

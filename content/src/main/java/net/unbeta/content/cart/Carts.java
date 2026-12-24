@@ -56,7 +56,7 @@ public final class Carts {
     /** Wear a wooden body takes each time its cart knocks a creature off the track. */
     public static final int HIT_WEAR = 2;
     /** Of a carried creature's speed, how much it keeps when it steps or jumps off a chassis. */
-    public static final double KEEP_SPEED = 0.5;
+    public static final double KEEP_SPEED = 1.0;
 
     public static EntityType<MinecartChassisEntity> CHASSIS;
     public static net.minecraft.screen.ScreenHandlerType<EngineScreenHandler> ENGINE_SCREEN;
@@ -306,19 +306,23 @@ public final class Carts {
     }
 
     /**
-     * Carries along whatever stands on a chassis: moved as the chassis moved this tick. Whatever stepped or jumped
-     * off since the last tick keeps some of the chassis's speed.
+     * Carries along whatever stands on a chassis, exactly as the chassis moved this tick, like a moving floor: you only
+     * shift on it when you walk. Jumping on the spot keeps you over it (you're carried in the air too, while you're
+     * above its deck). Whatever steps or jumps off its edge keeps the chassis's speed.
      */
     static void carry(MinecartChassisEntity chassis, Vec3d before, Box was, Set<Integer> carried, Vec3d[] lastMove) {
         World world = chassis.getWorld();
         Vec3d delta = chassis.getPos().subtract(before);
         double top = was.maxY;
-        Box zone = new Box(was.minX, top - 0.1, was.minZ, was.maxX, top + 0.3, was.maxZ);
+        Box zone = new Box(was.minX, top - 0.15, was.minZ, was.maxX, top + 2.5, was.maxZ);
         java.util.Set<Integer> now = new java.util.HashSet<>();
         for (Entity e : world.getOtherEntities(chassis, zone, e -> !(e instanceof AbstractMinecartEntity) && !(e instanceof MinecartBodyEntity)
                 && !e.hasVehicle() && !e.isSpectator() && !e.noClip)) {
             if (!movesHere(e, world)) continue;
-            if (Math.abs(e.getBoundingBox().minY - top) > 0.1 || !e.isOnGround()) continue;
+            double feet = e.getBoundingBox().minY - top;
+            boolean standing = feet > -0.15 && feet < 0.35 && (e.isOnGround() || carried.contains(e.getId()));
+            boolean hopping = carried.contains(e.getId()) && feet >= -0.15 && feet < 2.5;   // jumped, still over the deck
+            if (!standing && !hopping) continue;
             now.add(e.getId());
             if (delta.lengthSquared() > 1.0E-8) e.move(MovementType.SHULKER_BOX, delta);
         }

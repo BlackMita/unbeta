@@ -265,6 +265,8 @@ public final class UnbetaContent implements ModInitializer {
         net.unbeta.content.corruption.Zombification.register();
         net.unbeta.content.corruption.RevenantEntity.registerDeathHook();
         net.unbeta.content.spider.SpiderBabies.register();
+        net.unbeta.content.spider.Spiders.register();
+        net.unbeta.content.bee.BeeSwarms.register();
         net.unbeta.content.nametag.NameTagNaming.register();
         net.unbeta.content.stronghold.StrongholdDebugCommand.register();
         net.unbeta.content.stronghold.BreachHooks.register();
