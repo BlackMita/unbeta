@@ -59,6 +59,7 @@ public final class Carts {
     public static final double KEEP_SPEED = 0.5;
 
     public static EntityType<MinecartChassisEntity> CHASSIS;
+    public static net.minecraft.screen.ScreenHandlerType<EngineScreenHandler> ENGINE_SCREEN;
     public static EntityType<UnbetaMinecartEntity> CART;
     public static EntityType<UnbetaChestCartEntity> CHEST_CART;
     public static EntityType<UnbetaFurnaceCartEntity> FURNACE_CART;
@@ -71,6 +72,8 @@ public final class Carts {
     }
 
     public static void register() {
+        ENGINE_SCREEN = Registry.register(Registries.SCREEN_HANDLER, new Identifier("unbeta-content", "engine"),
+                new net.minecraft.screen.ScreenHandlerType<>(EngineScreenHandler::new, net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES));
         CHASSIS = Registry.register(Registries.ENTITY_TYPE, id("minecart_chassis"),
                 EntityType.Builder.<MinecartChassisEntity>create(MinecartChassisEntity::new, SpawnGroup.MISC)
                         .setDimensions(0.98F, 0.34375F).maxTrackingRange(8).build("minecart_chassis"));
@@ -156,6 +159,31 @@ public final class Carts {
         world.spawnEntity(cart);
         world.playSound(null, cart.getX(), cart.getY(), cart.getZ(), placeSound(material), SoundCategory.NEUTRAL, 1.0F, 1.1F);
         return cart;
+    }
+
+    /**
+     * A body put on a chassis (the chassis used on it, or the body falling onto it): a minecart, where the chassis was
+     * (or where the body is, with none). A furnace in it becomes the minecart's engine: its fuel goes over, and what
+     * was cooking (and done) drops out.
+     */
+    public static void mergeOnto(MinecartBodyEntity body, @Nullable MinecartChassisEntity chassis) {
+        World world = body.getWorld();
+        Cargo cargo = body.getCargo();
+        ItemStack fuel = ItemStack.EMPTY;
+        if (cargo == Cargo.FURNACE) {
+            body.dropStack(body.furnace().removeStack(0));
+            body.dropStack(body.furnace().removeStack(2));
+            fuel = body.furnace().removeStack(1);
+        }
+        AbstractMinecartEntity cart = replace(body, cargo, body.getMaterial(), body.getWear(), cargo == Cargo.CHEST ? body.chestItems() : null);
+        if (cart instanceof UnbetaFurnaceCartEntity engine) engine.setFuelStack(fuel);
+        if (chassis != null) {
+            cart.refreshPositionAndAngles(chassis.getX(), chassis.getY(), chassis.getZ(), chassis.getYaw(), chassis.getPitch());
+            cart.setVelocity(chassis.getVelocity());
+            if (chassis.hasCustomName() && !cart.hasCustomName()) cart.setCustomName(chassis.getCustomName());
+            moveLinks(chassis, cart);
+            chassis.discard();
+        }
     }
 
     /**

@@ -43,6 +43,96 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
     private static final TrackedData<Float> WOBBLE_STRENGTH = DataTracker.registerData(MinecartBodyEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<java.util.Optional<BlockState>> BLOCK = DataTracker.registerData(MinecartBodyEntity.class, TrackedDataHandlerRegistry.OPTIONAL_BLOCK_STATE);
     private static final TrackedData<Byte> LIQUID = DataTracker.registerData(MinecartBodyEntity.class, TrackedDataHandlerRegistry.BYTE);
+    private static final TrackedData<Boolean> BURNING = DataTracker.registerData(MinecartBodyEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+
+    // ---- A furnace in a body on its own: a furnace, cooking as a placed one does (and lit the same way) ----
+    private final SimpleInventory furnace = new SimpleInventory(3) {
+        @Override
+        public boolean canPlayerUse(PlayerEntity player) {
+            return !MinecartBodyEntity.this.isRemoved() && MinecartBodyEntity.this.getCargo() == Cargo.FURNACE
+                    && player.squaredDistanceTo(MinecartBodyEntity.this) < 64.0;
+        }
+    };
+    private int burnTime, fuelTime, cookTime, cookTotal = 200;
+    /** Ticks since it was last falling: landing on a chassis counts for a moment after. */
+    private int falling;
+    /** Lit: it burns on through its fuel while there's something to cook. Goes out when it runs dry. */
+    private boolean lit;
+    private final net.minecraft.screen.PropertyDelegate furnaceProps = new net.minecraft.screen.PropertyDelegate() {
+        @Override
+        public int get(int i) {
+            return switch (i) {
+                case 0 -> MinecartBodyEntity.this.burnTime;
+                case 1 -> MinecartBodyEntity.this.fuelTime;
+                case 2 -> MinecartBodyEntity.this.cookTime;
+                default -> MinecartBodyEntity.this.cookTotal;
+            };
+        }
+
+        @Override
+        public void set(int i, int v) {
+        }
+
+        @Override
+        public int size() {
+            return 4;
+        }
+    };
+
+    /** What a chest in it holds. */
+    public SimpleInventory chestItems() {
+        return this.items;
+    }
+
+    /** The furnace's slots: cooking (0), fuel (1), done (2). */
+    public SimpleInventory furnace() {
+        return this.furnace;
+    }
+
+    private void smelt() {
+        World world = this.getWorld();
+        if (this.burnTime > 0) this.burnTime--;
+        ItemStack input = this.furnace.getStack(0);
+        net.minecraft.recipe.SmeltingRecipe recipe = input.isEmpty() ? null
+                : world.getRecipeManager().getFirstMatch(net.minecraft.recipe.RecipeType.SMELTING, this.furnace, world).orElse(null);
+        ItemStack result = recipe == null ? ItemStack.EMPTY : recipe.getOutput(world.getRegistryManager());
+        ItemStack out = this.furnace.getStack(2);
+        boolean fits = !result.isEmpty() && (out.isEmpty() || (ItemStack.canCombine(out, result) && out.getCount() + result.getCount() <= out.getMaxCount()));
+        // Lava lights a furnace by itself; anything else needs lighting.
+        if (!this.lit && fits && net.unbeta.content.furnace.LavaFuel.burnTime(this.furnace.getStack(1)) > 0) this.lit = true;
+        if (this.burnTime <= 0) {
+            int t = CartFuel.furnaceTicks(this.furnace.getStack(1));
+            if (this.lit && fits && t > 0) {
+                this.furnace.setStack(1, CartFuel.burnOne(this.furnace.getStack(1)));
+                this.burnTime = this.fuelTime = t;
+            } else {
+                this.lit = false;
+            }
+        }
+        if (recipe != null) this.cookTotal = recipe.getCookTime();
+        if (this.burnTime > 0 && fits) {
+            if (++this.cookTime >= this.cookTotal) {
+                this.cookTime = 0;
+                if (out.isEmpty()) this.furnace.setStack(2, result.copy());
+                else out.increment(result.getCount());
+                input.decrement(1);
+            }
+        } else if (this.cookTime > 0) {
+            this.cookTime = Math.max(0, this.cookTime - 2);
+        }
+        this.dataTracker.set(BURNING, this.burnTime > 0);
+    }
+
+    /** Lights it, if there's fuel in it: true if it caught. */
+    private boolean light() {
+        int t = CartFuel.furnaceTicks(this.furnace.getStack(1));
+        if (this.burnTime > 0 || t <= 0) return false;
+        this.furnace.setStack(1, CartFuel.burnOne(this.furnace.getStack(1)));
+        this.burnTime = this.fuelTime = t;
+        this.lit = true;
+        this.dataTracker.set(BURNING, true);
+        return true;
+    }
     private ItemStack record = ItemStack.EMPTY;
     private int timer;
     private @org.jetbrains.annotations.Nullable net.minecraft.util.math.BlockPos lightPos;
@@ -71,6 +161,7 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
         this.dataTracker.startTracking(WOBBLE_STRENGTH, 0.0F);
         this.dataTracker.startTracking(BLOCK, java.util.Optional.empty());
         this.dataTracker.startTracking(LIQUID, (byte) 0);
+        this.dataTracker.startTracking(BURNING, false);
     }
 
     // ---- Its load (see CartLoad) ----
@@ -128,6 +219,7 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
     /** What is drawn inside it: its block, or its chest or furnace. */
     public BlockState displayState() {
         BlockState block = this.unbeta$block();
+        if (block.isAir() && this.getCargo() == Cargo.FURNACE) return Cargo.FURNACE.look().with(net.minecraft.block.FurnaceBlock.LIT, this.dataTracker.get(BURNING));
         return block.isAir() ? this.getCargo().look() : block;
     }
 
@@ -219,7 +311,22 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
         this.move(MovementType.SELF, new Vec3d(0.0, fall, 0.0));
         this.setVelocity(0.0, this.isOnGround() ? 0.0 : fall * 0.98, 0.0);
         // A creature that wanders into an empty body gets stuck in it.
-        if (!this.getWorld().isClient) CartLoad.tick(this, this);
+        if (!this.getWorld().isClient) {
+            CartLoad.tick(this, this);
+            if (this.getCargo() == Cargo.FURNACE) this.smelt();
+            // Fallen onto a chassis: it lands on it, and they make a minecart.
+            if (!this.isOnGround() && this.getVelocity().y < -0.01) this.falling = 4;
+            else if (this.falling > 0) this.falling--;
+            if (this.falling > 0 && !this.hasPassengers()) {
+                for (MinecartChassisEntity chassis : this.getWorld().getEntitiesByClass(MinecartChassisEntity.class,
+                        this.getBoundingBox().stretch(0, -0.3, 0), c -> !c.isRemoved())) {
+                    if (chassis.getBoundingBox().maxY <= this.getY() + 0.05) {
+                        Carts.mergeOnto(this, chassis);
+                        return;
+                    }
+                }
+            }
+        }
         if (!this.getWorld().isClient && this.getCargo() == Cargo.NONE && !this.unbeta$loaded() && !this.hasPassengers() && this.age % 5 == 0) {
             for (Entity e : this.getWorld().getOtherEntities(this, this.getBoundingBox().expand(0.2, 0.0, 0.2))) {
                 if (e instanceof LivingEntity && !(e instanceof PlayerEntity) && !(e instanceof IronGolemEntity)
@@ -246,6 +353,12 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
         if (player.shouldCancelInteraction() && this.getCargo() != Cargo.NONE) {
             if (!world.isClient) {
                 if (this.getCargo() == Cargo.CHEST) net.minecraft.util.ItemScatterer.spawn(world, this, this.items);
+                if (this.getCargo() == Cargo.FURNACE) {
+                    net.minecraft.util.ItemScatterer.spawn(world, this, this.furnace);
+                    this.burnTime = 0;
+                    this.lit = false;
+                    this.dataTracker.set(BURNING, false);
+                }
                 CartLoad.toss(this, player, this.getCargo().drop());
                 world.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BLOCK_WOOD_BREAK, SoundCategory.BLOCKS, 1.0F, 1.0F);
                 this.setCargo(Cargo.NONE);
@@ -257,7 +370,7 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
             BlockState under = world.getBlockState(this.getBlockPos());
             if (!under.isIn(BlockTags.RAILS) || this.hasPassengers()) return ActionResult.FAIL;
             if (!world.isClient) {
-                Carts.replace(this, this.getCargo(), this.getMaterial(), this.wear, this.getCargo() == Cargo.CHEST ? this.items : null);
+                Carts.mergeOnto(this, null);
                 if (!player.getAbilities().creativeMode) stack.decrement(1);
             }
             return ActionResult.success(world.isClient);
@@ -302,6 +415,20 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
                 }
                 return ActionResult.SUCCESS;
             }
+            case FURNACE -> {
+                if (!world.isClient) {
+                    // Light it, or open it.
+                    if (net.unbeta.content.light.HeldLight.isIgniter(stack) && this.light()) {
+                        if (stack.isOf(net.minecraft.item.Items.FLINT_AND_STEEL)) stack.damage(1, player, p -> p.sendToolBreakStatus(hand));
+                        world.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 1.0F, 1.0F);
+                    } else {
+                        player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+                                (syncId, inv, p) -> new net.minecraft.screen.FurnaceScreenHandler(syncId, inv, this.furnace, this.furnaceProps),
+                                net.minecraft.text.Text.translatable("container.furnace")));
+                    }
+                }
+                return ActionResult.success(world.isClient);
+            }
             default -> {
                 return ActionResult.PASS;
             }
@@ -343,6 +470,7 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
         this.dropStack(body);
         this.dropStack(this.getCargo().drop());
         ItemScatterer.spawn(this.getWorld(), this, this.items);
+        ItemScatterer.spawn(this.getWorld(), this, this.furnace);
         CartLoad.dropAll(this, this);
         this.getWorld().playSound(null, this.getX(), this.getY(), this.getZ(),
                 this.getMaterial() == Carts.WOOD ? SoundEvents.BLOCK_WOOD_BREAK : SoundEvents.BLOCK_METAL_BREAK, SoundCategory.BLOCKS, 1.0F, 1.0F);
@@ -360,6 +488,11 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
         nbt.putByte("Liquid", (byte) this.unbeta$liquid());
         if (!this.record.isEmpty()) nbt.put("Record", this.record.writeNbt(new NbtCompound()));
         nbt.putInt("Timer", this.timer);
+        nbt.put("Furnace", CartFuel.save(this.furnace));
+        nbt.putInt("BurnTime", this.burnTime);
+        nbt.putInt("FuelTime", this.fuelTime);
+        nbt.putInt("CookTime", this.cookTime);
+        nbt.putBoolean("Lit", this.lit);
         if (this.lightPos != null) nbt.putLong("LightPos", this.lightPos.asLong());
     }
 
@@ -382,6 +515,11 @@ public class MinecartBodyEntity extends Entity implements LoadHolder {
         this.unbeta$setLiquid(nbt.getByte("Liquid"));
         this.record = nbt.contains("Record") ? ItemStack.fromNbt(nbt.getCompound("Record")) : ItemStack.EMPTY;
         this.timer = nbt.getInt("Timer");
+        CartFuel.load(this.furnace, nbt.getList("Furnace", 10));
+        this.burnTime = nbt.getInt("BurnTime");
+        this.fuelTime = nbt.getInt("FuelTime");
+        this.cookTime = nbt.getInt("CookTime");
+        this.lit = nbt.getBoolean("Lit");
         this.lightPos = nbt.contains("LightPos") ? net.minecraft.util.math.BlockPos.fromLong(nbt.getLong("LightPos")) : null;
     }
 }

@@ -78,6 +78,14 @@ public class UnbetaCartRenderer<T extends AbstractMinecartEntity> extends Entity
         BlockState cargo = hasBody ? cart.getContainedBlock() : Blocks.AIR.getDefaultState();
         int liquid = cart instanceof net.unbeta.content.cart.LoadHolder load ? load.unbeta$liquid() : 0;
         CartRendering.draw(matrices, buffers, light, this.chassis, hasBody ? this.body : null, material, cargo, liquid, wheels, this.blocks);
+        if (cart instanceof net.unbeta.content.cart.UnbetaFurnaceCartEntity) {
+            // An engine's smoke stack, on top of its blast furnace (only to look at: nothing bumps into it).
+            matrices.push();
+            matrices.translate(-0.11F, (CartRendering.PLATE - 5.0F) / 16.0F + 0.75F, -0.11F);
+            matrices.scale(0.22F, 0.42F, 0.22F);
+            this.blocks.renderBlockAsEntity(net.minecraft.block.Blocks.POLISHED_BASALT.getDefaultState(), matrices, buffers, light, net.minecraft.client.render.OverlayTexture.DEFAULT_UV);
+            matrices.pop();
+        }
         matrices.pop();
     }
 

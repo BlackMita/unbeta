@@ -11,4 +11,6 @@ public interface FurnaceMinecartAccessor {
     @Accessor("pushX") void unbeta_setPushX(double x);
     @Accessor("pushZ") double unbeta_pushZ();
     @Accessor("pushZ") void unbeta_setPushZ(double z);
+    @Accessor("fuel") int unbeta_fuel();
+    @Accessor("fuel") void unbeta_setFuel(int fuel);
 }

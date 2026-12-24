@@ -16,6 +16,7 @@ public final class UnbetaContentClient implements ClientModInitializer {
     public void onInitializeClient() {
         net.unbeta.content.client.cube.CubeClient.register();
         net.unbeta.content.client.GameModeKey.register();
+        net.minecraft.client.gui.screen.ingame.HandledScreens.register(net.unbeta.content.cart.Carts.ENGINE_SCREEN, net.unbeta.content.client.cart.EngineScreen::new);
         net.unbeta.content.client.cube.CubeLoadProbeClient.register();
         net.unbeta.content.client.cube.CubeClientCrossing.register();
         net.unbeta.content.client.TooltipTrims.register();

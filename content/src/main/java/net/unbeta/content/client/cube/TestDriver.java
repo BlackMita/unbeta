@@ -107,6 +107,8 @@ final class TestDriver {
                     c.player.setPitch(Float.parseFloat(a[1]));
                 }
                 case "state" -> state(c);
+                case "close" -> { if (c.currentScreen != null) c.player.closeHandledScreen(); }
+                case "screen" -> org.slf4j.LoggerFactory.getLogger("unbeta-test").info("SCREEN {}", c.currentScreen == null ? "none" : c.currentScreen.getClass().getSimpleName());
                 case "tabs" -> tabs(c);
                 case "trace" -> tracing = Integer.parseInt(arg.trim());
                 case "quit" -> {
