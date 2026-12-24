@@ -23,6 +23,9 @@ public final class CreativeGate {
     public static void register() {
         ItemGroupEvents.MODIFY_ENTRIES_ALL.register((group, entries) -> {
             if (!UnbetaApi.isReady()) return;
+            // A content mod's "legacy" tab shows replaced vanilla things on purpose, gated or not.
+            Identifier tab = Registries.ITEM_GROUP.getId(group);
+            if (tab != null && tab.getPath().equals("legacy")) return;
 
             int[] removed = {0};
             entries.getDisplayStacks().removeIf(stack -> {

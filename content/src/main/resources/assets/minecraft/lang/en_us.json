@@ -27,5 +27,9 @@
   "block.minecraft.raw_copper_block": "Raw Copper Block",
   "block.minecraft.bamboo_block": "Bamboo Block",
   "block.minecraft.stripped_bamboo_block": "Stripped Bamboo Block",
-  "block.minecraft.chain": "Iron Chain"
+  "block.minecraft.chain": "Iron Chain",
+  "item.minecraft.chainmail_helmet": "Iron Chainmail Helmet",
+  "item.minecraft.chainmail_chestplate": "Iron Chainmail Chestplate",
+  "item.minecraft.chainmail_leggings": "Iron Chainmail Leggings",
+  "item.minecraft.chainmail_boots": "Iron Chainmail Boots"
 }

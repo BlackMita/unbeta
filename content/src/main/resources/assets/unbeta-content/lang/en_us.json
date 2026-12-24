@@ -377,7 +377,7 @@
   "unbeta-content.planet.biomes": "Biomes",
   "unbeta-content.planet.structures": "Structures",
   "unbeta-content.planet.structures.note": "White: this planet has some (how many). Grey: none.",
-  "unbeta-content.planet.idle": "Click: \u2714 must have, again: \u2718 must not have. Then Search",
+  "unbeta-content.planet.idle": "Click: ✔ must have, again: ✘ must not have. Then Search",
   "unbeta-content.planet.holds": "Where the holds are",
   "unbeta-content.planet.holds.stronghold": "Strongholds: %s",
   "unbeta-content.planet.holds.darkhold": "Darkholds: %s",
@@ -437,5 +437,12 @@
   "entity.unbeta-content.minecart": "Minecart",
   "entity.unbeta-content.chest_minecart": "Minecart with Chest",
   "entity.unbeta-content.furnace_minecart": "Minecart with Furnace",
-  "entity.unbeta-content.minecart_body": "Minecart Body"
+  "entity.unbeta-content.minecart_body": "Minecart Body",
+  "item.unbeta-content.copper_chainmail_helmet": "Copper Chainmail Helmet",
+  "item.unbeta-content.copper_chainmail_chestplate": "Copper Chainmail Chestplate",
+  "item.unbeta-content.copper_chainmail_leggings": "Copper Chainmail Leggings",
+  "item.unbeta-content.copper_chainmail_boots": "Copper Chainmail Boots",
+  "item.unbeta-content.honey": "Honey",
+  "block.unbeta-content.slimy_piston": "Slimy Piston",
+  "itemGroup.unbeta-content.legacy": "Legacy"
 }

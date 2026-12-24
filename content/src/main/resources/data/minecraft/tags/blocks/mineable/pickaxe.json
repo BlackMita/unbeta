@@ -52,6 +52,7 @@
     "unbeta-content:black_stone_stairs",
     "unbeta-content:black_stone_slab",
     "unbeta-content:heavy_core",
-    "minecraft:bedrock"
+    "minecraft:bedrock",
+    "unbeta-content:slimy_piston"
   ]
 }

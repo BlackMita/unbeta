@@ -16,6 +16,7 @@ import net.minecraft.item.ItemGroups;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.MinecartItem;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.unbeta.core.api.UnbetaApi;
 
@@ -99,6 +100,7 @@ public final class CreativeTrims {
         // Dyed blocks stay together in Colored Blocks.
         if (item instanceof BlockItem dyed && net.unbeta.content.dye.DyedBlocks.entry(dyed.getBlock()) != null
                 && net.unbeta.content.dye.DyedBlocks.entry(dyed.getBlock()).color() != null) return false;
+        if (legacy(item)) return false;
         if (item instanceof BoatItem || item instanceof MinecartItem) return true;
         if (item instanceof BlockItem bed && bed.getBlock() instanceof net.minecraft.block.BedBlock) return false;
         return item instanceof BlockItem bi && rightClickable(bi.getBlock());
@@ -119,13 +121,34 @@ public final class CreativeTrims {
         }
     }
 
+    /** The Legacy tab: vanilla things Unbeta replaced in survival, kept here for creative building and comparing. */
+    public static final RegistryKey<ItemGroup> LEGACY = RegistryKey.of(net.minecraft.registry.RegistryKeys.ITEM_GROUP,
+            new net.minecraft.util.Identifier("unbeta-content", "legacy"));
+    private static final List<Item> LEGACY_ITEMS = List.of(
+            net.minecraft.item.Items.TORCH, net.minecraft.item.Items.JACK_O_LANTERN, net.minecraft.item.Items.CARVED_PUMPKIN,
+            net.minecraft.item.Items.CAULDRON, net.minecraft.item.Items.MINECART, net.minecraft.item.Items.CHEST_MINECART,
+            net.minecraft.item.Items.FURNACE_MINECART);
+
+    public static boolean legacy(Item item) {
+        return LEGACY_ITEMS.contains(item);
+    }
+
     public static void register() {
+        Registry.register(Registries.ITEM_GROUP, LEGACY, net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
+                .displayName(net.minecraft.text.Text.translatable("itemGroup.unbeta-content.legacy"))
+                .icon(() -> new ItemStack(net.minecraft.item.Items.TORCH))
+                .entries((context, entries) -> {
+                    for (Item item : LEGACY_ITEMS) entries.add(item);
+                })
+                .build());
         ItemGroupEvents.MODIFY_ENTRIES_ALL.register((group, entries) -> {
             entries.getDisplayStacks().removeIf(CreativeTrims::hidden);
             entries.getSearchTabStacks().removeIf(CreativeTrims::hidden);
 
             RegistryKey<ItemGroup> key = Registries.ITEM_GROUP.getKey(group).orElse(null);
             if (key == null) return;
+            // Replaced things live in the Legacy tab only.
+            if (!key.equals(LEGACY)) entries.getDisplayStacks().removeIf(st -> legacy(st.getItem()));
             if (key.equals(ItemGroups.FUNCTIONAL)) {
                 entries.getDisplayStacks().removeIf(s -> Registries.ITEM.getId(s.getItem()).getPath().contains("painting"));
                 // One bed is enough here: the red one. (Every colour is still in Colored Blocks.)

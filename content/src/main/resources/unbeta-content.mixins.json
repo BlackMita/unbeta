@@ -224,12 +224,16 @@
     "BetaChunkCacheMixin",
     "BeehiveInertMixin",
     "BeehiveBreakMixin",
-    "CubePistonSeamMixin"
+    "CubePistonSeamMixin",
+    "SlimyPistonMixin",
+    "SlimyPistonHeadMixin",
+    "NoPillarMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "client": [
+    "JumpReleaseMixin",
     "CubeWorldIconMixin",
     "CubeClientChunksMixin",
     "CubeSeamRenderMixin",

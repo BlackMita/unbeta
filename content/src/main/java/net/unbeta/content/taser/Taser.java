@@ -279,7 +279,9 @@ public final class Taser {
     }
 
     private static boolean stunnable(Entity e) {
-        if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof AbstractSkeletonEntity) return false;
+        if (!(e instanceof LivingEntity living) || !e.isAlive()) return false;
+        // A skeleton has nothing to carry the charge, unless it wears copper chainmail.
+        if (e instanceof AbstractSkeletonEntity && !net.unbeta.content.chainmail.CopperChainmail.wearsCopper(living)) return false;
         if (e instanceof PlayerEntity pl && (pl.isCreative() || pl.isSpectator())) return false;
         if (e.isTouchingWater()) return false;
         return !IMMUNE.test(e);

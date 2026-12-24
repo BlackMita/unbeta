@@ -107,6 +107,7 @@ final class TestDriver {
                     c.player.setPitch(Float.parseFloat(a[1]));
                 }
                 case "state" -> state(c);
+                case "tabs" -> tabs(c);
                 case "trace" -> tracing = Integer.parseInt(arg.trim());
                 case "quit" -> {
                     c.scheduleStop();
@@ -114,6 +115,17 @@ final class TestDriver {
                 }
                 default -> org.slf4j.LoggerFactory.getLogger("Unbeta Test").warn("driver: unknown line {}", l);
             }
+        }
+    }
+
+    /** Logs every creative tab and the ids of the items in it. */
+    private static void tabs(net.minecraft.client.MinecraftClient c) {
+        if (c.player == null) return;
+        net.minecraft.item.ItemGroups.updateDisplayContext(c.player.networkHandler.getEnabledFeatures(), true, c.world.getRegistryManager());
+        for (net.minecraft.item.ItemGroup g : net.minecraft.registry.Registries.ITEM_GROUP) {
+            StringBuilder sb = new StringBuilder("driver: tab ").append(g.getDisplayName().getString()).append(':');
+            for (net.minecraft.item.ItemStack st : g.getDisplayStacks()) sb.append(' ').append(net.minecraft.registry.Registries.ITEM.getId(st.getItem()));
+            org.slf4j.LoggerFactory.getLogger("Unbeta Test").info(sb.toString());
         }
     }
 }

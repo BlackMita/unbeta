@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "HHH",
+    "HHH",
+    "HHH"
+  ],
+  "key": {
+    "H": {
+      "item": "unbeta-content:honey"
+    }
+  },
+  "result": {
+    "item": "minecraft:honey_block"
+  }
+}
