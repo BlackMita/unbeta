@@ -88,7 +88,41 @@ public final class Trains {
     private static final Map<String, Integer> STRETCHED = new HashMap<>();
 
     private static double endGap(Entity a, Entity b) {
-        return a.getPos().distanceTo(b.getPos()) - CART;
+        Vec3d bp = posIn(b, faceOf(a));
+        return a.getPos().distanceTo(bp == null ? b.getPos() : bp) - CART;
+    }
+
+    // ------------------------------------------------------------------ trains over the edges of a cube planet
+
+    /**
+     * On a cube planet each face is stored in its own stretch of the world, so a cart over an edge from its
+     * neighbour is, by the world's numbers, far away from it. Everything a train works out between two of its carts
+     * (how far apart, which way the train points, the track the carts behind follow) is done with the other cart
+     * put into this one's face as if the cube were opened out flat along their edge (see CubeLayout.unfold).
+     */
+    private static net.unbeta.content.cube.CubeLayout cube(Entity e) {
+        return net.unbeta.content.cube.Cube.of(e.getWorld());
+    }
+
+    /** The face a cart is on (-1 if not on a cube planet). */
+    private static int faceOf(Entity e) {
+        net.unbeta.content.cube.CubeLayout l = cube(e);
+        if (l == null || !l.inRegion(MathHelper.floor(e.getX()), MathHelper.floor(e.getZ()))) return -1;
+        return l.faceIndexAt(MathHelper.floor(e.getX()));
+    }
+
+    /** Where a cart is, seen from a face (opened out flat across their edge). Null if the faces are opposite. */
+    private static Vec3d posIn(Entity e, int face) {
+        return pointIn(cube(e), e.getPos(), faceOf(e), face);
+    }
+
+    /** For comparing in tests: -Dunbeta.train.oldEdges=true works with the world's raw numbers, as before. */
+    private static final boolean OLD_EDGES = Boolean.getBoolean("unbeta.train.oldEdges");
+
+    private static Vec3d pointIn(net.unbeta.content.cube.CubeLayout l, Vec3d p, int from, int to) {
+        if (OLD_EDGES || l == null || from < 0 || to < 0 || from == to) return p;
+        if (net.unbeta.content.cube.CubeLayout.FACES[from].getOpposite() == net.unbeta.content.cube.CubeLayout.FACES[to]) return null;
+        return l.unfold(from, to, p);
     }
 
 
@@ -365,6 +399,7 @@ public final class Trains {
             if (carts.size() >= 2) step(world, carts);
         }
         TRAILS.keySet().removeIf(id -> !TRAILS_USED.contains(id) && world.getEntity(id) != null);
+        TRAIL_FACE.keySet().retainAll(TRAILS.keySet());
     }
 
     private static Vec3d flat(Vec3d v) {
@@ -394,6 +429,8 @@ public final class Trains {
      */
     private static final Map<UUID, java.util.ArrayDeque<Vec3d>> TRAILS = new HashMap<>();
     private static final Set<UUID> TRAILS_USED = new HashSet<>();
+    /** The face each trail is kept in (on a cube planet). */
+    private static final Map<UUID, Integer> TRAIL_FACE = new HashMap<>();
     private static final double SPACING = CART + GAP;
     /** Furthest a following cart is moved in one tick (more than a cart's top speed). */
     private static final double FOLLOW_STEP = 0.6;
@@ -417,7 +454,10 @@ public final class Trains {
         // curve or a U-turn still agrees with itself about which way is forwards.
         Vec3d[] along = new Vec3d[n];
         for (int i = 0; i < n; i++) {
-            Vec3d front = carts.get(Math.max(0, i - 1)).getPos(), back = carts.get(Math.min(n - 1, i + 1)).getPos();
+            int face = faceOf(carts.get(i));
+            Vec3d front = posIn(carts.get(Math.max(0, i - 1)), face), back = posIn(carts.get(Math.min(n - 1, i + 1)), face);
+            // Carts on opposite faces (a very long train over two edges): this tick it rolls on as it is.
+            if (front == null || back == null) return;
             Vec3d t = flat(front.subtract(back));
             along[i] = t.lengthSquared() < 1.0E-6 ? Vec3d.ZERO : t.normalize();
         }
@@ -529,20 +569,46 @@ public final class Trains {
         AbstractMinecartEntity leader = carts.get(order[first]);
         UUID key = leader.getUuid();
         java.util.ArrayDeque<Vec3d> trail = TRAILS.get(key);
+        int leaderFace = faceOf(leader);
         for (int k = first + 1; k <= last; k++) TRAILS.remove(carts.get(order[k]).getUuid());
+        // The leader has gone over an edge: its track so far is turned into its new face, laid out flat behind it.
+        Integer trailFace = TRAIL_FACE.get(key);
+        if (trail != null && trailFace != null && trailFace != leaderFace) {
+            java.util.ArrayDeque<Vec3d> turned = new java.util.ArrayDeque<>();
+            for (Vec3d p : trail) {
+                Vec3d q = pointIn(cube(leader), p, trailFace, leaderFace);
+                if (q == null) {
+                    turned = null;
+                    break;
+                }
+                turned.addLast(q);
+            }
+            trail = turned;
+            if (trail == null) TRAILS.remove(key);
+            else TRAILS.put(key, trail);
+        }
         if (trail == null) {
             trail = new java.util.ArrayDeque<>();
-            for (int k = first; k <= last; k++) trail.addLast(carts.get(order[k]).getPos());
+            for (int k = first; k <= last; k++) {
+                Vec3d p = posIn(carts.get(order[k]), leaderFace);
+                if (p == null) return;
+                trail.addLast(p);
+            }
             TRAILS.put(key, trail);
         } else if (trail.peekFirst() == null || trail.peekFirst().squaredDistanceTo(leader.getPos()) > 1.0E-6) {
             trail.addFirst(leader.getPos());
         }
         TRAILS_USED.add(key);
+        TRAIL_FACE.put(key, leaderFace);
 
         // Set each following cart down along the trail, one cart-length apart.
         for (int k = first + 1; k <= last; k++) {
             AbstractMinecartEntity c = carts.get(order[k]);
             Vec3d target = pointAlong(trail, (k - first) * SPACING);
+            if (target == null) continue;
+            // From the leader's face into this cart's: a cart not yet over the edge rolls up to it, and over it
+            // as any cart does (CubeServer), rather than being put down halfway between the two.
+            target = pointIn(cube(c), target, leaderFace, faceOf(c));
             if (target == null) continue;
             Vec3d move = target.subtract(c.getPos());
             double len = move.length();

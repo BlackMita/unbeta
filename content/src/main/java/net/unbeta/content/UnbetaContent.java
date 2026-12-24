@@ -137,6 +137,7 @@ public final class UnbetaContent implements ModInitializer {
         net.unbeta.content.cart.Carts.register();
         net.unbeta.content.chainmail.CopperChainmail.register();
         net.unbeta.content.honey.Honey.register();
+        net.unbeta.content.train.TrainEdgeTest.register();
         net.unbeta.content.lag.LagReport.register();
         LOG.info("Registered Bone Pile.");
 

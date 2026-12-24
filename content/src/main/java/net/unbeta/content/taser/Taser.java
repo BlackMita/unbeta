@@ -306,6 +306,18 @@ public final class Taser {
                 for (BlockPos pos : BlockPos.iterate(BlockPos.ofFloored(box.minX, box.minY, box.minZ), BlockPos.ofFloored(box.maxX, box.maxY, box.maxZ))) {
                     if (!copper.containsKey(pos) && w.getBlockState(pos).isIn(CONDUCTS)) energize(w, pos.toImmutable(), copper, blocks);
                 }
+                // a minecart (or body) with copper in it that it touches: the charge goes through that, and along
+                // copper chains to every cart linked to it
+                for (Entity c : w.getOtherEntities(e, box, net.unbeta.content.cart.CartLoad::conducts)) {
+                    for (Entity cart : chargedCarts(w, c)) {
+                        if (stunned.size() >= MAX_STUNNED) break;
+                        for (Entity o : cart.getPassengerList()) if (stunnable(o) && stunned.add(o)) things.add(o);
+                        for (Entity o : w.getOtherEntities(cart, cart.getBoundingBox().expand(0.05), Taser::stunnable)) {
+                            if (stunned.size() >= MAX_STUNNED) break;
+                            if (stunned.add(o)) things.add(o);
+                        }
+                    }
+                }
                 // things it touches
                 if (stunned.size() < MAX_STUNNED) {
                     for (Entity o : w.getOtherEntities(e, box, Taser::stunnable)) {
@@ -322,6 +334,31 @@ public final class Taser {
                 }
             }
         }
+    }
+
+    /** A charged minecart (or body) with copper in it, and every minecart joined to it by copper chains. */
+    private static List<Entity> chargedCarts(ServerWorld w, Entity start) {
+        List<Entity> out = new java.util.ArrayList<>();
+        out.add(start);
+        if (!(start instanceof net.minecraft.entity.vehicle.AbstractMinecartEntity)) return out;
+        java.util.Set<java.util.UUID> seen = new java.util.HashSet<>();
+        seen.add(start.getUuid());
+        ArrayDeque<Entity> q = new ArrayDeque<>();
+        q.add(start);
+        while (!q.isEmpty() && out.size() < 64) {
+            Entity c = q.poll();
+            if (!(c instanceof net.unbeta.content.train.TrainCart t)) continue;
+            for (int slot = 0; slot < 2; slot++) {
+                java.util.UUID id = t.unbeta_link(slot);
+                if (id == null || t.unbeta_linkType(slot) != net.unbeta.content.train.TrainCart.COPPER || !seen.add(id)) continue;
+                Entity n = w.getEntity(id);
+                if (n != null) {
+                    out.add(n);
+                    q.add(n);
+                }
+            }
+        }
+        return out;
     }
 
     /** Every copper block joined face to face with this one carries the current. */

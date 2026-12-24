@@ -100,4 +100,18 @@ public class UnbetaFurnaceCartEntity extends FurnaceMinecartEntity implements Ca
         this.wear = nbt.getInt("UnbetaWear");
         this.travelled = nbt.getDouble("UnbetaTravelled");
     }
+
+    // ---- Knocking the furnace out ----
+
+    @Override
+    public net.minecraft.util.ActionResult interact(net.minecraft.entity.player.PlayerEntity player, net.minecraft.util.Hand hand) {
+        if (player.shouldCancelInteraction()) {
+            if (!this.getWorld().isClient) {
+                CartLoad.toss(this, player, new ItemStack(net.minecraft.item.Items.FURNACE));
+                Carts.replace(this, Cargo.NONE, this.unbeta$material(), this.wear, null);
+            }
+            return net.minecraft.util.ActionResult.success(this.getWorld().isClient);
+        }
+        return super.interact(player, hand);
+    }
 }

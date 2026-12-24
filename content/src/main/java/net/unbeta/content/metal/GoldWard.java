@@ -41,9 +41,12 @@ public final class GoldWard {
 
     private static void tick(ServerWorld world) {
         BlockMemory mem = BlockMemory.get(world);
-        if (mem.gold.isEmpty()) return;
         List<Box> zones = new ArrayList<>();
         for (long p : mem.gold) if (world.isChunkLoaded(BlockPos.fromLong(p))) zones.add(zone(p));
+        // A Block of Gold riding in a minecart (or a body) wards as it goes.
+        for (net.minecraft.entity.Entity carrier : List.copyOf(net.unbeta.content.cart.CartLoad.GOLD)) {
+            if (carrier.getWorld() == world && !carrier.isRemoved()) zones.add(zone(carrier.getBlockPos().asLong()));
+        }
         if (zones.isEmpty()) return;
         java.util.Set<MobEntity> near = new java.util.HashSet<>();
         for (Box z : zones) near.addAll(world.getEntitiesByClass(MobEntity.class, z.expand(16), GoldWard::undead));

@@ -148,10 +148,34 @@ public final class Carts {
                 items.setStack(i, ItemStack.EMPTY);
             }
         }
+        if (old instanceof LoadHolder from && cart instanceof LoadHolder to) CartLoad.copy(from, to);
+        if (cargo == Cargo.CHEST) CartLoad.moveLock(old, cart);
+        if (old instanceof LoadHolder from) CartLoad.clearLight(world, from);
+        if (old instanceof AbstractMinecartEntity was) moveLinks(was, cart);
         old.discard();
         world.spawnEntity(cart);
         world.playSound(null, cart.getX(), cart.getY(), cart.getZ(), placeSound(material), SoundCategory.NEUTRAL, 1.0F, 1.1F);
         return cart;
+    }
+
+    /**
+     * A cart swapped for another (a block or chest put in or taken out, a body worn through): its chains go over to
+     * the new one, and its neighbours hold on to that instead.
+     */
+    public static void moveLinks(AbstractMinecartEntity from, AbstractMinecartEntity to) {
+        if (!(from.getWorld() instanceof net.minecraft.server.world.ServerWorld world)) return;
+        net.unbeta.content.train.TrainCart a = (net.unbeta.content.train.TrainCart) from, b = (net.unbeta.content.train.TrainCart) to;
+        for (int slot = 0; slot < 2; slot++) {
+            java.util.UUID other = a.unbeta_link(slot);
+            if (other == null) continue;
+            int type = a.unbeta_linkType(slot);
+            b.unbeta_setLink(slot, other, type);
+            a.unbeta_setLink(slot, null, net.unbeta.content.train.TrainCart.NONE);
+            if (world.getEntity(other) instanceof net.unbeta.content.train.TrainCart n) {
+                int os = n.unbeta_slotOf(from.getUuid());
+                if (os >= 0) n.unbeta_setLink(os, to.getUuid(), type);
+            }
+        }
     }
 
     // ---- Breaking ----
@@ -177,6 +201,8 @@ public final class Carts {
         chassis.refreshPositionAndAngles(cart.getX(), cart.getY(), cart.getZ(), cart.getYaw(), cart.getPitch());
         chassis.setVelocity(cart.getVelocity());
         if (cart.hasCustomName()) chassis.setCustomName(cart.getCustomName());
+        if (cart instanceof LoadHolder load) CartLoad.dropAll(cart, load);
+        moveLinks(cart, chassis);
         cart.discard();
         world.spawnEntity(chassis);
         world.playSound(null, cart.getX(), cart.getY(), cart.getZ(), SoundEvents.ENTITY_ITEM_BREAK, SoundCategory.NEUTRAL, 1.0F, 0.8F);
@@ -189,7 +215,7 @@ public final class Carts {
 
     /** A wooden body on a moving chassis wears a little with every stretch of track. */
     static void wearByTravel(AbstractMinecartEntity cart, CartBody body, Cargo cargo) {
-        if (cart.getWorld().isClient || cart.isRemoved() || body.unbeta$material() != WOOD) return;
+        if (cart.getWorld().isClient || cart.isRemoved() || body.unbeta$material() != WOOD || CartLoad.lockOf(cart) != null) return;
         double moved = cart.getVelocity().horizontalLength();
         if (moved < 0.01) return;
         double travelled = body.unbeta$travelled() + moved;
@@ -233,7 +259,7 @@ public final class Carts {
             e.damage(world.getDamageSources().generic(), 2.0F);
             e.setVelocity(e.getVelocity().add(side.multiply(s * push)).add(dir.multiply(speed * 0.5)).add(0.0, 0.35, 0.0));
             e.velocityModified = true;
-            if (cart instanceof CartBody body && body.unbeta$material() == WOOD) {
+            if (cart instanceof CartBody body && body.unbeta$material() == WOOD && CartLoad.lockOf(cart) == null) {
                 body.unbeta$setWear(body.unbeta$wear() + HIT_WEAR);
                 if (body.unbeta$wear() >= WOOD_WEAR) {
                     breakBody(cart, cargoOf(cart));

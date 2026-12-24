@@ -94,15 +94,29 @@ public final class CartRendering {
      */
     public static void draw(MatrixStack matrices, VertexConsumerProvider buffers, int light, ModelPart chassis, ModelPart body,
                             int material, BlockState cargo, float wheels, BlockRenderManager blocks) {
+        draw(matrices, buffers, light, chassis, body, material, cargo, 0, wheels, blocks);
+    }
+
+    public static void draw(MatrixStack matrices, VertexConsumerProvider buffers, int light, ModelPart chassis, ModelPart body,
+                            int material, BlockState cargo, int liquid, float wheels, BlockRenderManager blocks) {
         float base = chassis != null ? PLATE : 0.0F;
-        if (body != null && cargo != null && cargo.getRenderType() != BlockRenderType.INVISIBLE) {
+        if (body != null && cargo != null && !cargo.isAir()) {
             // The cargo stands on the body's floor, three quarters of a block across, as in the old minecarts.
             matrices.push();
             matrices.scale(0.75F, 0.75F, 0.75F);
             matrices.translate(-0.5F, (base + 1.0F - 6.0F) / 16.0F / 0.75F, -0.5F);
-            blocks.renderBlockAsEntity(cargo, matrices, buffers, light, OverlayTexture.DEFAULT_UV);
+            if (cargo.getRenderType() != BlockRenderType.INVISIBLE) {
+                blocks.renderBlockAsEntity(cargo, matrices, buffers, light, OverlayTexture.DEFAULT_UV);
+            } else {
+                // Drawn by its block entity in the world (a sign, a head): shown here as its item.
+                matrices.translate(0.5F, 0.5F, 0.5F);
+                net.minecraft.client.MinecraftClient.getInstance().getItemRenderer().renderItem(
+                        new net.minecraft.item.ItemStack(cargo.getBlock()), net.minecraft.client.render.model.json.ModelTransformationMode.FIXED,
+                        light, OverlayTexture.DEFAULT_UV, matrices, buffers, null, 0);
+            }
             matrices.pop();
         }
+        if (body != null && liquid != 0) drawLiquid(matrices, buffers, light, base, liquid);
         matrices.push();
         matrices.scale(-1.0F, -1.0F, 1.0F);
         if (chassis != null) {
@@ -115,5 +129,31 @@ public final class CartRendering {
             body.render(matrices, buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, OverlayTexture.DEFAULT_UV);
         }
         matrices.pop();
+    }
+
+    /** A bucketful of water, lava or milk filling the body to just under its rim. */
+    private static void drawLiquid(MatrixStack matrices, VertexConsumerProvider buffers, int light, float base, int liquid) {
+        net.minecraft.block.BlockState fluid = liquid == net.unbeta.content.cart.CartLoad.LAVA
+                ? net.minecraft.block.Blocks.LAVA.getDefaultState() : net.minecraft.block.Blocks.WATER.getDefaultState();
+        net.minecraft.client.texture.Sprite sprite = net.minecraft.client.MinecraftClient.getInstance().getBakedModelManager()
+                .getBlockModels().getModelParticleSprite(fluid);
+        int color = switch (liquid) {
+            case net.unbeta.content.cart.CartLoad.WATER -> 0x3F76E4;
+            case net.unbeta.content.cart.CartLoad.MILK -> 0xF4F1E8;
+            default -> 0xFFFFFF;
+        };
+        int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
+        int lit = liquid == net.unbeta.content.cart.CartLoad.LAVA ? net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
+        int alpha = liquid == net.unbeta.content.cart.CartLoad.WATER ? 210 : 255;
+        float y = (base + 1.0F) / 16.0F, x = 7.5F / 16.0F, z = 5.5F / 16.0F;
+        float u0 = sprite.getFrameU(0), u1 = sprite.getFrameU(15), v0 = sprite.getFrameV(0), v1 = sprite.getFrameV(11);
+        net.minecraft.client.render.VertexConsumer vc = buffers.getBuffer(RenderLayer.getEntityTranslucent(net.minecraft.client.texture.SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE));
+        MatrixStack.Entry e = matrices.peek();
+        org.joml.Matrix4f m = e.getPositionMatrix();
+        org.joml.Matrix3f n = e.getNormalMatrix();
+        vc.vertex(m, -x, y, -z).color(r, g, b, alpha).texture(u0, v0).overlay(OverlayTexture.DEFAULT_UV).light(lit).normal(n, 0, 1, 0).next();
+        vc.vertex(m, -x, y, z).color(r, g, b, alpha).texture(u0, v1).overlay(OverlayTexture.DEFAULT_UV).light(lit).normal(n, 0, 1, 0).next();
+        vc.vertex(m, x, y, z).color(r, g, b, alpha).texture(u1, v1).overlay(OverlayTexture.DEFAULT_UV).light(lit).normal(n, 0, 1, 0).next();
+        vc.vertex(m, x, y, -z).color(r, g, b, alpha).texture(u1, v0).overlay(OverlayTexture.DEFAULT_UV).light(lit).normal(n, 0, 1, 0).next();
     }
 }

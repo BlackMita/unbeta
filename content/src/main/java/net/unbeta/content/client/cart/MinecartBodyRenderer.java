@@ -36,7 +36,7 @@ public class MinecartBodyRenderer extends EntityRenderer<MinecartBodyEntity> {
         if (wobble > 0.0F) {
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(MathHelper.sin(wobble) * wobble * strength / 10.0F * entity.getWobbleSide()));
         }
-        CartRendering.draw(matrices, buffers, light, null, this.body, entity.getMaterial(), entity.getCargo().look(), 0.0F, this.blocks);
+        CartRendering.draw(matrices, buffers, light, null, this.body, entity.getMaterial(), entity.displayState(), entity.unbeta$liquid(), 0.0F, this.blocks);
         matrices.pop();
     }
 

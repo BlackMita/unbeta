@@ -101,4 +101,28 @@ public class UnbetaChestCartEntity extends ChestMinecartEntity implements CartBo
         this.wear = nbt.getInt("UnbetaWear");
         this.travelled = nbt.getDouble("UnbetaTravelled");
     }
+
+    // ---- The chest: Lockey, knocking it out ----
+
+    @Override
+    public net.minecraft.util.ActionResult interact(net.minecraft.entity.player.PlayerEntity player, net.minecraft.util.Hand hand) {
+        net.minecraft.util.ActionResult lock = CartLoad.chestUse(this, player, hand);
+        if (lock != null) return lock;
+        if (player.shouldCancelInteraction()) {
+            if (!this.getWorld().isClient) {
+                net.minecraft.util.ItemScatterer.spawn(this.getWorld(), this, this);
+                CartLoad.toss(this, player, new ItemStack(net.minecraft.item.Items.CHEST));
+                Carts.replace(this, Cargo.NONE, this.unbeta$material(), this.wear, null);
+            }
+            return net.minecraft.util.ActionResult.success(this.getWorld().isClient);
+        }
+        return super.interact(player, hand);
+    }
+
+    /** A minecart with a locked chest can't be broken. */
+    @Override
+    public boolean damage(net.minecraft.entity.damage.DamageSource source, float amount) {
+        if (!this.getWorld().isClient && CartLoad.lockOf(this) != null) return false;
+        return super.damage(source, amount);
+    }
 }

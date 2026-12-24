@@ -76,7 +76,8 @@ public class UnbetaCartRenderer<T extends AbstractMinecartEntity> extends Entity
         boolean hasBody = !(cart instanceof MinecartChassisEntity);
         int material = cart instanceof CartBody b ? b.unbeta$material() : 0;
         BlockState cargo = hasBody ? cart.getContainedBlock() : Blocks.AIR.getDefaultState();
-        CartRendering.draw(matrices, buffers, light, this.chassis, hasBody ? this.body : null, material, cargo, wheels, this.blocks);
+        int liquid = cart instanceof net.unbeta.content.cart.LoadHolder load ? load.unbeta$liquid() : 0;
+        CartRendering.draw(matrices, buffers, light, this.chassis, hasBody ? this.body : null, material, cargo, liquid, wheels, this.blocks);
         matrices.pop();
     }
 
