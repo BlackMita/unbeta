@@ -1,0 +1,10 @@
+{"variants": {
+  "facing=north,waterlogged=false": {"model": "unbeta:block/bone_serpent_skull"},
+  "facing=east,waterlogged=false": {"model": "unbeta:block/bone_serpent_skull", "y": 90},
+  "facing=south,waterlogged=false": {"model": "unbeta:block/bone_serpent_skull", "y": 180},
+  "facing=west,waterlogged=false": {"model": "unbeta:block/bone_serpent_skull", "y": 270},
+  "facing=north,waterlogged=true": {"model": "unbeta:block/bone_serpent_skull"},
+  "facing=east,waterlogged=true": {"model": "unbeta:block/bone_serpent_skull", "y": 90},
+  "facing=south,waterlogged=true": {"model": "unbeta:block/bone_serpent_skull", "y": 180},
+  "facing=west,waterlogged=true": {"model": "unbeta:block/bone_serpent_skull", "y": 270}
+}}

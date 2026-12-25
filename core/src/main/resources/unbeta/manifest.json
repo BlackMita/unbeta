@@ -5534,13 +5534,9 @@
     {
       "id": "minecraft:magma_block",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: found around the lava in Burnholds."
     },
     {
       "id": "minecraft:mangrove_button",
@@ -18376,13 +18372,9 @@
     {
       "id": "minecraft:magma_block",
       "kind": "item",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: found around the lava in Burnholds."
     },
     {
       "id": "minecraft:magma_cream",

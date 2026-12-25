@@ -64,6 +64,17 @@ public class UnlikeLikeEntity extends HostileEntity {
         this.targetSelector.add(1, new ActiveTargetGoal<>(this, PlayerEntity.class, true));
     }
 
+    /** Holding something it stole: it stays until someone comes for it (peaceful too). */
+    @Override
+    public boolean cannotDespawn() {
+        return super.cannotDespawn() || !this.stolenItems.isEmpty();
+    }
+
+    @Override
+    protected boolean isDisallowedInPeaceful() {
+        return this.stolenItems.isEmpty();
+    }
+
     @Override
     protected EntityNavigation createNavigation(World world) {
         return new AmphibiousSwimNavigation(this, world);

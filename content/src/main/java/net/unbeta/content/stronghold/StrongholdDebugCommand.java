@@ -48,6 +48,21 @@ public final class StrongholdDebugCommand {
                                 .formatted(Formatting.RED), false);
                     }
                     return 1;
+                }))
+                .then(CommandManager.literal("burnhold").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
+                    // Takes you over the nearest stronghold, and says whether it's a burnhold.
+                    ServerCommandSource src = ctx.getSource();
+                    var world = src.getWorld();
+                    BlockPos found = world.locateStructure(net.minecraft.registry.tag.StructureTags.EYE_OF_ENDER_LOCATED,
+                            BlockPos.ofFloored(src.getPosition()), 100, false);
+                    if (found == null) {
+                        src.sendFeedback(() -> Text.literal("No stronghold found"), false);
+                        return 0;
+                    }
+                    boolean burn = net.unbeta.content.burnhold.Burnholds.isBurnhold(world.getSeed(), new net.minecraft.util.math.ChunkPos(found));
+                    if (src.getEntity() != null) src.getEntity().teleport(found.getX() + 8.5, 200, found.getZ() + 8.5);
+                    src.sendFeedback(() -> Text.literal((burn ? "BURNHOLD" : "stronghold") + " at " + found.toShortString()), false);
+                    return 1;
                 })));
     }
 }

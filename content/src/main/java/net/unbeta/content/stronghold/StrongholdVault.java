@@ -84,6 +84,7 @@ public final class StrongholdVault {
                 chests.add(at(p, 3, 4, 8));
             }
         }
+        chests.addAll(net.unbeta.content.burnhold.Burnholds.chests(start));   // a burnhold's buildings
         if (portal == null) {
             Plan sky = net.unbeta.content.skyhold.SkyholdVault.plan(start);
             return sky != null ? sky : net.unbeta.content.darkhold.DarkholdVault.plan(start);

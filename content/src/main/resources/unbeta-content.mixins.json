@@ -232,7 +232,8 @@
     "SpiderBeeHuntMixin",
     "BeehiveHarvestMixin",
     "WoodPlacedMixin",
-    "EndermanSnailHuntMixin"
+    "EndermanSnailHuntMixin",
+    "BurnholdStrongholdMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -279,6 +280,7 @@
     "PlanetCustomizeMixin",
     "CreateWorldPacksAccess",
     "HeavyCoreGlintMixin",
-    "BedrockWthitMixin"
+    "BedrockWthitMixin",
+    "HeatHazeMixin"
   ]
 }

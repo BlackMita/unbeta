@@ -23,6 +23,8 @@ public final class UnbetaContentClient implements ClientModInitializer {
         net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(net.unbeta.content.spider.Spiders.SPIT_WEB,
                 net.minecraft.client.render.RenderLayer.getCutout());
         net.unbeta.content.client.critter.CritterRenderers.register();
+        net.unbeta.content.client.burnhold.HeatHaze.register();
+        net.unbeta.content.client.serpent.BoneSerpentRenderers.register();
         net.minecraft.client.gui.screen.ingame.HandledScreens.register(net.unbeta.content.cart.Carts.ENGINE_SCREEN, net.unbeta.content.client.cart.EngineScreen::new);
         net.unbeta.content.client.cube.CubeLoadProbeClient.register();
         net.unbeta.content.client.cube.CubeClientCrossing.register();

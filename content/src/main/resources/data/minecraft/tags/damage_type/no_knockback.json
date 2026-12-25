@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "unbeta:zombification"
+    "unbeta:zombification",
+    "unbeta:heat_stroke"
   ]
 }

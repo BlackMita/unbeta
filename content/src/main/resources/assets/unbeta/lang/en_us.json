@@ -379,7 +379,7 @@
   "unbeta.planet.structures.note": "White: this planet has some (how many). Grey: none.",
   "unbeta.planet.idle": "Click: ✔ must have, again: ✘ must not have. Then Search",
   "unbeta.planet.holds": "Where the holds are",
-  "unbeta.planet.holds.stronghold": "Strongholds: %s",
+  "unbeta.planet.holds.stronghold": "Strong/Burnholds: %s",
   "unbeta.planet.holds.darkhold": "Darkholds: %s",
   "unbeta.planet.holds.skyhold": "Skyholds: %s",
   "unbeta.planet.holds.too_small.stronghold": "Too small for strongholds",
@@ -457,5 +457,14 @@
   "entity.unbeta.endersnail": "Endersnail",
   "item.unbeta.termite_spawn_egg": "Termite Spawn Egg",
   "item.unbeta.endersnail_spawn_egg": "Endersnail Spawn Egg",
-  "block.unbeta.endersnail_shell": "Endersnail Shell"
+  "block.unbeta.endersnail_shell": "Endersnail Shell",
+  "death.attack.unbeta_heat_stroke": "%1$s died of heat stroke",
+  "death.attack.unbeta_heat_stroke.player": "%1$s died of heat stroke fleeing %2$s",
+  "effect.unbeta.heat_stroke": "Heat Stroke",
+  "entity.unbeta.bone_serpent": "Bone Serpent",
+  "entity.unbeta.bone_serpent_part": "Bone Serpent",
+  "item.unbeta.bone_serpent_spawn_egg": "Bone Serpent Spawn Egg",
+  "block.unbeta.bone_serpent_skull": "Bone Serpent Skull",
+  "unbeta.bone_serpent.stole": "The Bone Serpent stole something!",
+  "unbeta.planet.structure.unbeta.burnholds": "Burnholds"
 }

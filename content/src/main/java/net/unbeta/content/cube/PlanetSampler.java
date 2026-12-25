@@ -185,6 +185,14 @@ public final class PlanetSampler {
         };
     }
 
+    /** Burnholds: the strongholds that are volcanoes, counted apart from the stone ones. */
+    public static final RegistryKey<StructureSet> BURNHOLDS = RegistryKey.of(RegistryKeys.STRUCTURE_SET,
+            new net.minecraft.util.Identifier("unbeta", "burnholds"));
+
+    private static boolean strongholds(RegistryKey<StructureSet> key) {
+        return key.getValue().toString().equals("minecraft:strongholds");
+    }
+
     /** Train stations: not a structure set (the rail network builds them), but listed and searched like one. */
     public static final RegistryKey<StructureSet> STATIONS = RegistryKey.of(RegistryKeys.STRUCTURE_SET,
             new net.minecraft.util.Identifier("unbeta", "train_stations"));
@@ -242,7 +250,7 @@ public final class PlanetSampler {
             if (cancelled.getAsBoolean()) break;
             StructureSet set = entry.value();
             RegistryKey<StructureSet> key = entry.registryKey();
-            if (!wanted.test(key) || !this.listed(set, key)) continue;
+            if (!wanted.test(key) && !(strongholds(key) && wanted.test(BURNHOLDS)) || !this.listed(set, key)) continue;
             List<ChunkPos> places = new ArrayList<>();
             CubeHolds.Kind hold = set.placement() instanceof CubeHoldPlacement hp ? hp.kind
                     : set.placement() instanceof ConcentricRingsStructurePlacement r && r.getCount() >= 8 ? CubeHolds.Kind.STRONGHOLD
@@ -298,6 +306,13 @@ public final class PlanetSampler {
             } else {
                 continue;
             }
+            if (strongholds(key)) {
+                List<ChunkPos> burning = new ArrayList<>(places);
+                burning.removeIf(p -> !net.unbeta.content.burnhold.Burnholds.isBurnhold(this.seed, p));
+                places.removeAll(burning);
+                if (wanted.test(BURNHOLDS)) out.put(BURNHOLDS, new Found(BURNHOLDS, burning));
+                if (!wanted.test(key)) continue;
+            }
             out.put(key, new Found(key, places));
         }
         if (wanted.test(STATIONS) && !cancelled.getAsBoolean()) {
@@ -329,7 +344,9 @@ public final class PlanetSampler {
     public List<RegistryKey<StructureSet>> structureKinds() {
         List<RegistryKey<StructureSet>> out = new ArrayList<>();
         for (var entry : this.registries.get(RegistryKeys.STRUCTURE_SET).streamEntries().toList()) {
-            if (this.listed(entry.value(), entry.registryKey())) out.add(entry.registryKey());
+            if (!this.listed(entry.value(), entry.registryKey())) continue;
+            out.add(entry.registryKey());
+            if (strongholds(entry.registryKey())) out.add(BURNHOLDS);
         }
         out.add(STATIONS);
         return out;
