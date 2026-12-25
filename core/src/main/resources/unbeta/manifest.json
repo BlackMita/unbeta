@@ -24792,6 +24792,52 @@
       "action": "keep",
       "kind": "item",
       "id": "unbeta-content:burnt_chest"
+    },
+    {
+      "id": "hangglider:reinforced_hang_glider",
+      "kind": "item",
+      "action": "remove",
+      "mechanisms": [
+        "recipe_gate",
+        "loot_filter",
+        "creative_hide"
+      ],
+      "verified": false,
+      "note": "Hang Glider mod: the plain hang glider is only found (in Skyhold vaults, instead of the Cloud Boots half the time) and in creative."
+    },
+    {
+      "id": "hangglider:glider_framework",
+      "kind": "item",
+      "action": "remove",
+      "mechanisms": [
+        "recipe_gate",
+        "loot_filter",
+        "creative_hide"
+      ],
+      "verified": false,
+      "note": "Hang Glider mod: the plain hang glider is only found (in Skyhold vaults, instead of the Cloud Boots half the time) and in creative."
+    },
+    {
+      "id": "hangglider:glider_wing",
+      "kind": "item",
+      "action": "remove",
+      "mechanisms": [
+        "recipe_gate",
+        "loot_filter",
+        "creative_hide"
+      ],
+      "verified": false,
+      "note": "Hang Glider mod: the plain hang glider is only found (in Skyhold vaults, instead of the Cloud Boots half the time) and in creative."
+    },
+    {
+      "id": "hangglider:recipe/hang_glider",
+      "kind": "system",
+      "action": "remove",
+      "mechanisms": [
+        "recipe_gate"
+      ],
+      "verified": false,
+      "note": "Hang Glider mod: the plain hang glider is only found (in Skyhold vaults, instead of the Cloud Boots half the time) and in creative."
     }
   ]
 }

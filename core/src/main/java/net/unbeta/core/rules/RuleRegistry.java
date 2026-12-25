@@ -33,6 +33,8 @@ public final class RuleRegistry implements UnbetaRules {
     private final UnbetaConfig config;
 
     private final Map<RuleKey, Boolean> manifestDefaults = new LinkedHashMap<>();
+    /** Namespaces besides the configured ones that the manifest removes something from. */
+    private final java.util.Set<String> manifestNamespaces = new java.util.HashSet<>();
     private final Map<RuleKey, Boolean> coreConfig = new LinkedHashMap<>();
     private final Map<RuleKey, Boolean> modOverrides = new LinkedHashMap<>();
     private final Map<RuleKey, String> modOverrideOwners = new LinkedHashMap<>();
@@ -58,6 +60,9 @@ public final class RuleRegistry implements UnbetaRules {
     private void loadManifestDefaults() {
         for (ManifestEntry e : manifest.entries()) {
             manifestDefaults.put(e.ruleKey(), e.action().removedByDefault());
+            // Other mods' content the manifest takes out (such as the Reinforced Hang Glider) is gated too.
+            String ns = e.id().getNamespace();
+            if (e.action().removedByDefault() && !ns.startsWith("unbeta")) manifestNamespaces.add(ns);
         }
     }
 
@@ -152,7 +157,7 @@ public final class RuleRegistry implements UnbetaRules {
 
     @Override
     public boolean isGatedNamespace(String namespace) {
-        return config.gatedNamespaces.contains(namespace);
+        return config.gatedNamespaces.contains(namespace) || manifestNamespaces.contains(namespace);
     }
 
     @Override
