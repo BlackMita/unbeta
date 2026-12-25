@@ -219,6 +219,21 @@ public final class RailPlan {
         });
     }
 
+    /** Every station of this network (for the planet preview's list of buildings). */
+    public static java.util.List<Node> stations(Net net, java.util.function.BooleanSupplier cancelled) {
+        java.util.List<Node> out = new java.util.ArrayList<>();
+        if (net.layout == null || net.deep) return out;
+        int[] range = net.cellRange();
+        for (int cx = range[0]; cx <= range[1]; cx++) {
+            for (int cz = range[0]; cz <= range[1]; cz++) {
+                if (cancelled.getAsBoolean()) return out;
+                Node n = node(net, cx, cz);
+                if (n != null && n.station) out.add(n);
+            }
+        }
+        return out;
+    }
+
     /** The node at the middle of a cube face too small for any other, or null. */
     public static @Nullable Node centre(Net net) {
         if (!net.centreOnly()) return null;

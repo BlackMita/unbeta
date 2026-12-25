@@ -185,6 +185,26 @@ public final class PlanetSampler {
         };
     }
 
+    /** Train stations: not a structure set (the rail network builds them), but listed and searched like one. */
+    public static final RegistryKey<StructureSet> STATIONS = RegistryKey.of(RegistryKeys.STRUCTURE_SET,
+            new net.minecraft.util.Identifier("unbeta-content", "train_stations"));
+
+    /** Where the rail network will build its stations, face by face. */
+    private List<ChunkPos> stations(BooleanSupplier cancelled) {
+        List<ChunkPos> out = new ArrayList<>();
+        net.unbeta.content.rails.RailPlan.Heights ground = (x, z) -> this.generator.getHeight(x, z, Heightmap.Type.OCEAN_FLOOR_WG, null, null);
+        for (int face = 0; face < CubeLayout.FACES.length && !cancelled.getAsBoolean(); face++) {
+            var rails = new net.unbeta.content.rails.RailPlan.Net(this.seed, false, this.layout, face, ground);
+            for (var n : net.unbeta.content.rails.RailPlan.stations(rails, cancelled)) {
+                ChunkPos p = new ChunkPos(n.x >> 4, n.z >> 4);
+                if (!out.contains(p)) out.add(p);
+            }
+        }
+        // Worked out with the preview's ground: don't leave it for the world itself to reuse.
+        net.unbeta.content.rails.RailPlan.clear();
+        return out;
+    }
+
     /** One kind of structure (a structure set), and where on the planet it will likely stand. */
     public record Found(RegistryKey<StructureSet> key, List<ChunkPos> places) {}
 
@@ -280,6 +300,13 @@ public final class PlanetSampler {
             }
             out.put(key, new Found(key, places));
         }
+        if (wanted.test(STATIONS) && !cancelled.getAsBoolean()) {
+            try {
+                out.put(STATIONS, new Found(STATIONS, this.stations(cancelled)));
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger("Unbeta Cube").warn("Planet preview: stations failed: {}", e.toString());
+            }
+        }
         return out;
     }
 
@@ -304,6 +331,7 @@ public final class PlanetSampler {
         for (var entry : this.registries.get(RegistryKeys.STRUCTURE_SET).streamEntries().toList()) {
             if (this.listed(entry.value(), entry.registryKey())) out.add(entry.registryKey());
         }
+        out.add(STATIONS);
         return out;
     }
 
