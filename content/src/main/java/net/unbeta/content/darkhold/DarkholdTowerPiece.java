@@ -16,7 +16,7 @@ import net.minecraft.world.gen.chunk.ChunkGenerator;
  * A watch tower standing apart from the Darkhold: a roundish 7 x 7 obsidian shaft, 1 to 5
  * floors (10 blocks each) tall, hollow all the way up, with a 1 x 2 doorway at the bottom
  * facing the Darkhold and a single 1-block hole in the middle of its lid. A challenge
- * (Guardian Post or Endermite spawner) stands at the bottom.
+ * (Guardian Post or Endersnails) stands at the bottom.
  */
 public final class DarkholdTowerPiece extends StructurePiece {
 

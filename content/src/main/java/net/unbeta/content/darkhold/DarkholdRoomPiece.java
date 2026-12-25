@@ -29,7 +29,7 @@ import java.util.List;
  * One Darkhold room, placed from a template in structures/darkhold/. Its Data-mode structure
  * blocks are read as markers:
  * <ul>
- *   <li>{@code challenge} - a Guardian Post or an Endermite spawner (see DarkholdChallenges)</li>
+ *   <li>{@code challenge} - a Guardian Post or one to three Endersnails (see DarkholdChallenges)</li>
  *   <li>{@code chest <facing>} - a treasury chest (facing is optional, default south)</li>
  *   <li>{@code endgate} - the End Gate platform with the locked vault on top</li>
  * </ul>

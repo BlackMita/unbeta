@@ -9,7 +9,7 @@ import net.minecraft.world.gen.structure.StructureType;
 /**
  * The Darkhold: Unbeta's third kind of stronghold - a narrow, five-storey obsidian block of
  * rooms standing on the surface, roofed with pyramids, ringed by watch towers, haunted by
- * Endermen, Endermites and Guardian Posts. Registered as unbeta-content:darkhold.
+ * Endermen, Endersnails and Guardian Posts. Registered as unbeta-content:darkhold.
  *
  * <p>Code plans the layout (floors, rooms, doorways, stairwells, roofs, towers); the rooms
  * themselves are structure templates in data/unbeta-content/structures/darkhold/, editable

@@ -98,7 +98,8 @@ public final class Carts {
             e.add(IRON_BODY);
             e.add(WOODEN_BODY);
         });
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.REDSTONE).register(e -> {
+        // With the other blocks you use, not the redstone ones.
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(e -> {
             e.add(CHASSIS_ITEM);
             e.add(IRON_BODY);
             e.add(WOODEN_BODY);

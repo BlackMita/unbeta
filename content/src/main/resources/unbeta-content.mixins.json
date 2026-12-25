@@ -230,7 +230,9 @@
     "NoPillarMixin",
     "ChassisStandMixin",
     "SpiderBeeHuntMixin",
-    "BeehiveHarvestMixin"
+    "BeehiveHarvestMixin",
+    "WoodPlacedMixin",
+    "EndermanSnailHuntMixin"
   ],
   "injectors": {
     "defaultRequire": 1

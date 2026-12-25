@@ -157,6 +157,10 @@ public final class CreativeTrims {
                 List<Item> wanted = new java.util.ArrayList<>();
                 for (Item item : Registries.ITEM) if (functional(item) && shown(item)) wanted.add(item);
                 addMissing(entries.getDisplayStacks(), s -> entries.add(s, ItemGroup.StackVisibility.PARENT_TAB_ONLY), wanted);
+            } else if (key.equals(ItemGroups.TOOLS)) {
+                // The Hang Glider (if its mod is there), with the other things you travel with.
+                Item glider = Registries.ITEM.get(new net.minecraft.util.Identifier("hangglider", "hang_glider"));
+                if (glider != net.minecraft.item.Items.AIR) addMissing(entries.getDisplayStacks(), s -> entries.add(s, ItemGroup.StackVisibility.PARENT_TAB_ONLY), List.of(glider));
             } else if (key.equals(ItemGroups.BUILDING_BLOCKS)) {
                 entries.getDisplayStacks().removeIf(CreativeTrims::doorLike);
             } else if (key.equals(ItemGroups.REDSTONE)) {

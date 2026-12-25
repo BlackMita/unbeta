@@ -123,9 +123,6 @@ public final class ContentRules implements RuleProvider {
             ctx.set(RuleKey.of(ContentKind.BLOCK, mc(log)), false);
         }
 
-        // Endermites: the Darkhold's spawners breed them.
-        ctx.set(RuleKey.of(ContentKind.ENTITY, mc("endermite")), false);
-
         // Additional re-enables
         for (String id : new String[]{
                 "oak_button", "azure_bluet", "cornflower", "oxeye_daisy", "rose_bush",

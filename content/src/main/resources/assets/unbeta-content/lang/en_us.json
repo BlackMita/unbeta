@@ -448,10 +448,14 @@
   "key.unbeta-content.toggle_gamemode": "Switch Survival / Creative",
   "container.unbeta-content.engine": "Minecart Engine",
   "entity.unbeta-content.bee_swarm": "Bees",
-  "item.unbeta-content.bee_swarm_spawn_egg": "Bees Spawn Egg",
   "subtitles.unbeta-content.bee_swarm.buzz": "Bees buzz",
   "subtitles.unbeta-content.bee_swarm.angry": "Bees buzz angrily",
   "entity.unbeta-content.spider_spit": "Spider Web Spit",
   "block.unbeta-content.spit_web": "Spit Web",
-  "unbeta-content.planet.structure.unbeta-content.train_stations": "Train stations"
+  "unbeta-content.planet.structure.unbeta-content.train_stations": "Train stations",
+  "entity.unbeta-content.termite": "Termite",
+  "entity.unbeta-content.endersnail": "Endersnail",
+  "item.unbeta-content.termite_spawn_egg": "Termite Spawn Egg",
+  "item.unbeta-content.endersnail_spawn_egg": "Endersnail Spawn Egg",
+  "block.unbeta-content.endersnail_shell": "Endersnail Shell"
 }

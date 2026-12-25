@@ -134,6 +134,8 @@ public final class Trains {
         COPPER_CHAIN_ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "copper_chain"),
                 new BlockItem(COPPER_CHAIN, new Item.Settings()));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.BUILDING_BLOCKS).register(e -> e.addAfter(Items.CHAIN, COPPER_CHAIN_ITEM));
+        // Next to the iron chain wherever that shows (it links carts into trains).
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(e -> e.addAfter(Items.CHAIN, COPPER_CHAIN_ITEM));
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (!(entity instanceof AbstractMinecartEntity cart) || player.isSpectator()) return ActionResult.PASS;

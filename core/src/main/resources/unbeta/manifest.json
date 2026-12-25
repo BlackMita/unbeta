@@ -4430,8 +4430,14 @@
     {
       "id": "minecraft:infested_cobblestone",
       "kind": "block",
-      "action": "keep",
-      "verified": false
+      "action": "remove",
+      "verified": false,
+      "mechanisms": [
+        "recipe_gate",
+        "loot_filter",
+        "creative_hide"
+      ],
+      "note": "No silverfish: infested blocks turn into the plain blocks they look like."
     },
     {
       "id": "minecraft:infested_cracked_stone_bricks",
@@ -4469,14 +4475,26 @@
     {
       "id": "minecraft:infested_stone",
       "kind": "block",
-      "action": "keep",
-      "verified": false
+      "action": "remove",
+      "verified": false,
+      "mechanisms": [
+        "recipe_gate",
+        "loot_filter",
+        "creative_hide"
+      ],
+      "note": "No silverfish: infested blocks turn into the plain blocks they look like."
     },
     {
       "id": "minecraft:infested_stone_bricks",
       "kind": "block",
-      "action": "keep",
-      "verified": false
+      "action": "remove",
+      "verified": false,
+      "mechanisms": [
+        "recipe_gate",
+        "loot_filter",
+        "creative_hide"
+      ],
+      "note": "No silverfish: infested blocks turn into the plain blocks they look like."
     },
     {
       "id": "minecraft:iron_bars",
@@ -10712,7 +10730,8 @@
         "spawn_gate",
         "creative_hide"
       ],
-      "verified": false
+      "verified": false,
+      "note": "Replaced by Endersnails in Unbeta."
     },
     {
       "id": "minecraft:evoker",
@@ -11262,10 +11281,14 @@
     {
       "id": "minecraft:silverfish",
       "kind": "entity",
-      "action": "keep",
+      "action": "remove",
       "introducedIn": "b1.8 or earlier",
-      "note": "Introduced BY Beta 1.8.",
-      "verified": true
+      "note": "Replaced by Termites in Unbeta.",
+      "verified": true,
+      "mechanisms": [
+        "spawn_gate",
+        "creative_hide"
+      ]
     },
     {
       "id": "minecraft:skeleton",
@@ -17125,8 +17148,14 @@
     {
       "id": "minecraft:infested_cobblestone",
       "kind": "item",
-      "action": "keep",
-      "verified": false
+      "action": "remove",
+      "verified": false,
+      "mechanisms": [
+        "recipe_gate",
+        "loot_filter",
+        "creative_hide"
+      ],
+      "note": "No silverfish: infested blocks turn into the plain blocks they look like."
     },
     {
       "id": "minecraft:infested_cracked_stone_bricks",
@@ -17164,14 +17193,26 @@
     {
       "id": "minecraft:infested_stone",
       "kind": "item",
-      "action": "keep",
-      "verified": false
+      "action": "remove",
+      "verified": false,
+      "mechanisms": [
+        "recipe_gate",
+        "loot_filter",
+        "creative_hide"
+      ],
+      "note": "No silverfish: infested blocks turn into the plain blocks they look like."
     },
     {
       "id": "minecraft:infested_stone_bricks",
       "kind": "item",
-      "action": "keep",
-      "verified": false
+      "action": "remove",
+      "verified": false,
+      "mechanisms": [
+        "recipe_gate",
+        "loot_filter",
+        "creative_hide"
+      ],
+      "note": "No silverfish: infested blocks turn into the plain blocks they look like."
     },
     {
       "id": "minecraft:ink_sac",
