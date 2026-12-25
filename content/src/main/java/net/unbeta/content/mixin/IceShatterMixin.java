@@ -18,7 +18,7 @@ import java.util.WeakHashMap;
 /**
  * Ice (plain Ice, not Packed or Blue) may shatter underfoot: each time anything steps onto a new
  * block of it, 1 chance in 16 it breaks; landing on it from a jump or fall is 2 in 16. Sneaking
- * across doesn't count as stepping on it (as with magma). Shattered ice leaves water behind, just
+ * across doesn't count as stepping on it (as with magma). When it shatters, the ice in the 8 blocks around it goes too, so you fall in. Shattered ice leaves water behind, just
  * as when it's broken by hand: only over something solid or liquid, and never in the Nether.
  */
 @Mixin(Block.class)
@@ -44,25 +44,22 @@ public abstract class IceShatterMixin {
         if (world.random.nextInt(16) < 2) unbeta_shatter(world, pos, entity);
     }
 
+    /** Shatters this ice and the ice in the 8 blocks around it, so whoever broke it drops in. */
     @Unique
     private static void unbeta_shatter(World world, BlockPos pos, Entity entity) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos p = pos.add(dx, 0, dz);
+                if (world.getBlockState(p).isOf(Blocks.ICE)) unbeta_break(world, p, entity);
+            }
+        }
+    }
+
+    @Unique
+    private static void unbeta_break(World world, BlockPos pos, Entity entity) {
         world.breakBlock(pos, false, entity);
         if (world.getDimension().ultrawarm()) return;
         BlockState below = world.getBlockState(pos.down());
         if (below.blocksMovement() || below.isLiquid()) world.setBlockState(pos, Blocks.WATER.getDefaultState());
-        unbeta_dropIn(world, pos, entity);
-    }
-
-    /**
-     * Whoever broke it goes in: pushed over the middle of the hole at once, so they don't stay up on the ice next to it
-     * and walk on, leaving holes behind them.
-     */
-    @Unique
-    private static void unbeta_dropIn(World world, BlockPos pos, Entity entity) {
-        if (!(entity instanceof net.minecraft.entity.LivingEntity) || entity.hasVehicle()) return;
-        // A push straight to the middle of the hole (not a teleport, which can turn your view).
-        double dx = pos.getX() + 0.5 - entity.getX(), dz = pos.getZ() + 0.5 - entity.getZ();
-        entity.setVelocity(dx, Math.min(-0.1, entity.getVelocity().y), dz);
-        entity.velocityModified = true;
     }
 }
