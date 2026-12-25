@@ -54,20 +54,15 @@ public abstract class IceShatterMixin {
     }
 
     /**
-     * Whoever broke it goes in: moved over the middle of the hole at once, so they don't stay up on the ice next to it
+     * Whoever broke it goes in: pushed over the middle of the hole at once, so they don't stay up on the ice next to it
      * and walk on, leaving holes behind them.
      */
     @Unique
     private static void unbeta_dropIn(World world, BlockPos pos, Entity entity) {
         if (!(entity instanceof net.minecraft.entity.LivingEntity) || entity.hasVehicle()) return;
-        double x = pos.getX() + 0.5, z = pos.getZ() + 0.5;
-        if (entity instanceof net.minecraft.server.network.ServerPlayerEntity player) {
-            player.networkHandler.requestTeleport(x, entity.getY(), z, 0.0F, 0.0F,
-                    java.util.EnumSet.of(net.minecraft.network.packet.s2c.play.PositionFlag.Y_ROT, net.minecraft.network.packet.s2c.play.PositionFlag.X_ROT));
-        } else {
-            entity.refreshPositionAndAngles(x, entity.getY(), z, entity.getYaw(), entity.getPitch());
-        }
-        entity.setVelocity(0, Math.min(0, entity.getVelocity().y), 0);
+        // A push straight to the middle of the hole (not a teleport, which can turn your view).
+        double dx = pos.getX() + 0.5 - entity.getX(), dz = pos.getZ() + 0.5 - entity.getZ();
+        entity.setVelocity(dx, Math.min(-0.1, entity.getVelocity().y), dz);
         entity.velocityModified = true;
     }
 }
