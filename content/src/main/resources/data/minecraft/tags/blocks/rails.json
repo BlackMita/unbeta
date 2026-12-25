@@ -1,7 +1,7 @@
 {
   "replace": false,
   "values": [
-    "unbeta-content:rail_crossing",
-    "unbeta-content:powered_rail_crossing"
+    "unbeta:rail_crossing",
+    "unbeta:powered_rail_crossing"
   ]
 }

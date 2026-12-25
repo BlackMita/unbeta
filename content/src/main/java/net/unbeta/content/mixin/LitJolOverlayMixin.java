@@ -26,7 +26,7 @@ import java.io.InputStream;
 public abstract class LitJolOverlayMixin {
 
     @Unique private static final Identifier UNBETA_VANILLA_BLUR = new Identifier("textures/misc/pumpkinblur.png");
-    @Unique private static final Identifier UNBETA_MAROON_BLUR = new Identifier("unbeta-content", "dynamic/lit_pumpkinblur");
+    @Unique private static final Identifier UNBETA_MAROON_BLUR = new Identifier("unbeta", "dynamic/lit_pumpkinblur");
     /** 0 = not tried yet, 1 = made, -1 = couldn't be made (no overlay then). */
     @Unique private static int unbeta_maroonState = 0;
 

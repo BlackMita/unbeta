@@ -15,7 +15,7 @@ public final class GameModeKey {
 
     public static void register() {
         KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.unbeta-content.toggle_gamemode", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_HOME, "key.categories.misc"));
+                "key.unbeta.toggle_gamemode", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_HOME, "key.categories.misc"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (key.wasPressed()) {
                 if (client.player == null || client.interactionManager == null) return;

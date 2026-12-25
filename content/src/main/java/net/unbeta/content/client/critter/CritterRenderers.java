@@ -19,8 +19,8 @@ public final class CritterRenderers {
 
     private CritterRenderers() {}
 
-    public static final EntityModelLayer TERMITE = new EntityModelLayer(new Identifier("unbeta-content", "termite"), "main");
-    public static final EntityModelLayer SNAIL = new EntityModelLayer(new Identifier("unbeta-content", "endersnail"), "main");
+    public static final EntityModelLayer TERMITE = new EntityModelLayer(new Identifier("unbeta", "termite"), "main");
+    public static final EntityModelLayer SNAIL = new EntityModelLayer(new Identifier("unbeta", "endersnail"), "main");
 
     public static void register() {
         EntityModelLayerRegistry.registerModelLayer(TERMITE, TermiteModel::data);
@@ -30,7 +30,7 @@ public final class CritterRenderers {
     }
 
     static class TermiteRenderer extends MobEntityRenderer<TermiteEntity, TermiteModel> {
-        private static final Identifier TEX = new Identifier("unbeta-content", "textures/entity/termite.png");
+        private static final Identifier TEX = new Identifier("unbeta", "textures/entity/termite.png");
 
         TermiteRenderer(EntityRendererFactory.Context ctx) {
             super(ctx, new TermiteModel(ctx.getPart(TERMITE)), 0.2F);
@@ -48,17 +48,23 @@ public final class CritterRenderers {
     }
 
     static class SnailRenderer extends MobEntityRenderer<EndersnailEntity, EndersnailModel> {
-        private static final Identifier TEX = new Identifier("unbeta-content", "textures/entity/endersnail.png");
-        private static final RenderLayer EYE = RenderLayer.getEyes(new Identifier("unbeta-content", "textures/entity/endersnail_eye.png"));
+        private static final Identifier TEX = new Identifier("unbeta", "textures/entity/endersnail.png");
+        private static final RenderLayer EYE = RenderLayer.getEyes(new Identifier("unbeta", "textures/entity/endersnail_eye.png"));
 
         SnailRenderer(EntityRendererFactory.Context ctx) {
-            super(ctx, new EndersnailModel(ctx.getPart(SNAIL)), 0.35F);
+            super(ctx, new EndersnailModel(ctx.getPart(SNAIL)), 0.45F);
             this.addFeature(new EyesFeatureRenderer<>(this) {
                 @Override
                 public RenderLayer getEyesTexture() {
                     return EYE;
                 }
             });
+        }
+
+        /** A bit bigger than its model. */
+        @Override
+        protected void scale(EndersnailEntity e, net.minecraft.client.util.math.MatrixStack matrices, float tickDelta) {
+            matrices.scale(Endersnails.SCALE, Endersnails.SCALE, Endersnails.SCALE);
         }
 
         @Override

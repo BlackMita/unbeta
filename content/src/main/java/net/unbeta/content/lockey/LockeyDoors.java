@@ -72,7 +72,7 @@ public final class LockeyDoors {
     private static final String DOORS = "lockey_doors";
     private static final String HITS = "lockey_door_hits";      // lower-half pos -> pieces given up (0-5)
     public static final String ITEM_DAMAGE = "UnbetaDoorDamage";   // the same count, on a door item
-    public static final Identifier SYNC = new Identifier("unbeta-content", "door_locks");
+    public static final Identifier SYNC = new Identifier("unbeta", "door_locks");
     public static final int RELEASES = 6;
     private static final int SIDE = 2, BELOW = 2, ABOVE = 3;   // zone around the LOWER half: 5 x 6 x 5
 

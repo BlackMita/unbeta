@@ -15,6 +15,6 @@ public abstract class CyanHookshotNameMixin {
 
     @Inject(method = "getName(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/text/Text;", at = @At("HEAD"), cancellable = true)
     private void unbeta_plainHookshot(ItemStack stack, CallbackInfoReturnable<Text> cir) {
-        if (CyanHookshot.is(stack)) cir.setReturnValue(Text.translatable("item.unbeta-content.hookshot"));
+        if (CyanHookshot.is(stack)) cir.setReturnValue(Text.translatable("item.unbeta.hookshot"));
     }
 }

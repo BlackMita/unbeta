@@ -1,0 +1,14 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "unbeta:skyhold/hub",
+        "processors": "unbeta:skyhold_rooms",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

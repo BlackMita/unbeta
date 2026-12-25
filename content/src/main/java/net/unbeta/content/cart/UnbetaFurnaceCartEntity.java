@@ -250,7 +250,7 @@ public class UnbetaFurnaceCartEntity extends FurnaceMinecartEntity implements Ca
         }
         player.openHandledScreen(new net.minecraft.screen.SimpleNamedScreenHandlerFactory(
                 (syncId, inv, p) -> new EngineScreenHandler(syncId, inv, this.engine, this.properties),
-                net.minecraft.text.Text.translatable("container.unbeta-content.engine")));
+                net.minecraft.text.Text.translatable("container.unbeta.engine")));
         return net.minecraft.util.ActionResult.CONSUME;
     }
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "unbeta:block/gray_stripped_log_top",
+    "side": "unbeta:block/gray_stripped_log"
+  }
+}

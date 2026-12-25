@@ -32,8 +32,8 @@ public final class Cube {
 
     private static final Logger LOG = LoggerFactory.getLogger("Unbeta Cube");
 
-    public static final RegistryKey<DimensionType> DIMENSION_TYPE = RegistryKey.of(RegistryKeys.DIMENSION_TYPE, new Identifier("unbeta-content", "cube_overworld"));
-    public static final RegistryKey<ChunkGeneratorSettings> SETTINGS = RegistryKey.of(RegistryKeys.CHUNK_GENERATOR_SETTINGS, new Identifier("unbeta-content", "cube"));
+    public static final RegistryKey<DimensionType> DIMENSION_TYPE = RegistryKey.of(RegistryKeys.DIMENSION_TYPE, new Identifier("unbeta", "cube_overworld"));
+    public static final RegistryKey<ChunkGeneratorSettings> SETTINGS = RegistryKey.of(RegistryKeys.CHUNK_GENERATOR_SETTINGS, new Identifier("unbeta", "cube"));
 
     public static final String RULE_NAME = "unbetaCubeChunks";
     public static GameRules.Key<GameRules.IntRule> RULE;
@@ -77,11 +77,11 @@ public final class Cube {
     }
 
     /** Tells a joining player's game the size of the cube planet (0 when the world is not one). */
-    public static final Identifier LAYOUT_PACKET = new Identifier("unbeta-content", "cube_layout");
+    public static final Identifier LAYOUT_PACKET = new Identifier("unbeta", "cube_layout");
     /** From a player's game: "I crossed an edge" (from, to, position before and after, look). */
-    public static final Identifier CROSS_PACKET = new Identifier("unbeta-content", "cube_cross");
+    public static final Identifier CROSS_PACKET = new Identifier("unbeta", "cube_cross");
     /** From a player's game: "the boat I steer crossed an edge" (from, to, its position before and after, looks). */
-    public static final Identifier CROSS_VEHICLE_PACKET = new Identifier("unbeta-content", "cube_cross_vehicle");
+    public static final Identifier CROSS_VEHICLE_PACKET = new Identifier("unbeta", "cube_cross_vehicle");
 
     public static boolean isCubeWorld(ServerWorld overworld) {
         return overworld.getDimensionEntry().matchesKey(DIMENSION_TYPE);

@@ -48,7 +48,7 @@ public final class HeavenArrows {
 
     public static void register() {
         HEAVENS_ARROW = Registry.register(Registries.ITEM,
-                new Identifier("unbeta-content", "heavens_arrow"), new HeavenArrowItem(new Item.Settings()));
+                new Identifier("unbeta", "heavens_arrow"), new HeavenArrowItem(new Item.Settings()));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> entries.addAfter(Items.ARROW, HEAVENS_ARROW));
         DispenserBlock.registerBehavior(HEAVENS_ARROW, new ProjectileDispenserBehavior() {
             @Override

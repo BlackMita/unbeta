@@ -16,7 +16,7 @@ import net.unbeta.content.goldreath.GoldreathEntity;
 /** The Ghast's own body and tentacles, plus a pair of feathered wings on its back. */
 public class GoldreathModel extends SinglePartEntityModel<GoldreathEntity> {
 
-    public static final EntityModelLayer LAYER = new EntityModelLayer(new Identifier("unbeta-content", "goldreath"), "main");
+    public static final EntityModelLayer LAYER = new EntityModelLayer(new Identifier("unbeta", "goldreath"), "main");
 
     private final ModelPart root;
     private final ModelPart[] tentacles = new ModelPart[9];

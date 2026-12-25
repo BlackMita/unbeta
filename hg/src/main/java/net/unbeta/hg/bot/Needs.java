@@ -515,7 +515,7 @@ final class Needs {
             Body b = br.body;
             if (b.has(Moves::lavaBucket)) return DONE;
             if (!b.has(Moves::emptyBucket)) {
-                if (c == null) c = new Orders.Craft(Registries.ITEM.get(new Identifier("unbeta-content", "wood_bucket")));
+                if (c == null) c = new Orders.Craft(Registries.ITEM.get(new Identifier("unbeta", "wood_bucket")));
                 Outcome o = craft(br, c);
                 return o == FAILED ? FAILED : RUNNING;
             }
@@ -611,7 +611,7 @@ final class Needs {
             Body b = br.body;
             if (b.has(Moves::waterBucket)) return DONE;
             if (!b.has(Moves::emptyBucket)) {
-                if (c == null) c = new Orders.Craft(Registries.ITEM.get(new Identifier("unbeta-content", "wood_bucket")));
+                if (c == null) c = new Orders.Craft(Registries.ITEM.get(new Identifier("unbeta", "wood_bucket")));
                 Outcome o = craft(br, c);
                 return o == FAILED ? FAILED : RUNNING;
             }

@@ -178,8 +178,8 @@ public final class PlanetSampler {
     static int marginFor(RegistryKey<StructureSet> key) {
         return switch (key.getValue().toString()) {
             case "minecraft:villages" -> 105;            // reach ~95, down to ~y 51
-            case "unbeta-content:darkholds" -> 72;       // reach ~38, down to ~y 30
-            case "unbeta-content:skyholds" -> 114;       // reach ~112, in the sky
+            case "unbeta:darkholds" -> 72;       // reach ~38, down to ~y 30
+            case "unbeta:skyholds" -> 114;       // reach ~112, in the sky
             case "minecraft:strongholds" -> 130;         // reach ~70, deep underground
             default -> EDGE_MARGIN;
         };
@@ -187,7 +187,7 @@ public final class PlanetSampler {
 
     /** Train stations: not a structure set (the rail network builds them), but listed and searched like one. */
     public static final RegistryKey<StructureSet> STATIONS = RegistryKey.of(RegistryKeys.STRUCTURE_SET,
-            new net.minecraft.util.Identifier("unbeta-content", "train_stations"));
+            new net.minecraft.util.Identifier("unbeta", "train_stations"));
 
     /** Where the rail network will build its stations, face by face. */
     private List<ChunkPos> stations(BooleanSupplier cancelled) {

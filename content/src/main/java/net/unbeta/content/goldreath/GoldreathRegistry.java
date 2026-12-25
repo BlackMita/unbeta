@@ -18,12 +18,12 @@ public final class GoldreathRegistry {
     private GoldreathRegistry() {}
 
     public static void register() {
-        GOLDREATH = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta-content", "goldreath"),
+        GOLDREATH = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta", "goldreath"),
                 FabricEntityTypeBuilder.<GoldreathEntity>create(SpawnGroup.MONSTER, GoldreathEntity::new)
                         .dimensions(EntityDimensions.fixed(3.0F, 3.0F))   // 3/4 of a Ghast
                         .fireImmune().trackRangeChunks(10).build());
         FabricDefaultAttributeRegistry.register(GOLDREATH, GoldreathEntity.createAttributes());
-        BULLET = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta-content", "goldreath_bullet"),
+        BULLET = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta", "goldreath_bullet"),
                 FabricEntityTypeBuilder.<GoldreathBulletEntity>create(SpawnGroup.MISC, GoldreathBulletEntity::new)
                         .dimensions(EntityDimensions.fixed(0.5F, 0.5F))   // fatter than a shulker's
                         .trackRangeChunks(8).trackedUpdateRate(2).build());

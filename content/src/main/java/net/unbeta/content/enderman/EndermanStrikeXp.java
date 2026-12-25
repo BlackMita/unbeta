@@ -13,7 +13,7 @@ import java.util.WeakHashMap;
 
 /**
  * Endermen can't be hurt, but striking one knocks a little experience out of it - a smaller
- * echo of a Guardian Post. A critical hit, an arrow or any other projectile from a player
+ * echo of a Enderpost. A critical hit, an arrow or any other projectile from a player
  * knocks out 2 or 3 points (evenly, 2.5 on average); an ordinary hit, 1 point. At most once
  * every half second per Enderman.
  */

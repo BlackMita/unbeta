@@ -48,7 +48,7 @@ public final class MimicChests {
     }
 
     public static void register() {
-        BiomeModifications.create(new Identifier("unbeta-content", "no_natural_mimics"))
+        BiomeModifications.create(new Identifier("unbeta", "no_natural_mimics"))
                 .add(ModificationPhase.REMOVALS, BiomeSelectors.all(), ctx -> {
                     EntityType<?> type = mimicType();
                     if (type != null) ctx.getSpawnSettings().removeSpawnsOfEntityType(type);

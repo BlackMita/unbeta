@@ -21,7 +21,7 @@ public final class SearedFlesh {
     private SearedFlesh() {}
 
     public static void register() {
-        ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "seared_flesh"),
+        ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta", "seared_flesh"),
                 new Item(new Item.Settings().food(FoodComponents.ROTTEN_FLESH)));
     }
 }

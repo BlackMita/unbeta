@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=x": { "model": "unbeta:block/copper_chain", "x": 90, "y": 90 },
+    "axis=y": { "model": "unbeta:block/copper_chain" },
+    "axis=z": { "model": "unbeta:block/copper_chain", "x": 90 }
+  }
+}

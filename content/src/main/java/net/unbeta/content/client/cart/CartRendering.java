@@ -30,11 +30,11 @@ public final class CartRendering {
 
     private CartRendering() {}
 
-    public static final EntityModelLayer CHASSIS_LAYER = new EntityModelLayer(new Identifier("unbeta-content", "minecart_chassis"), "main");
-    public static final EntityModelLayer BODY_LAYER = new EntityModelLayer(new Identifier("unbeta-content", "minecart_body"), "main");
-    public static final Identifier CHASSIS_TEXTURE = new Identifier("unbeta-content", "textures/entity/minecart_chassis.png");
-    public static final Identifier IRON_TEXTURE = new Identifier("unbeta-content", "textures/entity/minecart_body_iron.png");
-    public static final Identifier WOOD_TEXTURE = new Identifier("unbeta-content", "textures/entity/minecart_body_wood.png");
+    public static final EntityModelLayer CHASSIS_LAYER = new EntityModelLayer(new Identifier("unbeta", "minecart_chassis"), "main");
+    public static final EntityModelLayer BODY_LAYER = new EntityModelLayer(new Identifier("unbeta", "minecart_body"), "main");
+    public static final Identifier CHASSIS_TEXTURE = new Identifier("unbeta", "textures/entity/minecart_chassis.png");
+    public static final Identifier IRON_TEXTURE = new Identifier("unbeta", "textures/entity/minecart_body_iron.png");
+    public static final Identifier WOOD_TEXTURE = new Identifier("unbeta", "textures/entity/minecart_body_wood.png");
 
     /** How high the chassis's plate is, in pixels: a body on a chassis stands this much higher. */
     public static final float PLATE = 5.5F;

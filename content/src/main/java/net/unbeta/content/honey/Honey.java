@@ -32,11 +32,11 @@ public final class Honey {
     public static Item SLIMY_PISTON_ITEM;
 
     public static void register() {
-        HONEY = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "honey"),
+        HONEY = Registry.register(Registries.ITEM, new Identifier("unbeta", "honey"),
                 new Item(new Item.Settings().food(new FoodComponent.Builder().hunger(2).saturationModifier(0.5F).build())));
-        SLIMY_PISTON = Registry.register(Registries.BLOCK, new Identifier("unbeta-content", "slimy_piston"),
+        SLIMY_PISTON = Registry.register(Registries.BLOCK, new Identifier("unbeta", "slimy_piston"),
                 new PistonBlock(false, AbstractBlock.Settings.copy(Blocks.PISTON)));
-        SLIMY_PISTON_ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "slimy_piston"),
+        SLIMY_PISTON_ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta", "slimy_piston"),
                 new BlockItem(SLIMY_PISTON, new Item.Settings()));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.FOOD_AND_DRINK).register(e -> e.addAfter(Items.HONEY_BOTTLE, HONEY));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(e -> e.addAfter(Items.SLIME_BALL, HONEY));

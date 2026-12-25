@@ -10,7 +10,7 @@ public enum RuleSource {
     MANIFEST_DEFAULT,
     /** config/unbeta/core.json - the user's normal settings file. */
     CORE_CONFIG,
-    /** Another mod, via the "unbeta:rules" entrypoint. This is how unbeta-content works. */
+    /** Another mod, via the "unbeta:rules" entrypoint. This is how unbeta works. */
     MOD_OVERRIDE,
     /** config/unbeta/overrides.json - always wins, for debugging and power users. */
     USER_OVERRIDE

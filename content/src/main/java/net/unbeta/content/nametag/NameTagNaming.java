@@ -19,7 +19,7 @@ import net.minecraft.util.Identifier;
  */
 public final class NameTagNaming {
 
-    public static final Identifier CHANNEL = new Identifier("unbeta-content", "name_tag");
+    public static final Identifier CHANNEL = new Identifier("unbeta", "name_tag");
     public static final int MAX_LENGTH = 50; // the anvil's limit
 
     private NameTagNaming() {}

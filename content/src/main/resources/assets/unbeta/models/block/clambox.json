@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "unbeta:block/clambox_top",
+    "bottom": "unbeta:block/clambox_bottom",
+    "side": "unbeta:block/clambox_side"
+  }
+}

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Cube planet: a Moderner Beta terrain maker knows when it makes a cube world (its settings are unbeta-content:cube). */
+/** Cube planet: a Moderner Beta terrain maker knows when it makes a cube world (its settings are unbeta:cube). */
 @Pseudo
 @Mixin(targets = "mod.bluestaggo.modernerbeta.api.world.chunk.ChunkProvider", remap = false)
 public abstract class CubeProviderMixin implements CubeSettingsFlag {

@@ -33,7 +33,7 @@ import java.util.Map;
 public final class Breach {
 
     public static final TagKey<Block> STONEWORK = TagKey.of(RegistryKeys.BLOCK,
-            new Identifier("unbeta-content", "stronghold_stonework"));
+            new Identifier("unbeta", "stronghold_stonework"));
 
     private static final String SECTION = "StrongholdBreaches";
     /** Damage within this many blocks of an existing breach joins it, so a mining spree is one job. */

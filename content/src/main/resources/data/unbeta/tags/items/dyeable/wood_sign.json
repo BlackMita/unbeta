@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:oak_sign",
+    "unbeta:white_wood_sign",
+    "unbeta:orange_wood_sign",
+    "unbeta:magenta_wood_sign",
+    "unbeta:light_blue_wood_sign",
+    "unbeta:yellow_wood_sign",
+    "unbeta:lime_wood_sign",
+    "unbeta:pink_wood_sign",
+    "unbeta:gray_wood_sign",
+    "unbeta:light_gray_wood_sign",
+    "unbeta:cyan_wood_sign",
+    "unbeta:purple_wood_sign",
+    "unbeta:blue_wood_sign",
+    "unbeta:brown_wood_sign",
+    "unbeta:green_wood_sign",
+    "unbeta:red_wood_sign",
+    "unbeta:black_wood_sign"
+  ]
+}

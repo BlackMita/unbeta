@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/button",
+  "textures": {
+    "texture": "unbeta:block/light_blue_wood_planks"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CCC",
+    "C C",
+    "C C"
+  ],
+  "key": {
+    "C": {
+      "item": "unbeta:copper_chain"
+    }
+  },
+  "result": {
+    "item": "unbeta:copper_chainmail_leggings"
+  }
+}

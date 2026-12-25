@@ -1,10 +1,10 @@
 {
   "replace": false,
   "values": [
-    "unbeta-content:minecart_body",
-    "unbeta-content:minecart_chassis",
-    "unbeta-content:minecart",
-    "unbeta-content:chest_minecart",
-    "unbeta-content:furnace_minecart"
+    "unbeta:minecart_body",
+    "unbeta:minecart_chassis",
+    "unbeta:minecart",
+    "unbeta:chest_minecart",
+    "unbeta:furnace_minecart"
   ]
 }

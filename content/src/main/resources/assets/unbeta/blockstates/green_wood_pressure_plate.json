@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "unbeta:block/green_wood_pressure_plate"
+    },
+    "powered=true": {
+      "model": "unbeta:block/green_wood_pressure_plate_down"
+    }
+  }
+}

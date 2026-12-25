@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "bottom": "unbeta:block/gray_wood_door_bottom",
+    "top": "unbeta:block/gray_wood_door_top"
+  }
+}

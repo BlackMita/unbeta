@@ -22,7 +22,7 @@ public final class CorruptionRenderers {
     private CorruptionRenderers() {}
 
     private static Identifier tex(String name) {
-        return new Identifier("unbeta-content", "textures/entity/corruption/" + name + ".png");
+        return new Identifier("unbeta", "textures/entity/corruption/" + name + ".png");
     }
 
     public static void register() {

@@ -1,8 +1,8 @@
 {
   "replace": false,
   "values": [
-    "unbeta-content:zombification",
-    "unbeta-content:post_beam",
-    "unbeta-content:torn_apart"
+    "unbeta:zombification",
+    "unbeta:post_beam",
+    "unbeta:torn_apart"
   ]
 }

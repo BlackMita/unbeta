@@ -1,9 +1,9 @@
 {
   "replace": false,
   "values": [
-    "unbeta-content:zombification",
-    "unbeta-content:post_beam",
-    "unbeta-content:torn_apart",
-    "unbeta-content:sideways_fall"
+    "unbeta:zombification",
+    "unbeta:post_beam",
+    "unbeta:torn_apart",
+    "unbeta:sideways_fall"
   ]
 }

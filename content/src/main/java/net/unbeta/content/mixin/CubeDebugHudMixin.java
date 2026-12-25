@@ -27,7 +27,7 @@ public abstract class CubeDebugHudMixin {
         int[] c = layout.faceCoords(camera.getX(), camera.getY(), camera.getZ());
         if (c == null) return;
         List<String> lines = cir.getReturnValue();
-        String line = Text.translatable("unbeta-content.cube.f3", Text.translatable("unbeta-content.cube.face." + CubeLayout.FACE_KEYS[c[0]]), c[1], c[2], c[3]).getString();
+        String line = Text.translatable("unbeta.cube.f3", Text.translatable("unbeta.cube.face." + CubeLayout.FACE_KEYS[c[0]]), c[1], c[2], c[3]).getString();
         int at = lines.size();
         for (int i = 0; i < lines.size(); i++) {
             if (lines.get(i).startsWith("XYZ:")) {

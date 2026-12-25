@@ -36,22 +36,25 @@ public final class Endersnails {
     public static BlockEntityType<EndersnailShellBlockEntity> SHELL_ENTITY;
     public static Item SPAWN_EGG;
 
+    /** How much bigger than its model it's drawn (and sized). */
+    public static final float SCALE = 1.4F;
+
     /** Below this height they turn up far more often. */
     public static final int DEEP = 14;
 
     public static void register() {
-        SNAIL = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta-content", "endersnail"),
+        SNAIL = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta", "endersnail"),
                 FabricEntityTypeBuilder.<EndersnailEntity>create(SpawnGroup.MONSTER, EndersnailEntity::new)
-                        .dimensions(EntityDimensions.fixed(0.5F, 0.75F)).trackRangeChunks(8).build());
+                        .dimensions(EntityDimensions.fixed(0.7F, 1.0F)).trackRangeChunks(8).build());
         FabricDefaultAttributeRegistry.register(SNAIL, EndersnailEntity.createAttributes());
-        SHELL = Registry.register(Registries.BLOCK, new Identifier("unbeta-content", "endersnail_shell"),
+        SHELL = Registry.register(Registries.BLOCK, new Identifier("unbeta", "endersnail_shell"),
                 new EndersnailShellBlock(AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(0.8F)
                         .sounds(BlockSoundGroup.BONE).nonOpaque()));
-        SHELL_ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "endersnail_shell"),
+        SHELL_ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta", "endersnail_shell"),
                 new BlockItem(SHELL, new Item.Settings()));
-        SHELL_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier("unbeta-content", "endersnail_shell"),
+        SHELL_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier("unbeta", "endersnail_shell"),
                 FabricBlockEntityTypeBuilder.create(EndersnailShellBlockEntity::new, SHELL).build());
-        SPAWN_EGG = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "endersnail_spawn_egg"),
+        SPAWN_EGG = Registry.register(Registries.ITEM, new Identifier("unbeta", "endersnail_spawn_egg"),
                 new SpawnEggItem(SNAIL, 0x161616, 0x3FD15A, new Item.Settings()));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(e -> e.add(SPAWN_EGG));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(e -> e.add(SHELL_ITEM));

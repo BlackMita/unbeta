@@ -23,7 +23,7 @@ public final class ClamboxRegistry {
     private ClamboxRegistry() {}
 
     private static Identifier id(String path) {
-        return new Identifier("unbeta-content", path);
+        return new Identifier("unbeta", path);
     }
 
     public static void register() {

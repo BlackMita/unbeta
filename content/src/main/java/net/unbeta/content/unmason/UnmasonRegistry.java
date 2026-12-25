@@ -11,7 +11,7 @@ import net.minecraft.util.Identifier;
 
 public final class UnmasonRegistry {
 
-    public static final Identifier ID = new Identifier("unbeta-content", "unmason");
+    public static final Identifier ID = new Identifier("unbeta", "unmason");
     public static EntityType<UnmasonEntity> UNMASON;
 
     private UnmasonRegistry() {}

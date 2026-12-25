@@ -21,20 +21,20 @@ public final class Families {
 
     private static final List<List<String>> GROUPS = new ArrayList<>();
     static {
-        GROUPS.add(List.of("unbeta-content:torch", "unbeta-content:lit_torch", "minecraft:torch"));
-        GROUPS.add(List.of("unbeta-content:jack_o_lantern", "unbeta-content:lit_jack_o_lantern",
+        GROUPS.add(List.of("unbeta:torch", "unbeta:lit_torch", "minecraft:torch"));
+        GROUPS.add(List.of("unbeta:jack_o_lantern", "unbeta:lit_jack_o_lantern",
                 "minecraft:carved_pumpkin", "minecraft:jack_o_lantern"));
-        GROUPS.add(List.of("unbeta-content:wood_bucket", "unbeta-content:wood_water_bucket",
-                "unbeta-content:wood_lava_bucket", "unbeta-content:wood_milk_bucket"));
-        GROUPS.add(List.of("unbeta-content:copper_bucket", "unbeta-content:copper_water_bucket",
-                "unbeta-content:copper_lava_bucket", "unbeta-content:copper_milk_bucket"));
+        GROUPS.add(List.of("unbeta:wood_bucket", "unbeta:wood_water_bucket",
+                "unbeta:wood_lava_bucket", "unbeta:wood_milk_bucket"));
+        GROUPS.add(List.of("unbeta:copper_bucket", "unbeta:copper_water_bucket",
+                "unbeta:copper_lava_bucket", "unbeta:copper_milk_bucket"));
         GROUPS.add(List.of("minecraft:bucket", "minecraft:water_bucket", "minecraft:lava_bucket",
                 "minecraft:milk_bucket", "minecraft:powder_snow_bucket"));
-        GROUPS.add(List.of("unbeta-content:ice_bucket", "unbeta-content:ice_water_bucket",
-                "unbeta-content:ice_lava_bucket", "unbeta-content:ice_milk_bucket"));
+        GROUPS.add(List.of("unbeta:ice_bucket", "unbeta:ice_water_bucket",
+                "unbeta:ice_lava_bucket", "unbeta:ice_milk_bucket"));
         List<String> brushes = new ArrayList<>();
-        brushes.add("unbeta-content:paintbrush");
-        for (DyeColor c : DyeColor.values()) brushes.add("unbeta-content:" + c.getName() + "_paintbrush");
+        brushes.add("unbeta:paintbrush");
+        for (DyeColor c : DyeColor.values()) brushes.add("unbeta:" + c.getName() + "_paintbrush");
         GROUPS.add(brushes);
         List<String> beds = new ArrayList<>();
         beds.add("minecraft:red_bed");

@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:oak_trapdoor",
+    "unbeta:white_wood_trapdoor",
+    "unbeta:orange_wood_trapdoor",
+    "unbeta:magenta_wood_trapdoor",
+    "unbeta:light_blue_wood_trapdoor",
+    "unbeta:yellow_wood_trapdoor",
+    "unbeta:lime_wood_trapdoor",
+    "unbeta:pink_wood_trapdoor",
+    "unbeta:gray_wood_trapdoor",
+    "unbeta:light_gray_wood_trapdoor",
+    "unbeta:cyan_wood_trapdoor",
+    "unbeta:purple_wood_trapdoor",
+    "unbeta:blue_wood_trapdoor",
+    "unbeta:brown_wood_trapdoor",
+    "unbeta:green_wood_trapdoor",
+    "unbeta:red_wood_trapdoor",
+    "unbeta:black_wood_trapdoor"
+  ]
+}

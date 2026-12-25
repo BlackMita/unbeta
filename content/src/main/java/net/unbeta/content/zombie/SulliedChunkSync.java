@@ -20,7 +20,7 @@ import java.util.List;
  */
 public final class SulliedChunkSync {
 
-    public static final Identifier CHANNEL = new Identifier("unbeta-content", "sullied_chunks");
+    public static final Identifier CHANNEL = new Identifier("unbeta", "sullied_chunks");
     /** Chunks around the player to report. The client's display sampler reaches 32 blocks. */
     private static final int RADIUS = 3;
 

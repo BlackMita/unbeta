@@ -43,7 +43,7 @@ public final class HeatedIron {
     public static BlockEntityType<HeatedIronBlockEntity> BLOCK_ENTITY;
 
     public static void register() {
-        Identifier id = new Identifier("unbeta-content", "heated_iron_block");
+        Identifier id = new Identifier("unbeta", "heated_iron_block");
         BLOCK = Registry.register(Registries.BLOCK, id, new HeatedIronBlock(AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).luminance(s -> 15)));
         ITEM = Registry.register(Registries.ITEM, id, new HeatedIronItem(BLOCK, new net.minecraft.item.Item.Settings()));
         BLOCK_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, id, FabricBlockEntityTypeBuilder.create(HeatedIronBlockEntity::new, BLOCK).build());

@@ -13,7 +13,7 @@ import net.minecraft.world.biome.SpawnSettings;
 
 public final class UnlikeLikeRegistry {
 
-    public static final Identifier ID = new Identifier("unbeta-content", "unlike_like");
+    public static final Identifier ID = new Identifier("unbeta", "unlike_like");
     public static EntityType<UnlikeLikeEntity> UNLIKE_LIKE;
 
     private UnlikeLikeRegistry() {}

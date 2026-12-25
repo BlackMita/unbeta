@@ -23,10 +23,10 @@ public class HeavyCoreItem extends BlockItem {
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
         Direction down = HeavyCore.down(stack);
         if (down == null) {
-            tooltip.add(Text.translatable("item.unbeta-content.heavy_core.unset").formatted(Formatting.GRAY));
+            tooltip.add(Text.translatable("item.unbeta.heavy_core.unset").formatted(Formatting.GRAY));
         } else {
-            tooltip.add(Text.translatable("item.unbeta-content.heavy_core.down",
-                    Text.translatable("unbeta-content.cube.face." + HeavyCore.faceKey(down))).formatted(Formatting.GRAY));
+            tooltip.add(Text.translatable("item.unbeta.heavy_core.down",
+                    Text.translatable("unbeta.cube.face." + HeavyCore.faceKey(down))).formatted(Formatting.GRAY));
         }
     }
 

@@ -9,16 +9,16 @@ import net.minecraft.world.gen.structure.StructureType;
 /**
  * The Darkhold: Unbeta's third kind of stronghold - a narrow, five-storey obsidian block of
  * rooms standing on the surface, roofed with pyramids, ringed by watch towers, haunted by
- * Endermen, Endersnails and Guardian Posts. Registered as unbeta-content:darkhold.
+ * Endermen, Endersnails and Enderposts. Registered as unbeta:darkhold.
  *
  * <p>Code plans the layout (floors, rooms, doorways, stairwells, roofs, towers); the rooms
- * themselves are structure templates in data/unbeta-content/structures/darkhold/, editable
+ * themselves are structure templates in data/unbeta/structures/darkhold/, editable
  * in-game with a structure block. Markers in them (structure blocks in Data mode):
  * {@code challenge}, {@code chest <facing>}, {@code endgate}.
  */
 public final class Darkhold {
 
-    public static final Identifier ID = new Identifier("unbeta-content", "darkhold");
+    public static final Identifier ID = new Identifier("unbeta", "darkhold");
 
     public static StructureType<DarkholdStructure> TYPE;
     public static StructurePieceType ROOM;
@@ -31,7 +31,7 @@ public final class Darkhold {
     private Darkhold() {}
 
     private static Identifier id(String path) {
-        return new Identifier("unbeta-content", path);
+        return new Identifier("unbeta", path);
     }
 
     public static void register() {

@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"shell": "unbeta:block/endersnail_shell", "particle": "unbeta:block/endersnail_shell"},
+  "elements": [
+    {"from": [3, 0, 3], "to": [13, 10, 13],
+     "faces": {
+       "north": {"uv": [3, 6, 13, 16], "texture": "#shell"},
+       "south": {"uv": [3, 6, 13, 16], "texture": "#shell"},
+       "east": {"uv": [3, 6, 13, 16], "texture": "#shell"},
+       "west": {"uv": [3, 6, 13, 16], "texture": "#shell"},
+       "up": {"uv": [3, 3, 13, 13], "texture": "#shell"},
+       "down": {"uv": [3, 3, 13, 13], "texture": "#shell", "cullface": "down"}}},
+    {"from": [5, 10, 6], "to": [11, 12, 12],
+     "faces": {
+       "north": {"uv": [5, 4, 11, 6], "texture": "#shell"},
+       "south": {"uv": [5, 4, 11, 6], "texture": "#shell"},
+       "east": {"uv": [6, 4, 12, 6], "texture": "#shell"},
+       "west": {"uv": [6, 4, 12, 6], "texture": "#shell"},
+       "up": {"uv": [5, 6, 11, 12], "texture": "#shell"}}}
+  ]
+}

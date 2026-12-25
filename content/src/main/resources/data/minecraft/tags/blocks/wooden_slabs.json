@@ -1,21 +1,21 @@
 {
   "replace": false,
   "values": [
-    "unbeta-content:white_wood_slab",
-    "unbeta-content:orange_wood_slab",
-    "unbeta-content:magenta_wood_slab",
-    "unbeta-content:light_blue_wood_slab",
-    "unbeta-content:yellow_wood_slab",
-    "unbeta-content:lime_wood_slab",
-    "unbeta-content:pink_wood_slab",
-    "unbeta-content:gray_wood_slab",
-    "unbeta-content:light_gray_wood_slab",
-    "unbeta-content:cyan_wood_slab",
-    "unbeta-content:purple_wood_slab",
-    "unbeta-content:blue_wood_slab",
-    "unbeta-content:brown_wood_slab",
-    "unbeta-content:green_wood_slab",
-    "unbeta-content:red_wood_slab",
-    "unbeta-content:black_wood_slab"
+    "unbeta:white_wood_slab",
+    "unbeta:orange_wood_slab",
+    "unbeta:magenta_wood_slab",
+    "unbeta:light_blue_wood_slab",
+    "unbeta:yellow_wood_slab",
+    "unbeta:lime_wood_slab",
+    "unbeta:pink_wood_slab",
+    "unbeta:gray_wood_slab",
+    "unbeta:light_gray_wood_slab",
+    "unbeta:cyan_wood_slab",
+    "unbeta:purple_wood_slab",
+    "unbeta:blue_wood_slab",
+    "unbeta:brown_wood_slab",
+    "unbeta:green_wood_slab",
+    "unbeta:red_wood_slab",
+    "unbeta:black_wood_slab"
   ]
 }

@@ -45,19 +45,17 @@ import java.util.UUID;
 /**
  * Termites: a tiny wood pest, harmless to you (it bites back once if you hit it) but hard on wooden builds.
  *
- * It climbs walls like a spider. It gets hungry over half a day, and once it's empty it must eat three wood blocks,
+ * It crawls over walls and ceilings as spiders do (it is built on the spider, so Nyf's Spiders moves it too). It gets hungry over half a day, and once it's empty it must eat three wood blocks,
  * one after another, before it does anything else; a termite close by that's less than three quarters full may catch
  * the urge too (half the time). Chests, wooden doors, signs, anything redstone can work (trapdoors, buttons, fence
  * gates, pressure plates), and anything a Lockey'd door protects are never eaten. Wooden tools, sticks and saplings
  * lure it, as wheat lures a cow, and dropped on the ground it eats them (a quarter of its hunger), though not while
  * it's out for wood.
  */
-public class TermiteEntity extends PathAwareEntity {
+public class TermiteEntity extends net.minecraft.entity.mob.SpiderEntity {
 
-    private static final TrackedData<Byte> CLIMBING = DataTracker.registerData(TermiteEntity.class, TrackedDataHandlerRegistry.BYTE);
-
-    /** Ticks from full to empty: half a day. */
-    static final int HUNGER_TICKS = 12000;
+    /** Ticks from full to empty: two and a half minutes. */
+    static final int HUNGER_TICKS = 3000;
     static final int WOOD_PER_BINGE = 3;
     static final int REACH = 10;
 
@@ -70,9 +68,9 @@ public class TermiteEntity extends PathAwareEntity {
     private @Nullable LivingEntity biteBack;
     private @Nullable UUID biteBackId;
 
-    public TermiteEntity(EntityType<? extends PathAwareEntity> type, World world) {
+    public TermiteEntity(EntityType<? extends net.minecraft.entity.mob.SpiderEntity> type, World world) {
         super(type, world);
-        this.hunger = 0.5F + this.random.nextFloat() * 0.5F;
+        this.hunger = 0.2F + this.random.nextFloat() * 0.6F;
     }
 
     public static DefaultAttributeContainer.Builder createAttributes() {
@@ -83,10 +81,32 @@ public class TermiteEntity extends PathAwareEntity {
                 .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 16.0);
     }
 
+    /** Not a spider's start: no rider, no effects. */
     @Override
-    protected void initDataTracker() {
-        super.initDataTracker();
-        this.dataTracker.startTracking(CLIMBING, (byte) 0);
+    public @Nullable net.minecraft.entity.EntityData initialize(net.minecraft.world.ServerWorldAccess world, net.minecraft.world.LocalDifficulty difficulty,
+                                                                net.minecraft.entity.SpawnReason reason, @Nullable net.minecraft.entity.EntityData data, @Nullable NbtCompound nbt) {
+        net.minecraft.entity.EntityData out = super.initialize(world, difficulty, reason, data, nbt);
+        for (var rider : this.getPassengerList()) rider.discard();
+        this.clearStatusEffects();
+        return out;
+    }
+
+    /** Not a monster: it stays in peaceful, and doesn't seek out the dark. */
+    @Override
+    protected boolean isDisallowedInPeaceful() {
+        return false;
+    }
+
+    @Override
+    public float getPathfindingFavor(BlockPos pos, net.minecraft.world.WorldView world) {
+        return 0.0F;
+    }
+
+    /** Termites do get caught in cobwebs (spiders don't). */
+    @Override
+    public void slowMovement(BlockState state, Vec3d multiplier) {
+        this.onLanding();
+        this.movementMultiplier = multiplier;
     }
 
     @Override
@@ -158,26 +178,9 @@ public class TermiteEntity extends PathAwareEntity {
     public void tick() {
         super.tick();
         if (!this.getWorld().isClient) {
-            this.setClimbing(this.horizontalCollision);
             if (this.hunger > 0) this.hunger = Math.max(0.0F, this.hunger - 1.0F / HUNGER_TICKS);
             if (this.hunger <= 0 && this.binge == 0) this.startBinge(true);
         }
-    }
-
-    // ------------------------------------------------------------------ climbing (as a spider does)
-
-    @Override
-    protected EntityNavigation createNavigation(World world) {
-        return new SpiderNavigation(this, world);
-    }
-
-    @Override
-    public boolean isClimbing() {
-        return (this.dataTracker.get(CLIMBING) & 1) != 0;
-    }
-
-    private void setClimbing(boolean climbing) {
-        this.dataTracker.set(CLIMBING, (byte) (climbing ? 1 : 0));
     }
 
     @Override
@@ -327,7 +330,7 @@ public class TermiteEntity extends PathAwareEntity {
             this.chewing = 0;
             this.trying = 0;
             TermiteEntity.this.eating = this.wood;
-            TermiteEntity.this.getNavigation().startMovingTo(this.wood.getX() + 0.5, this.wood.getY(), this.wood.getZ() + 0.5, 1.1);
+            this.go();
         }
 
         @Override
@@ -353,14 +356,14 @@ public class TermiteEntity extends PathAwareEntity {
             }
             Vec3d centre = Vec3d.ofCenter(this.wood);
             t.getLookControl().lookAt(centre);
-            boolean close = t.getBoundingBox().expand(0.7).intersects(new net.minecraft.util.math.Box(this.wood));
+            boolean close = t.getBoundingBox().expand(1.0).intersects(new net.minecraft.util.math.Box(this.wood));
             if (!close) {
                 this.chewing = 0;
                 if (++this.trying > 240) {
                     this.unreachable.add(this.wood.asLong());
                     this.wood = null;
                 } else if (this.trying % 20 == 0 && t.getNavigation().isIdle()) {
-                    t.getNavigation().startMovingTo(centre.x, this.wood.getY(), centre.z, 1.1);
+                    this.go();
                 }
                 return;
             }
@@ -377,6 +380,31 @@ public class TermiteEntity extends PathAwareEntity {
                 this.wood = null;
                 t.eating = null;
             }
+        }
+
+        /** Heads for an open spot against the wood (on top, beside, or under it): somewhere it can cling. */
+        private void go() {
+            TermiteEntity t = TermiteEntity.this;
+            if (this.wood == null) return;
+            BlockPos best = null;
+            double bestD = Double.MAX_VALUE;
+            for (net.minecraft.util.math.Direction d : net.minecraft.util.math.Direction.values()) {
+                BlockPos p = this.wood.offset(d);
+                if (!t.getWorld().getBlockState(p).getCollisionShape(t.getWorld(), p).isEmpty()) continue;
+                double dist = p.getSquaredDistance(t.getPos());
+                if (dist < bestD) {
+                    bestD = dist;
+                    best = p;
+                }
+            }
+            if (best == null) {
+                this.unreachable.add(this.wood.asLong());
+                this.wood = null;
+                return;
+            }
+            // Right up to it (not "near enough", which can leave it a block short on a wall).
+            var path = t.getNavigation().findPathTo(best, 0);
+            if (path != null) t.getNavigation().startMovingAlong(path, 1.1);
         }
 
         private @Nullable BlockPos find() {

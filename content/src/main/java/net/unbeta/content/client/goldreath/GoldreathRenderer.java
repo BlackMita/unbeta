@@ -10,8 +10,8 @@ import net.unbeta.content.goldreath.GoldreathEntity;
 /** 3/4 of a Ghast's size, always fully lit - it glows. */
 public class GoldreathRenderer extends MobEntityRenderer<GoldreathEntity, GoldreathModel> {
 
-    private static final Identifier TEXTURE = new Identifier("unbeta-content", "textures/entity/goldreath/goldreath.png");
-    private static final Identifier SHOOTING = new Identifier("unbeta-content", "textures/entity/goldreath/goldreath_shooting.png");
+    private static final Identifier TEXTURE = new Identifier("unbeta", "textures/entity/goldreath/goldreath.png");
+    private static final Identifier SHOOTING = new Identifier("unbeta", "textures/entity/goldreath/goldreath_shooting.png");
 
     public GoldreathRenderer(EntityRendererFactory.Context ctx) {
         super(ctx, new GoldreathModel(ctx.getPart(GoldreathModel.LAYER)), 1.125F);

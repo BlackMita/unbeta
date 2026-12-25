@@ -24707,132 +24707,132 @@
     {
       "action": "keep",
       "kind": "entity",
-      "id": "unbeta-content:unlike_like"
+      "id": "unbeta:unlike_like"
     },
     {
       "action": "keep",
       "kind": "entity",
-      "id": "unbeta-content:unmason"
+      "id": "unbeta:unmason"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:lockey"
+      "id": "unbeta:lockey"
     },
     {
       "action": "keep",
       "kind": "block",
-      "id": "unbeta-content:clambox"
+      "id": "unbeta:clambox"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:clambox"
+      "id": "unbeta:clambox"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:unbeta_pearl"
+      "id": "unbeta:unbeta_pearl"
     },
     {
       "action": "keep",
       "kind": "block",
-      "id": "unbeta-content:obsidian_door"
+      "id": "unbeta:obsidian_door"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:obsidian_door"
+      "id": "unbeta:obsidian_door"
     },
     {
       "action": "keep",
       "kind": "entity",
-      "id": "unbeta-content:zombie_cow"
+      "id": "unbeta:zombie_cow"
     },
     {
       "action": "keep",
       "kind": "entity",
-      "id": "unbeta-content:zombie_pig"
+      "id": "unbeta:zombie_pig"
     },
     {
       "action": "keep",
       "kind": "entity",
-      "id": "unbeta-content:zombie_sheep"
+      "id": "unbeta:zombie_sheep"
     },
     {
       "action": "keep",
       "kind": "entity",
-      "id": "unbeta-content:zombie_chicken"
+      "id": "unbeta:zombie_chicken"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:seared_flesh"
+      "id": "unbeta:seared_flesh"
     },
     {
       "action": "keep",
       "kind": "entity",
-      "id": "unbeta-content:revenant"
+      "id": "unbeta:revenant"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:copper_nugget"
+      "id": "unbeta:copper_nugget"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:copper_wire"
+      "id": "unbeta:copper_wire"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:wood_bucket"
+      "id": "unbeta:wood_bucket"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:wood_water_bucket"
+      "id": "unbeta:wood_water_bucket"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:wood_lava_bucket"
+      "id": "unbeta:wood_lava_bucket"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:wood_milk_bucket"
+      "id": "unbeta:wood_milk_bucket"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:copper_bucket"
+      "id": "unbeta:copper_bucket"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:copper_water_bucket"
+      "id": "unbeta:copper_water_bucket"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:copper_lava_bucket"
+      "id": "unbeta:copper_lava_bucket"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:copper_milk_bucket"
+      "id": "unbeta:copper_milk_bucket"
     },
     {
       "action": "keep",
       "kind": "block",
-      "id": "unbeta-content:burnt_chest"
+      "id": "unbeta:burnt_chest"
     },
     {
       "action": "keep",
       "kind": "item",
-      "id": "unbeta-content:burnt_chest"
+      "id": "unbeta:burnt_chest"
     },
     {
       "id": "hangglider:reinforced_hang_glider",

@@ -199,10 +199,10 @@ public final class SulliedChunkTick {
      * would end its rise partly stuck inside it. Water has no collision shape either,
      * hence the separate fluid check.
      */
-    /** Blocks that count as scorched earth: see data/unbeta-content/tags/blocks/scorched.json. */
+    /** Blocks that count as scorched earth: see data/unbeta/tags/blocks/scorched.json. */
     public static final net.minecraft.registry.tag.TagKey<net.minecraft.block.Block> SCORCHED =
             net.minecraft.registry.tag.TagKey.of(net.minecraft.registry.RegistryKeys.BLOCK,
-                    new net.minecraft.util.Identifier("unbeta-content", "scorched"));
+                    new net.minecraft.util.Identifier("unbeta", "scorched"));
     private static final int SCORCH_RADIUS = 4;
 
     /**

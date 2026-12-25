@@ -79,10 +79,10 @@ public final class Paintbrush {
     }
 
     public static void register() {
-        PLAIN = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "paintbrush"),
+        PLAIN = Registry.register(Registries.ITEM, new Identifier("unbeta", "paintbrush"),
                 new Item(new Item.Settings().maxCount(1)));
         for (DyeColor c : DyeColor.values()) {
-            LOADED.put(c, Registry.register(Registries.ITEM, new Identifier("unbeta-content", c.getName() + "_paintbrush"),
+            LOADED.put(c, Registry.register(Registries.ITEM, new Identifier("unbeta", c.getName() + "_paintbrush"),
                     new LoadedItem(c, new Item.Settings().maxDamage(STROKES))));
         }
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> {

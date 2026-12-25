@@ -44,9 +44,9 @@ final class RailStation {
 
     private RailStation() {}
 
-    public static final Identifier LOOT = new Identifier("unbeta-content", "chests/train_station");
+    public static final Identifier LOOT = new Identifier("unbeta", "chests/train_station");
     /** The top-floor tenant's chest: better things, and a cart part. */
-    public static final Identifier LOOT_EXTRA = new Identifier("unbeta-content", "chests/train_station_apartment");
+    public static final Identifier LOOT_EXTRA = new Identifier("unbeta", "chests/train_station_apartment");
     private static final int EXTRA_CHEST_CHANCE = 25;
     /** Out of 100 lamp post places, how many have one. */
     private static final int LAMP_CHANCE = 40;

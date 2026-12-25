@@ -11,11 +11,11 @@ import net.unbeta.content.guardianpost.GuardianPostRegistry;
 
 /**
  * What stands at the centre of a Darkhold room (each "challenge" marker): one to three
- * Endersnails or a Guardian Post, about half and half, and now and then nothing at all.
+ * Endersnails or a Enderpost, about half and half, and now and then nothing at all.
  */
 public final class DarkholdChallenges {
 
-    /** Out of 100: below EMPTY nothing, below SPAWNER Endersnails, otherwise a Guardian Post. */
+    /** Out of 100: below EMPTY nothing, below SPAWNER Endersnails, otherwise a Enderpost. */
     private static final int EMPTY = 12;
     private static final int SPAWNER = 56;
 

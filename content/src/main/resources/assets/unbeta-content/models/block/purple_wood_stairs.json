@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/stairs",
-  "textures": {
-    "bottom": "unbeta-content:block/purple_wood_planks",
-    "side": "unbeta-content:block/purple_wood_planks",
-    "top": "unbeta-content:block/purple_wood_planks"
-  }
-}

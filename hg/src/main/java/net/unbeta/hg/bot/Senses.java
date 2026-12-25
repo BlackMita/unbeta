@@ -235,7 +235,7 @@ public final class Senses {
         if (state.isOf(Blocks.FURNACE)) return Notebook.Kind.FURNACE;
         if (state.isOf(Blocks.CHEST) || state.isOf(Blocks.TRAPPED_CHEST) || state.isOf(Blocks.BARREL)) return Notebook.Kind.CHEST;
         Identifier id = Registries.BLOCK.getId(state.getBlock());
-        if (id.getNamespace().equals("unbeta-content")) {
+        if (id.getNamespace().equals("unbeta")) {
             if (id.getPath().equals("clambox")) return Notebook.Kind.CLAMBOX;
             if (id.getPath().equals("obsidian_door")) return Notebook.Kind.DOOR;
         }

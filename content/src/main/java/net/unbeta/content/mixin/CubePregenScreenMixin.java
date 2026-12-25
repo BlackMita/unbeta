@@ -24,7 +24,7 @@ public abstract class CubePregenScreenMixin extends Screen {
         if (total <= 0) return;
         int done = Math.min(CubePregen.done, total);
         context.drawCenteredTextWithShadow(this.textRenderer,
-                Text.translatable("unbeta-content.cube.pregen.progress", done * 100 / total, done, total),
+                Text.translatable("unbeta.cube.pregen.progress", done * 100 / total, done, total),
                 this.width / 2, this.height - 30, 0xFFFFFF);
     }
 }

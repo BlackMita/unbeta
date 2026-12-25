@@ -8,7 +8,7 @@ import net.unbeta.content.unmason.UnmasonRegistry;
 public class UnmasonRenderer extends ZombieEntityRenderer {
 
     private static final Identifier TEXTURE =
-            new Identifier("unbeta-content", "textures/entity/unmason.png");
+            new Identifier("unbeta", "textures/entity/unmason.png");
 
     public UnmasonRenderer(EntityRendererFactory.Context context) {
         super(context);

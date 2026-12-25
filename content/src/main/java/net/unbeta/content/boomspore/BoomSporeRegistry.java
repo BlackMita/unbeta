@@ -13,7 +13,7 @@ import net.minecraft.util.Identifier;
 
 public final class BoomSporeRegistry {
 
-    public static final String MOD_ID = "unbeta-content";
+    public static final String MOD_ID = "unbeta";
 
     public static Item BOOM_SPORE_ITEM;
     public static EntityType<BoomSporeEntity> BOOM_SPORE_ENTITY;

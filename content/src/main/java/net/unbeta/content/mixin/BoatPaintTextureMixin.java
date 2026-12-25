@@ -23,6 +23,6 @@ public abstract class BoatPaintTextureMixin {
         int c = ((PaintedBoat) boat).unbeta_paint();
         if (c < 0 || c > 15) return texture;
         String kind = boat instanceof ChestBoatEntity ? "chest_boat" : "boat";
-        return new Identifier("unbeta-content", "textures/entity/" + kind + "/" + DyeColor.byId(c).getName() + ".png");
+        return new Identifier("unbeta", "textures/entity/" + kind + "/" + DyeColor.byId(c).getName() + ".png");
     }
 }

@@ -9,7 +9,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 
-/** The Guardian Post: the Darkhold's stationary, unkillable, experience-hungry watcher. */
+/** The Enderpost: the Darkhold's stationary, unkillable, experience-hungry watcher. */
 public final class GuardianPostRegistry {
 
     public static EntityType<GuardianPostEntity> GUARDIAN_POST;
@@ -17,7 +17,7 @@ public final class GuardianPostRegistry {
     private GuardianPostRegistry() {}
 
     public static void register() {
-        GUARDIAN_POST = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta-content", "guardian_post"),
+        GUARDIAN_POST = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta", "guardian_post"),
                 FabricEntityTypeBuilder.<GuardianPostEntity>create(SpawnGroup.MONSTER, GuardianPostEntity::new)
                         .dimensions(EntityDimensions.fixed(0.9F, 3.0F))
                         .fireImmune().trackRangeChunks(8).trackedUpdateRate(1).build());

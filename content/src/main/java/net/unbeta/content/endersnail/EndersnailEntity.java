@@ -41,13 +41,13 @@ import java.util.Optional;
  *
  * Look straight at it and it stops and pulls its eye in. Hidden like that nothing hurts it, and hitting it costs you
  * half a heart and a quarter of a level. Look away and it creeps on. Hurt while its eye is out, it hides for at least 2
- * seconds. Its bite does a heart and drinks 3 levels of experience, as a Guardian Post's beam does; killed, it gives
- * back all it ever drank, with its shell and some slime. It climbs walls slowly, and endermen hunt it.
+ * seconds. Its bite does a heart and drinks 3 levels of experience, as an Enderpost's beam does; killed, it gives
+ * back all it ever drank, with its shell and some slime. It crawls over walls and ceilings as spiders do (it is built
+ * on the spider, so Nyf's Spiders moves it too), slowly, and endermen hunt it.
  */
-public class EndersnailEntity extends HostileEntity {
+public class EndersnailEntity extends net.minecraft.entity.mob.SpiderEntity {
 
     private static final TrackedData<Boolean> HIDDEN = DataTracker.registerData(EndersnailEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    private static final TrackedData<Byte> CLIMBING = DataTracker.registerData(EndersnailEntity.class, TrackedDataHandlerRegistry.BYTE);
 
     static final int DRAIN_LEVELS = 3;
     /** Ticks it stays hidden after being hurt. */
@@ -77,7 +77,7 @@ public class EndersnailEntity extends HostileEntity {
         }
     };
 
-    public EndersnailEntity(EntityType<? extends HostileEntity> type, World world) {
+    public EndersnailEntity(EntityType<? extends net.minecraft.entity.mob.SpiderEntity> type, World world) {
         super(type, world);
         this.experiencePoints = 5;
     }
@@ -95,7 +95,6 @@ public class EndersnailEntity extends HostileEntity {
     protected void initDataTracker() {
         super.initDataTracker();
         this.dataTracker.startTracking(HIDDEN, false);
-        this.dataTracker.startTracking(CLIMBING, (byte) 0);
     }
 
     @Override
@@ -133,7 +132,6 @@ public class EndersnailEntity extends HostileEntity {
     public void tick() {
         super.tick();
         if (this.getWorld() instanceof ServerWorld world) {
-            this.dataTracker.set(CLIMBING, (byte) (this.horizontalCollision ? 1 : 0));
             if (this.hideTicks > 0) this.hideTicks--;
             boolean hide = this.hideTicks > 0 || this.watched(world);
             if (hide != this.isHidden()) {
@@ -209,16 +207,14 @@ public class EndersnailEntity extends HostileEntity {
         }
     }
 
-    // ------------------------------------------------------------------ climbing, slowly
-
+    /** Not a spider's start: no rider, no effects. */
     @Override
-    protected EntityNavigation createNavigation(World world) {
-        return new SpiderNavigation(this, world);
-    }
-
-    @Override
-    public boolean isClimbing() {
-        return (this.dataTracker.get(CLIMBING) & 1) != 0;
+    public @Nullable net.minecraft.entity.EntityData initialize(net.minecraft.world.ServerWorldAccess world, net.minecraft.world.LocalDifficulty difficulty,
+                                                                net.minecraft.entity.SpawnReason reason, @Nullable net.minecraft.entity.EntityData data, @Nullable NbtCompound nbt) {
+        net.minecraft.entity.EntityData out = super.initialize(world, difficulty, reason, data, nbt);
+        for (var rider : this.getPassengerList()) rider.discard();
+        this.clearStatusEffects();
+        return out;
     }
 
     // ------------------------------------------------------------------ sounds

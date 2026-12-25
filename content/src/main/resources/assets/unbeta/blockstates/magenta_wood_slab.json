@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "unbeta:block/magenta_wood_slab"
+    },
+    "type=double": {
+      "model": "unbeta:block/magenta_wood_planks"
+    },
+    "type=top": {
+      "model": "unbeta:block/magenta_wood_slab_top"
+    }
+  }
+}

@@ -79,7 +79,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "unbeta-content:torch"
+          "name": "unbeta:torch"
         },
         {
           "type": "minecraft:item",

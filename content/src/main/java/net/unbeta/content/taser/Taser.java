@@ -83,10 +83,10 @@ public final class Taser {
 
     private Taser() {}
 
-    public static final Identifier BUZZ_ID = new Identifier("unbeta-content", "taser_buzz");
+    public static final Identifier BUZZ_ID = new Identifier("unbeta", "taser_buzz");
     public static SoundEvent BUZZ;
     public static Item TASER;
-    public static final TagKey<Block> CONDUCTS = TagKey.of(RegistryKeys.BLOCK, new Identifier("unbeta-content", "conducts_taser"));
+    public static final TagKey<Block> CONDUCTS = TagKey.of(RegistryKeys.BLOCK, new Identifier("unbeta", "conducts_taser"));
 
     /** Who can never be stunned, beyond skeletons, Creative and Spectator players (Hunger Games adds out players). */
     public static Predicate<Entity> IMMUNE = e -> false;
@@ -137,7 +137,7 @@ public final class Taser {
 
     public static void register() {
         BUZZ = Registry.register(Registries.SOUND_EVENT, BUZZ_ID, SoundEvent.of(BUZZ_ID));
-        TASER = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "taser"),
+        TASER = Registry.register(Registries.ITEM, new Identifier("unbeta", "taser"),
                 new TaserItem(new Item.Settings().maxDamage(TaserItem.BATTERY_TICKS)));
         net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(net.minecraft.item.ItemGroups.TOOLS)
                 .register(entries -> entries.add(TASER));

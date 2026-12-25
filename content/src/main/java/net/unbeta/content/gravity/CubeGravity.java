@@ -44,10 +44,10 @@ public final class CubeGravity {
     /** Blocks above the top of the world past which the sky kills, as the void does below. */
     public static final int VOID_ABOVE = 12;
     /** To watching players: a locked entity crossed an edge (id, from, to, place, look, motion). */
-    public static final Identifier FOLD_PACKET = new Identifier("unbeta-content", "cube_fold");
+    public static final Identifier FOLD_PACKET = new Identifier("unbeta", "cube_fold");
 
     public static final net.minecraft.registry.RegistryKey<net.minecraft.entity.damage.DamageType> SIDEWAYS_FALL =
-            net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE, new Identifier("unbeta-content", "sideways_fall"));
+            net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE, new Identifier("unbeta", "sideways_fall"));
 
     static void register() {
         GravityComponent.GRAVITY_UPDATE_EVENT.register(CubeGravity::update);
@@ -203,7 +203,7 @@ public final class CubeGravity {
     }
 
     public static final net.minecraft.registry.RegistryKey<net.minecraft.entity.damage.DamageType> TORN_APART =
-            net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE, new Identifier("unbeta-content", "torn_apart"));
+            net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE, new Identifier("unbeta", "torn_apart"));
 
     /**
      * Carrying Heavy Cores of different downs at once pulls a body two ways: it is torn apart, at once, whatever
@@ -239,7 +239,7 @@ public final class CubeGravity {
         }
         if (e instanceof net.minecraft.entity.ItemEntity item && item.getStack().isOf(HeavyCore.ITEM) && e.getWorld() instanceof ServerWorld world) {
             // Told to whoever dropped it, or else to those who could see it go.
-            net.minecraft.text.Text message = net.minecraft.text.Text.translatable("unbeta-content.heavy_core.left");
+            net.minecraft.text.Text message = net.minecraft.text.Text.translatable("unbeta.heavy_core.left");
             if (item.getOwner() instanceof ServerPlayerEntity owner) {
                 owner.sendMessage(message, false);
             } else {

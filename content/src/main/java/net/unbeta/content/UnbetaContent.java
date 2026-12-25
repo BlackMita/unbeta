@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class UnbetaContent implements ModInitializer {
 
-    public static final String MOD_ID = "unbeta-content";
+    public static final String MOD_ID = "unbeta";
     public static final Logger LOG = LoggerFactory.getLogger("UnbetaContent-Main");
 
     public static final Identifier OBSIDIAN_FIRE_ID = new Identifier(MOD_ID, "obsidian_fire");
@@ -78,7 +78,7 @@ public final class UnbetaContent implements ModInitializer {
         // Glowsand: luminous gravity-affected block. Smelts to glowstone.
         net.minecraft.block.Block glowsand = net.minecraft.registry.Registry.register(
                 net.minecraft.registry.Registries.BLOCK,
-                new net.minecraft.util.Identifier("unbeta-content", "glowsand"),
+                new net.minecraft.util.Identifier("unbeta", "glowsand"),
                 new net.unbeta.content.block.GlowsandBlock(
                         net.minecraft.block.AbstractBlock.Settings.create()
                                 .mapColor(net.minecraft.block.MapColor.YELLOW)
@@ -87,7 +87,7 @@ public final class UnbetaContent implements ModInitializer {
                                 .luminance(state -> 15)));
         net.minecraft.item.Item glowsandItem = net.minecraft.registry.Registry.register(
                 net.minecraft.registry.Registries.ITEM,
-                new net.minecraft.util.Identifier("unbeta-content", "glowsand"),
+                new net.minecraft.util.Identifier("unbeta", "glowsand"),
                 new net.minecraft.item.BlockItem(glowsand,
                         new net.minecraft.item.Item.Settings()));
         // Add to creative building blocks tab

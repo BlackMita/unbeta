@@ -15,7 +15,7 @@ import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 
 public final class JackOLanternRegistry {
 
-    public static final String MOD_ID = "unbeta-content";
+    public static final String MOD_ID = "unbeta";
 
     public static UnbetaJackOLanternBlock    UNLIT_BLOCK;
     public static UnbetaLitJackOLanternBlock LIT_BLOCK;

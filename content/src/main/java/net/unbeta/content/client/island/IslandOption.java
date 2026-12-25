@@ -32,13 +32,13 @@ public final class IslandOption {
                 .values(values)
                 .initially(current)
                 .omitKeyText()
-                .tooltip(v -> Tooltip.of(Text.translatable(v == 0 ? "unbeta-content.island.tooltip.off" : "unbeta-content.island.tooltip", v, v * 16)))
-                .build(0, 0, BUTTON, 20, Text.translatable("unbeta-content.island"), (b, v) -> write(creator, v));
+                .tooltip(v -> Tooltip.of(Text.translatable(v == 0 ? "unbeta.island.tooltip.off" : "unbeta.island.tooltip", v, v * 16)))
+                .build(0, 0, BUTTON, 20, Text.translatable("unbeta.island"), (b, v) -> write(creator, v));
         creator.addListener(c -> {
             int now = read(c);
             if (button.getValue() != now && values.contains(now)) button.setValue(now);
         });
-        TextWidget label = new TextWidget(WIDTH - BUTTON, 20, Text.translatable("unbeta-content.island"), MinecraftClient.getInstance().textRenderer).alignLeft();
+        TextWidget label = new TextWidget(WIDTH - BUTTON, 20, Text.translatable("unbeta.island"), MinecraftClient.getInstance().textRenderer).alignLeft();
         GridWidget row = new GridWidget();
         row.add(label, 0, 0, row.copyPositioner().marginLeft(1));
         row.add(button, 0, 1);

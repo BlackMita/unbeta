@@ -1,6 +1,0 @@
-{"variants": {
-  "facing=north": {"model": "unbeta-content:block/endersnail_shell"},
-  "facing=east": {"model": "unbeta-content:block/endersnail_shell", "y": 90},
-  "facing=south": {"model": "unbeta-content:block/endersnail_shell", "y": 180},
-  "facing=west": {"model": "unbeta-content:block/endersnail_shell", "y": 270}
-}}

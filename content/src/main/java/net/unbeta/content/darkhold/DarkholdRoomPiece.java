@@ -29,14 +29,14 @@ import java.util.List;
  * One Darkhold room, placed from a template in structures/darkhold/. Its Data-mode structure
  * blocks are read as markers:
  * <ul>
- *   <li>{@code challenge} - a Guardian Post or one to three Endersnails (see DarkholdChallenges)</li>
+ *   <li>{@code challenge} - a Enderpost or one to three Endersnails (see DarkholdChallenges)</li>
  *   <li>{@code chest <facing>} - a treasury chest (facing is optional, default south)</li>
  *   <li>{@code endgate} - the End Gate platform with the locked vault on top</li>
  * </ul>
  */
 public final class DarkholdRoomPiece extends SimpleStructurePiece {
 
-    public static final Identifier TREASURY_LOOT = new Identifier("unbeta-content", "chests/darkhold_treasury");
+    public static final Identifier TREASURY_LOOT = new Identifier("unbeta", "chests/darkhold_treasury");
 
     public DarkholdRoomPiece(StructureTemplateManager manager, String template, BlockPos pos, BlockRotation rotation) {
         super(Darkhold.ROOM, 0, manager, id(template), id(template).toString(), placement(rotation), pos);
@@ -47,7 +47,7 @@ public final class DarkholdRoomPiece extends SimpleStructurePiece {
     }
 
     static Identifier id(String template) {
-        return new Identifier("unbeta-content", "darkhold/" + template);
+        return new Identifier("unbeta", "darkhold/" + template);
     }
 
     static StructurePlacementData placement(BlockRotation rotation) {

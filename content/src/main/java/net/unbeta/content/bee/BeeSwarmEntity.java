@@ -173,7 +173,7 @@ public class BeeSwarmEntity extends PathAwareEntity {
         if (this.getWorld().isClient || this.isRemoved()) return false;
         if (source.isOf(DamageTypes.OUT_OF_WORLD) || source.isOf(DamageTypes.GENERIC_KILL)) return super.damage(source, amount);
         Entity attacker = source.getAttacker();
-        if (attacker instanceof SpiderEntity spider) {
+        if (attacker instanceof SpiderEntity spider && isSpider(spider)) {
             // Spiders are the only ones that can hurt bees: a bee a bite.
             this.loseBees(1);
             if (this.isAlive()) this.angerAt(spider);
@@ -181,6 +181,11 @@ public class BeeSwarmEntity extends PathAwareEntity {
         }
         if (attacker instanceof LivingEntity living && !(attacker instanceof BeeSwarmEntity)) this.angerAt(living);
         return false;
+    }
+
+    /** Real spiders (big or cave), not the mobs built on them (termites, Endersnails). */
+    static boolean isSpider(Entity e) {
+        return e.getType() == EntityType.SPIDER || e.getType() == EntityType.CAVE_SPIDER;
     }
 
     /** Loses bees: none left, and the swarm is gone. */
@@ -361,7 +366,7 @@ public class BeeSwarmEntity extends PathAwareEntity {
     }
 
     private void sting(LivingEntity who) {
-        float amount = who instanceof SpiderEntity ? 0.25F : 2.0F;   // spiders shrug most of it off
+        float amount = who instanceof SpiderEntity s && isSpider(s) ? 0.25F : 2.0F;   // spiders shrug most of it off
         boolean hurt = who.damage(this.getDamageSources().mobAttack(this), amount);
         if (Boolean.getBoolean("unbeta.beedebug")) org.slf4j.LoggerFactory.getLogger("unbeta-bees").info("swarm {} stings {} hurt {}", this.getId(), who.getName().getString(), hurt);
         if (hurt) {

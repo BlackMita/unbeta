@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "unbeta:darkhold",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "unbeta:per_face",
+    "kind": "darkhold",
+    "spacing": 80,
+    "separation": 36,
+    "salt": 640217943
+  }
+}

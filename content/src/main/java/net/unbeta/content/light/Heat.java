@@ -11,12 +11,12 @@ import net.minecraft.world.WorldView;
 /**
  * Ice and snow melt from heat, not from light. Vanilla melts them in any bright block light;
  * here the light must also come from something hot (torch, Jack o'Lantern, fire, lava,
- * furnace...). Cold lights - tag unbeta-content:cold_light: glowstone, glowsand, glow berries
+ * furnace...). Cold lights - tag unbeta:cold_light: glowstone, glowsand, glow berries
  * and the like - shine just as brightly but melt nothing.
  */
 public final class Heat {
 
-    public static final TagKey<Block> COLD_LIGHT = TagKey.of(RegistryKeys.BLOCK, new Identifier("unbeta-content", "cold_light"));
+    public static final TagKey<Block> COLD_LIGHT = TagKey.of(RegistryKeys.BLOCK, new Identifier("unbeta", "cold_light"));
     private static final int REACH = 4;   // light 15 fades below any melt threshold within 4 blocks
 
     private Heat() {}

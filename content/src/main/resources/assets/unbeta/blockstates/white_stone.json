@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "unbeta:block/white_stone"
+      },
+      {
+        "model": "unbeta:block/white_stone_mirrored"
+      },
+      {
+        "model": "unbeta:block/white_stone",
+        "y": 180
+      },
+      {
+        "model": "unbeta:block/white_stone_mirrored",
+        "y": 180
+      }
+    ]
+  }
+}

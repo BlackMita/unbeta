@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/slab",
-  "textures": {
-    "bottom": "unbeta-content:block/pink_stone",
-    "side": "unbeta-content:block/pink_stone",
-    "top": "unbeta-content:block/pink_stone"
-  }
-}

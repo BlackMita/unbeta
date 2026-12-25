@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Friendlier command autocomplete (on your own game only - nothing about the items changes):
  * - Unbeta's things are suggested from their name alone, like vanilla's: "heavens_arrow"
- *   offers unbeta-content:heavens_arrow without typing "unbeta-content:" first.
+ *   offers unbeta:heavens_arrow without typing "unbeta:" first.
  * - "wood_" finds "wooden_" too: "wood_sw" offers wooden_sword.
  * Kept in its own optional mixin set: if a future game version breaks it, the game still runs
  * and only this nicety is lost.

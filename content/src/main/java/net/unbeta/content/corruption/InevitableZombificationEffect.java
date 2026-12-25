@@ -7,7 +7,7 @@ import net.minecraft.entity.player.PlayerEntity;
 
 /**
  * Does nothing while it counts down; on its final tick it kills. The damage type
- * (data/unbeta-content/damage_type/zombification.json) is tagged to bypass armour,
+ * (data/unbeta/damage_type/zombification.json) is tagged to bypass armour,
  * enchantments, Resistance, shields, invulnerability and totems. Creative and spectator
  * players are spared.
  */

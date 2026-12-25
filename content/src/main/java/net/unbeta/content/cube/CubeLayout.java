@@ -86,7 +86,7 @@ public final class CubeLayout {
                 - (c.x * b.getOffsetX() + c.y * b.getOffsetY() + c.z * b.getOffsetZ());
     }
 
-    /** Names of the faces as players see them (lang keys unbeta-content.cube.face.*). */
+    /** Names of the faces as players see them (lang keys unbeta.cube.face.*). */
     public static final String[] FACE_KEYS = {"top", "east", "bottom", "west", "south", "north"};
 
     /**

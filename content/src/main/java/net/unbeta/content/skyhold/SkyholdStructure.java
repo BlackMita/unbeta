@@ -51,7 +51,7 @@ public final class SkyholdStructure extends Structure {
     }
 
     private static RegistryKey<StructurePool> pool(String path) {
-        return RegistryKey.of(RegistryKeys.TEMPLATE_POOL, new Identifier("unbeta-content", path));
+        return RegistryKey.of(RegistryKeys.TEMPLATE_POOL, new Identifier("unbeta", path));
     }
 
     @Override

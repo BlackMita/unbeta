@@ -13,7 +13,7 @@ import net.minecraft.util.Identifier;
 
 public final class BonePileRegistry {
 
-    public static final String MOD_ID = "unbeta-content";
+    public static final String MOD_ID = "unbeta";
 
     public static BonePileBlock BONE_PILE_BLOCK;
     public static Item BONE_PILE_ITEM;

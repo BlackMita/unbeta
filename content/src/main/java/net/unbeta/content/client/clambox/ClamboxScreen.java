@@ -11,7 +11,7 @@ import net.unbeta.content.clambox.ClamboxScreenHandler;
 public class ClamboxScreen extends HandledScreen<ClamboxScreenHandler> {
 
     private static final Identifier TEXTURE =
-            new Identifier("unbeta-content", "textures/gui/clambox.png");
+            new Identifier("unbeta", "textures/gui/clambox.png");
 
     public ClamboxScreen(ClamboxScreenHandler handler, PlayerInventory inv, Text title) {
         super(handler, inv, title);

@@ -9,11 +9,11 @@ import net.minecraft.world.gen.structure.StructureType;
 /**
  * The Skyhold: Unbeta's second kind of stronghold - a workshop hollowed into a floating island,
  * ringed by smaller islands, between y 200 and y 300. It is its own registered structure
- * (unbeta-content:skyhold), so anything can ask "am I inside a Skyhold?".
+ * (unbeta:skyhold), so anything can ask "am I inside a Skyhold?".
  */
 public final class Skyhold {
 
-    public static final Identifier ID = new Identifier("unbeta-content", "skyhold");
+    public static final Identifier ID = new Identifier("unbeta", "skyhold");
 
     public static StructureType<SkyholdStructure> TYPE;
     public static StructurePieceType ISLAND;
@@ -27,13 +27,13 @@ public final class Skyhold {
         StructureType<SkyholdStructure> type = () -> SkyholdStructure.CODEC;
         TYPE = Registry.register(Registries.STRUCTURE_TYPE, ID, type);
         StructurePieceType.Simple island = SkyholdIslandPiece::new;
-        ISLAND = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta-content", "skyhold_island"), island);
+        ISLAND = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta", "skyhold_island"), island);
         StructurePieceType.Simple chest = SkyholdChestPiece::new;
-        CHEST = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta-content", "skyhold_chest"), chest);
+        CHEST = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta", "skyhold_chest"), chest);
         StructurePieceType.Simple vault = SkyholdVaultPiece::new;
-        VAULT = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta-content", "skyhold_vault"), vault);
+        VAULT = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta", "skyhold_vault"), vault);
         StructurePieceType.Simple undercroft = SkyholdUndercroftPiece::new;
-        UNDERCROFT = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta-content", "skyhold_undercroft"), undercroft);
+        UNDERCROFT = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta", "skyhold_undercroft"), undercroft);
         SkyholdSpawnGuard.register();
     }
 }

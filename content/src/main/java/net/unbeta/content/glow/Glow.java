@@ -42,7 +42,7 @@ public final class Glow {
     private Glow() {}
 
     public static final int LIGHT = 11;
-    public static final Identifier SYNC = new Identifier("unbeta-content", "glow");
+    public static final Identifier SYNC = new Identifier("unbeta", "glow");
     public static final DustParticleEffect SPARKLE = new DustParticleEffect(new Vector3f(1.0F, 0.85F, 0.35F), 0.7F);
 
     /** Glowing positions per server world (read by the lighting thread, so concurrent). */

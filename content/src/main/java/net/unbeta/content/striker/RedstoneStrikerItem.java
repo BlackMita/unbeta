@@ -34,6 +34,6 @@ public class RedstoneStrikerItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(Text.translatable("item.unbeta-content.redstone_striker.tooltip").formatted(Formatting.GRAY));
+        tooltip.add(Text.translatable("item.unbeta.redstone_striker.tooltip").formatted(Formatting.GRAY));
     }
 }

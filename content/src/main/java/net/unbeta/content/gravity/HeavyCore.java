@@ -45,14 +45,14 @@ public final class HeavyCore {
     public static Item ITEM;
 
     public static void register() {
-        BLOCK = Registry.register(Registries.BLOCK, new Identifier("unbeta-content", "heavy_core"),
+        BLOCK = Registry.register(Registries.BLOCK, new Identifier("unbeta", "heavy_core"),
                 new HeavyCoreBlock(AbstractBlock.Settings.create()
                         .mapColor(MapColor.IRON_GRAY)
                         .strength(10.0F, 1200.0F)
                         .sounds(BlockSoundGroup.NETHERITE)
                         .pistonBehavior(PistonBehavior.NORMAL)
                         .nonOpaque()));
-        ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "heavy_core"),
+        ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta", "heavy_core"),
                 new HeavyCoreItem(BLOCK, new Item.Settings().maxCount(1)));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> entries.add(ITEM));
         CubeGravity.register();

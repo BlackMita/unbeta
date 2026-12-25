@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:stripped_oak_log",
+    "minecraft:stripped_birch_log",
+    "minecraft:stripped_spruce_log",
+    "unbeta:white_stripped_log",
+    "unbeta:orange_stripped_log",
+    "unbeta:magenta_stripped_log",
+    "unbeta:light_blue_stripped_log",
+    "unbeta:yellow_stripped_log",
+    "unbeta:lime_stripped_log",
+    "unbeta:pink_stripped_log",
+    "unbeta:gray_stripped_log",
+    "unbeta:light_gray_stripped_log",
+    "unbeta:cyan_stripped_log",
+    "unbeta:purple_stripped_log",
+    "unbeta:blue_stripped_log",
+    "unbeta:brown_stripped_log",
+    "unbeta:green_stripped_log",
+    "unbeta:red_stripped_log",
+    "unbeta:black_stripped_log"
+  ]
+}

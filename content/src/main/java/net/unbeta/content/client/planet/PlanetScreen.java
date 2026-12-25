@@ -99,7 +99,7 @@ public final class PlanetScreen extends Screen {
     private static final int ROW = 11;
 
     public PlanetScreen(CreateWorldScreen parent, ChunkGenerator template, DynamicRegistryManager registries) {
-        super(Text.translatable("unbeta-content.planet.title"));
+        super(Text.translatable("unbeta.planet.title"));
         this.parent = parent;
         this.creator = parent.getWorldCreator();
         this.template = template;
@@ -131,13 +131,13 @@ public final class PlanetScreen extends Screen {
             this.typingTicks = TYPING_PAUSE;
         });
         this.addDrawableChild(this.seedBox);
-        this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta-content.planet.random"), b -> {
+        this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta.planet.random"), b -> {
             this.stopSearch();
             this.seedBox.setText(String.valueOf(new Random().nextLong()));
             this.typingTicks = 0;
-        }).dimensions(left + 174, y, 66, 20).tooltip(Tooltip.of(Text.translatable("unbeta-content.planet.random.tooltip"))).build());
+        }).dimensions(left + 174, y, 66, 20).tooltip(Tooltip.of(Text.translatable("unbeta.planet.random.tooltip"))).build());
 
-        this.searchButton = this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta-content.planet.search"), b -> this.toggleSearch())
+        this.searchButton = this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta.planet.search"), b -> this.toggleSearch())
                 .dimensions(left + 244, y, 66, 20).build());
         this.updateSearchButton();
         List<Integer> sizes = new ArrayList<>();
@@ -148,24 +148,24 @@ public final class PlanetScreen extends Screen {
         }
         int y2 = y + 24;
         this.addDrawableChild(CyclingButtonWidget.<Integer>builder(PlanetScreen::sizeLabel).values(sizes).initially(this.chunks)
-                .tooltip(v -> Tooltip.of(Text.translatable("unbeta-content.cube.tooltip", v, v * 16)))
-                .build(left, y2, 150, 20, Text.translatable("unbeta-content.planet.size"), (b, v) -> {
+                .tooltip(v -> Tooltip.of(Text.translatable("unbeta.cube.tooltip", v, v * 16)))
+                .build(left, y2, 150, 20, Text.translatable("unbeta.planet.size"), (b, v) -> {
                     this.chunks = v;
                     this.stopSearch();
                     this.remap();
                 }));
-        this.addDrawableChild(CyclingButtonWidget.<CubePresets.Preset>builder(p -> Text.translatable("unbeta-content.planet.type." + p.id))
+        this.addDrawableChild(CyclingButtonWidget.<CubePresets.Preset>builder(p -> Text.translatable("unbeta.planet.type." + p.id))
                 .values(CubePresets.Preset.values()).initially(this.preset)
-                .tooltip(p -> Tooltip.of(Text.translatable("unbeta-content.planet.type." + p.id + ".tooltip")))
-                .build(left + 160, y2, 150, 20, Text.translatable("unbeta-content.planet.type"), (b, v) -> {
+                .tooltip(p -> Tooltip.of(Text.translatable("unbeta.planet.type." + p.id + ".tooltip")))
+                .build(left + 160, y2, 150, 20, Text.translatable("unbeta.planet.type"), (b, v) -> {
                     this.preset = v;
                     this.stopSearch();
                     this.remap();
                 }));
         int y3 = y2 + 24;
-        this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta-content.planet.quick"), b -> {
+        this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta.planet.quick"), b -> {
             if (this.client != null) this.client.setScreen(new PlanetQuickScreen(this));
-        }).dimensions(left, y3, 150, 20).tooltip(Tooltip.of(Text.translatable("unbeta-content.planet.quick.tooltip"))).build());
+        }).dimensions(left, y3, 150, 20).tooltip(Tooltip.of(Text.translatable("unbeta.planet.quick.tooltip"))).build());
         this.addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> this.done()).dimensions(left + 160, y3, 74, 20).build());
         this.addDrawableChild(ButtonWidget.builder(ScreenTexts.CANCEL, b -> this.close()).dimensions(left + 236, y3, 74, 20).build());
         if (this.map == null) this.remap();
@@ -173,7 +173,7 @@ public final class PlanetScreen extends Screen {
 
     private static Text sizeLabel(int chunks) {
         String key = CubeSizes.keyOf(chunks);
-        return key == null ? Text.literal(String.valueOf(chunks)) : Text.translatable("unbeta-content.cube.size." + key);
+        return key == null ? Text.literal(String.valueOf(chunks)) : Text.translatable("unbeta.cube.size." + key);
     }
 
     /** Starts mapping the planet of the current seed and size (stopping any mapping under way). */
@@ -247,10 +247,10 @@ public final class PlanetScreen extends Screen {
     private void updateSearchButton() {
         if (this.searchButton == null) return;
         boolean running = this.search != null && this.search.running();
-        this.searchButton.setMessage(Text.translatable(running ? "unbeta-content.planet.stop" : "unbeta-content.planet.search"));
+        this.searchButton.setMessage(Text.translatable(running ? "unbeta.planet.stop" : "unbeta.planet.search"));
         this.searchButton.active = running || this.anyMarked();
-        this.searchButton.setTooltip(Tooltip.of(Text.translatable(this.searchButton.active ? "unbeta-content.planet.search.tooltip"
-                : "unbeta-content.planet.search.none")));
+        this.searchButton.setTooltip(Tooltip.of(Text.translatable(this.searchButton.active ? "unbeta.planet.search.tooltip"
+                : "unbeta.planet.search.none")));
     }
 
     private void done() {
@@ -305,7 +305,7 @@ public final class PlanetScreen extends Screen {
             this.drawStructures(ctx, m);
             this.drawProgress(ctx, m);
         }
-        ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.seed"), this.width / 2 - 155, this.height - BOTTOM + 12, DIM);
+        ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta.planet.seed"), this.width / 2 - 155, this.height - BOTTOM + 12, DIM);
         super.render(ctx, mouseX, mouseY, delta);
     }
 
@@ -381,7 +381,7 @@ public final class PlanetScreen extends Screen {
 
     private void drawBiomes(DrawContext ctx, PlanetMap m) {
         int x = GAP, y = TOP;
-        ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.biomes").formatted(Formatting.UNDERLINE), x, y, WHITE);
+        ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta.planet.biomes").formatted(Formatting.UNDERLINE), x, y, WHITE);
         List<RegistryEntry<Biome>> palette;
         boolean[] present = m.present;
         synchronized (m.palette) {
@@ -418,11 +418,11 @@ public final class PlanetScreen extends Screen {
 
     private void drawStructures(DrawContext ctx, PlanetMap m) {
         int x = this.width - GAP - SIDE, y = TOP;
-        ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.structures").formatted(Formatting.UNDERLINE), x, y, WHITE);
+        ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta.planet.structures").formatted(Formatting.UNDERLINE), x, y, WHITE);
         Map<RegistryKey<StructureSet>, PlanetSampler.Found> found = m.structures;
         List<RegistryKey<StructureSet>> kinds = m.structureKinds;
         if (kinds.isEmpty()) {
-            ctx.drawText(this.textRenderer, Text.translatable("unbeta-content.planet.waiting"), x, y + 14, GREY, false);
+            ctx.drawText(this.textRenderer, Text.translatable("unbeta.planet.waiting"), x, y + 14, GREY, false);
             return;
         }
         int k = 0;
@@ -441,21 +441,21 @@ public final class PlanetScreen extends Screen {
             ctx.drawText(this.textRenderer, num, x + SIDE - this.textRenderer.getWidth(num), yy, count > 0 ? WHITE : GREY, count > 0);
         }
         int yy = y + 14 + k * 11 + 4;
-        for (var line : this.textRenderer.wrapLines(Text.translatable("unbeta-content.planet.structures.note"), SIDE)) {
+        for (var line : this.textRenderer.wrapLines(Text.translatable("unbeta.planet.structures.note"), SIDE)) {
             ctx.drawText(this.textRenderer, line, x, yy, GREY, false);
             yy += 10;
         }
         // Which kind of hold each face has (one kind a face).
         yy += 6;
         var holdFaces = CubeHolds.holdFaces(m.layout, m.seed);
-        ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.holds").formatted(Formatting.UNDERLINE), x, yy, 0xFFD080);
+        ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta.planet.holds").formatted(Formatting.UNDERLINE), x, yy, 0xFFD080);
         yy += 12;
         for (CubeHolds.Kind kind : CubeHolds.Kind.values()) {
             if (!kind.hold()) continue;
             Integer face = holdFaces.get(kind);
-            Text line = face != null ? Text.translatable("unbeta-content.planet.holds." + kind.id,
-                    Text.translatable("unbeta-content.cube.face." + CubeLayout.FACE_KEYS[face]))
-                    : Text.translatable("unbeta-content.planet.holds.too_small." + kind.id);
+            Text line = face != null ? Text.translatable("unbeta.planet.holds." + kind.id,
+                    Text.translatable("unbeta.cube.face." + CubeLayout.FACE_KEYS[face]))
+                    : Text.translatable("unbeta.planet.holds.too_small." + kind.id);
             for (var l : this.textRenderer.wrapLines(line, SIDE)) {
                 ctx.drawText(this.textRenderer, l, x, yy, 0xE0C8A0, false);
                 yy += 10;
@@ -496,7 +496,7 @@ public final class PlanetScreen extends Screen {
     }
 
     static Text structureName(RegistryKey<StructureSet> key) {
-        String k = "unbeta-content.planet.structure." + key.getValue().getNamespace() + "." + key.getValue().getPath();
+        String k = "unbeta.planet.structure." + key.getValue().getNamespace() + "." + key.getValue().getPath();
         String path = key.getValue().getPath().replace('_', ' ');
         return Text.translatableWithFallback(k, Character.toUpperCase(path.charAt(0)) + path.substring(1));
     }
@@ -506,15 +506,15 @@ public final class PlanetScreen extends Screen {
         Text text = null;
         PlanetSearch s = this.search;
         if (s != null && s.running()) {
-            ctx.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.searching", s.tried.get()), cx, y, 0xFFFF80);
+            ctx.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("unbeta.planet.searching", s.tried.get()), cx, y, 0xFFFF80);
             return;
         }
-        if (s != null && s.failed) text = Text.translatable("unbeta-content.planet.failed");
-        else if (s != null && s.foundOne() && m.biomesDone() && m.structures != null) text = Text.translatable("unbeta-content.planet.found", s.tried.get());
-        else if (m.failed) text = Text.translatable("unbeta-content.planet.failed");
-        else if (!m.biomesDone()) text = Text.translatable("unbeta-content.planet.mapping", m.done.get() * 100 / Math.max(1, m.total()));
-        else if (m.structures == null) text = Text.translatable("unbeta-content.planet.mapping_structures");
-        else text = Text.translatable("unbeta-content.planet.idle");
+        if (s != null && s.failed) text = Text.translatable("unbeta.planet.failed");
+        else if (s != null && s.foundOne() && m.biomesDone() && m.structures != null) text = Text.translatable("unbeta.planet.found", s.tried.get());
+        else if (m.failed) text = Text.translatable("unbeta.planet.failed");
+        else if (!m.biomesDone()) text = Text.translatable("unbeta.planet.mapping", m.done.get() * 100 / Math.max(1, m.total()));
+        else if (m.structures == null) text = Text.translatable("unbeta.planet.mapping_structures");
+        else text = Text.translatable("unbeta.planet.idle");
         ctx.drawCenteredTextWithShadow(this.textRenderer, text, cx, y, DIM);
     }
 

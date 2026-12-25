@@ -40,7 +40,7 @@ import net.unbeta.content.skyhold.SkyholdSpace;
  */
 public class GoldreathEntity extends GhastEntity {
 
-    public static final TagKey<Structure> SKYHOLDS = TagKey.of(RegistryKeys.STRUCTURE, new Identifier("unbeta-content", "skyholds"));
+    public static final TagKey<Structure> SKYHOLDS = TagKey.of(RegistryKeys.STRUCTURE, new Identifier("unbeta", "skyholds"));
 
     private static final int LIGHTNING_COOLDOWN = 100;   // ticks
     private static final double UNDER_RADIUS = 4.0;      // blocks, horizontally

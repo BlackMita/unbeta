@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "unbeta:block/blue_stone_slab"
+    },
+    "type=double": {
+      "model": "unbeta:block/blue_stone"
+    },
+    "type=top": {
+      "model": "unbeta:block/blue_stone_slab_top"
+    }
+  }
+}

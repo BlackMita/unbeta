@@ -1,0 +1,32 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "unbeta:skyhold/workhouse",
+        "processors": "unbeta:skyhold_rooms",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "unbeta:skyhold/watchtower",
+        "processors": "unbeta:skyhold_rooms",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "unbeta:skyhold/chimney",
+        "processors": "unbeta:skyhold_rooms",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

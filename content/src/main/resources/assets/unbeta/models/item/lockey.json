@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "unbeta:item/lockey" },
+  "overrides": [
+    {
+      "predicate": { "unbeta:bound": 1 },
+      "model": "unbeta:item/lockey_bound"
+    }
+  ]
+}

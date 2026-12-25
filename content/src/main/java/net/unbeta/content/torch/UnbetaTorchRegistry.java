@@ -15,7 +15,7 @@ import net.minecraft.util.math.Direction;
 
 public final class UnbetaTorchRegistry {
 
-    public static final String MOD_ID = "unbeta-content";
+    public static final String MOD_ID = "unbeta";
 
     public static UnbetaTorchBlock TORCH;
     public static UnbetaWallTorchBlock WALL_TORCH;

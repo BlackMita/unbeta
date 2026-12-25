@@ -100,7 +100,7 @@ final class Moves {
 
     static boolean boomSpore(ItemStack s) {
         Identifier i = id(s);
-        return i.getNamespace().equals("unbeta-content") && i.getPath().equals("boom_spore");
+        return i.getNamespace().equals("unbeta") && i.getPath().equals("boom_spore");
     }
 
     /** A plain full block it can wall itself in with. */

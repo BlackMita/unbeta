@@ -35,7 +35,7 @@ public final class DiamondRepair {
 
     private DiamondRepair() {}
 
-    public static final Identifier SYNC = new Identifier("unbeta-content", "diamond_uses");
+    public static final Identifier SYNC = new Identifier("unbeta", "diamond_uses");
     /** Slower to mine per point of durability mended. */
     private static final float PER_POINT = 0.024F;
     /** The durability bar is 13 notches long: each click mends one. */

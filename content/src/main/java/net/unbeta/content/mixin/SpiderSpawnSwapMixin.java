@@ -27,7 +27,7 @@ public abstract class SpiderSpawnSwapMixin {
                                   NbtCompound entityNbt, CallbackInfoReturnable<EntityData> cir) {
         if (spawnReason != SpawnReason.NATURAL) return;
         SpiderEntity self = (SpiderEntity)(Object)this;
-        if (self instanceof CaveSpiderEntity) return;
+        if (self.getType() != net.minecraft.entity.EntityType.SPIDER) return;   // big spiders only
         if (self.getRandom().nextInt(SpiderBabies.SWAP_ODDS) != 0) return;
         self.addCommandTag(SpiderBabies.SWAP_TAG);
     }

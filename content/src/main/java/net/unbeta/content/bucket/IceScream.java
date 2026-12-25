@@ -32,7 +32,7 @@ import java.util.WeakHashMap;
  */
 public final class IceScream {
 
-    public static final Identifier SOUND_ID = new Identifier("unbeta-content", "ice_scream");
+    public static final Identifier SOUND_ID = new Identifier("unbeta", "ice_scream");
     public static SoundEvent SOUND;
 
     /** How long the eater stays frozen. */

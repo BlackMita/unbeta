@@ -33,13 +33,13 @@ public final class CubeOption {
                 .values(values)
                 .initially(current)
                 .omitKeyText()
-                .tooltip(v -> Tooltip.of(Text.translatable("unbeta-content.cube.tooltip", v, v * 16)))
-                .build(0, 0, BUTTON, 20, Text.translatable("unbeta-content.cube"), (b, v) -> write(creator, v));
+                .tooltip(v -> Tooltip.of(Text.translatable("unbeta.cube.tooltip", v, v * 16)))
+                .build(0, 0, BUTTON, 20, Text.translatable("unbeta.cube"), (b, v) -> write(creator, v));
         creator.addListener(c -> {
             int now = read(c);
             if (button.getValue() != now && values.contains(now)) button.setValue(now);
         });
-        TextWidget label = new TextWidget(WIDTH - BUTTON, 20, Text.translatable("unbeta-content.cube"), MinecraftClient.getInstance().textRenderer).alignLeft();
+        TextWidget label = new TextWidget(WIDTH - BUTTON, 20, Text.translatable("unbeta.cube"), MinecraftClient.getInstance().textRenderer).alignLeft();
         GridWidget row = new GridWidget();
         row.add(label, 0, 0, row.copyPositioner().marginLeft(1));
         row.add(button, 0, 1);
@@ -50,8 +50,8 @@ public final class CubeOption {
     public static GridWidget pregenRow(WorldCreator creator) {
         CyclingButtonWidget<Boolean> button = CyclingButtonWidget.onOffBuilder(creator.getGameRules().getBoolean(Cube.PREGEN_RULE))
                 .omitKeyText()
-                .tooltip(v -> Tooltip.of(Text.translatable("unbeta-content.cube.pregen.tooltip")))
-                .build(0, 0, BUTTON, 20, Text.translatable("unbeta-content.cube.pregen"), (b, v) -> {
+                .tooltip(v -> Tooltip.of(Text.translatable("unbeta.cube.pregen.tooltip")))
+                .build(0, 0, BUTTON, 20, Text.translatable("unbeta.cube.pregen"), (b, v) -> {
                     GameRules rules = creator.getGameRules();
                     rules.get(Cube.PREGEN_RULE).set(v, null);
                     creator.setGameRules(rules);
@@ -60,7 +60,7 @@ public final class CubeOption {
             boolean now = c.getGameRules().getBoolean(Cube.PREGEN_RULE);
             if (button.getValue() != now) button.setValue(now);
         });
-        TextWidget label = new TextWidget(WIDTH - BUTTON, 20, Text.translatable("unbeta-content.cube.pregen"), MinecraftClient.getInstance().textRenderer).alignLeft();
+        TextWidget label = new TextWidget(WIDTH - BUTTON, 20, Text.translatable("unbeta.cube.pregen"), MinecraftClient.getInstance().textRenderer).alignLeft();
         GridWidget row = new GridWidget();
         row.add(label, 0, 0, row.copyPositioner().marginLeft(1));
         row.add(button, 0, 1);
@@ -70,7 +70,7 @@ public final class CubeOption {
     private static Text label(int chunks) {
         String key = CubeSizes.keyOf(chunks);
         return key == null ? Text.literal(String.valueOf(chunks))
-                : Text.translatable("unbeta-content.cube.size." + key).append(Text.literal(" (" + chunks + ")"));
+                : Text.translatable("unbeta.cube.size." + key).append(Text.literal(" (" + chunks + ")"));
     }
 
     private static int read(WorldCreator creator) {

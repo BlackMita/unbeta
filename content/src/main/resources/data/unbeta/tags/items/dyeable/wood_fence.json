@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:oak_fence",
+    "unbeta:white_wood_fence",
+    "unbeta:orange_wood_fence",
+    "unbeta:magenta_wood_fence",
+    "unbeta:light_blue_wood_fence",
+    "unbeta:yellow_wood_fence",
+    "unbeta:lime_wood_fence",
+    "unbeta:pink_wood_fence",
+    "unbeta:gray_wood_fence",
+    "unbeta:light_gray_wood_fence",
+    "unbeta:cyan_wood_fence",
+    "unbeta:purple_wood_fence",
+    "unbeta:blue_wood_fence",
+    "unbeta:brown_wood_fence",
+    "unbeta:green_wood_fence",
+    "unbeta:red_wood_fence",
+    "unbeta:black_wood_fence"
+  ]
+}

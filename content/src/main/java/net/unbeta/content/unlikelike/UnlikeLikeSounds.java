@@ -16,7 +16,7 @@ public final class UnlikeLikeSounds {
     private UnlikeLikeSounds() {}
 
     private static SoundEvent reg(String name) {
-        Identifier id = new Identifier("unbeta-content", "mob.unlike_like." + name);
+        Identifier id = new Identifier("unbeta", "mob.unlike_like." + name);
         return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
     }
 

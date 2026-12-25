@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "unbeta:block/blue_wood_planks",
+    "side": "unbeta:block/blue_wood_planks",
+    "top": "unbeta:block/blue_wood_planks"
+  }
+}

@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/slab",
-  "textures": {
-    "bottom": "unbeta-content:block/red_stone",
-    "side": "unbeta-content:block/red_stone",
-    "top": "unbeta-content:block/red_stone"
-  }
-}

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "unbeta:block/green_stone"
+      },
+      {
+        "model": "unbeta:block/green_stone_mirrored"
+      },
+      {
+        "model": "unbeta:block/green_stone",
+        "y": 180
+      },
+      {
+        "model": "unbeta:block/green_stone_mirrored",
+        "y": 180
+      }
+    ]
+  }
+}

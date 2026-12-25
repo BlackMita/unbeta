@@ -1,7 +1,7 @@
 {
   "dimensions": {
     "minecraft:overworld": {
-      "type": "unbeta-content:cube_overworld",
+      "type": "unbeta:cube_overworld",
       "generator": {
         "type": "moderner_beta:moderner_beta",
         "biome_source": {
@@ -16,7 +16,7 @@
         "provider_settings": {
           "moderner_beta:preset": "moderner_beta:beta"
         },
-        "settings": "unbeta-content:cube"
+        "settings": "unbeta:cube"
       }
     },
     "minecraft:the_end": {

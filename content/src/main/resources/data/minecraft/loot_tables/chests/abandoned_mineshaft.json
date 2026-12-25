@@ -235,7 +235,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "unbeta-content:torch",
+          "name": "unbeta:torch",
           "weight": 15
         }
       ],

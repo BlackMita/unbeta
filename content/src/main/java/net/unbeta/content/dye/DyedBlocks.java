@@ -80,7 +80,7 @@ public final class DyedBlocks {
     private DyedBlocks() {}
 
     private static Identifier id(String path) {
-        return new Identifier("unbeta-content", path);
+        return new Identifier("unbeta", path);
     }
 
     public static Entry entry(Block block) {

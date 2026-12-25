@@ -12,7 +12,7 @@ import net.minecraft.world.gen.GenerationStep;
 /** Registers the cave minecart and adds it to every overworld biome's underground decoration. */
 public final class CaveMinecarts {
 
-    public static final Identifier ID = new Identifier("unbeta-content", "cave_minecart");
+    public static final Identifier ID = new Identifier("unbeta", "cave_minecart");
 
     private CaveMinecarts() {}
 

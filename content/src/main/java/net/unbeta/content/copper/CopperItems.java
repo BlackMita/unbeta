@@ -17,9 +17,9 @@ public final class CopperItems {
 
     public static void register() {
         COPPER_NUGGET = Registry.register(Registries.ITEM,
-                new Identifier("unbeta-content", "copper_nugget"), new Item(new Item.Settings()));
+                new Identifier("unbeta", "copper_nugget"), new Item(new Item.Settings()));
         COPPER_WIRE = Registry.register(Registries.ITEM,
-                new Identifier("unbeta-content", "copper_wire"), new Item(new Item.Settings()));
+                new Identifier("unbeta", "copper_wire"), new Item(new Item.Settings()));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> {
             entries.add(COPPER_NUGGET);
             entries.add(COPPER_WIRE);

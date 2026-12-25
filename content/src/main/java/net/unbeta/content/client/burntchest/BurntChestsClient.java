@@ -26,7 +26,7 @@ public final class BurntChestsClient {
 
     private static SpriteIdentifier sprite(String name) {
         return new SpriteIdentifier(TexturedRenderLayers.CHEST_ATLAS_TEXTURE,
-                new Identifier("unbeta-content", "entity/chest/" + name));
+                new Identifier("unbeta", "entity/chest/" + name));
     }
 
     public static SpriteIdentifier forType(ChestType type) {

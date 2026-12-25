@@ -14,7 +14,7 @@ import net.minecraft.world.gen.feature.PlacedFeature;
 
 public final class RailRegistry {
 
-    public static final String MOD_ID = "unbeta-content";
+    public static final String MOD_ID = "unbeta";
     public static final Identifier FEATURE_ID = new Identifier(MOD_ID, "rail_segment");
 
     public static final RegistryKey<PlacedFeature> PLACED_KEY =

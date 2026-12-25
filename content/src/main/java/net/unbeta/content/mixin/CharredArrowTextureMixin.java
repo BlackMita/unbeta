@@ -16,7 +16,7 @@ public abstract class CharredArrowTextureMixin {
 
     @Unique
     private static final Identifier UNBETA_CHARRED =
-            new Identifier("unbeta-content", "textures/entity/projectiles/charred_arrow.png");
+            new Identifier("unbeta", "textures/entity/projectiles/charred_arrow.png");
 
     @Inject(method = "getTexture(Lnet/minecraft/entity/projectile/ArrowEntity;)Lnet/minecraft/util/Identifier;",
             at = @At("HEAD"), cancellable = true)

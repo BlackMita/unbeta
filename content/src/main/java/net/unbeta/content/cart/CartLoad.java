@@ -86,7 +86,7 @@ public final class CartLoad {
         if (state.hasBlockEntity()) return false;
         if (b instanceof SlabBlock || b instanceof StairsBlock || b instanceof LanternBlock) return true;
         net.minecraft.util.Identifier id = Registries.BLOCK.getId(b);
-        if (id.getNamespace().equals("unbeta-content") && id.getPath().contains("heavy_core")) return false;
+        if (id.getNamespace().equals("unbeta") && id.getPath().contains("heavy_core")) return false;
         return state.isFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
     }
 

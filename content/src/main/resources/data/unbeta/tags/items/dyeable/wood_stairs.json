@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:oak_stairs",
+    "unbeta:white_wood_stairs",
+    "unbeta:orange_wood_stairs",
+    "unbeta:magenta_wood_stairs",
+    "unbeta:light_blue_wood_stairs",
+    "unbeta:yellow_wood_stairs",
+    "unbeta:lime_wood_stairs",
+    "unbeta:pink_wood_stairs",
+    "unbeta:gray_wood_stairs",
+    "unbeta:light_gray_wood_stairs",
+    "unbeta:cyan_wood_stairs",
+    "unbeta:purple_wood_stairs",
+    "unbeta:blue_wood_stairs",
+    "unbeta:brown_wood_stairs",
+    "unbeta:green_wood_stairs",
+    "unbeta:red_wood_stairs",
+    "unbeta:black_wood_stairs"
+  ]
+}

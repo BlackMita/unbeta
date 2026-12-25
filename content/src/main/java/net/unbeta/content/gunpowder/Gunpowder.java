@@ -53,7 +53,7 @@ public final class Gunpowder {
 
     public static GunpowderTrailBlock TRAIL;
     /** Blocks it can break even though they resist blasts as much as cobblestone does. */
-    public static final TagKey<Block> BREAKABLE = TagKey.of(RegistryKeys.BLOCK, new Identifier("unbeta-content", "gunpowder_breakable"));
+    public static final TagKey<Block> BREAKABLE = TagKey.of(RegistryKeys.BLOCK, new Identifier("unbeta", "gunpowder_breakable"));
     private static final float BLAST_PROOF = 6.0F;   // cobblestone's blast resistance, and up
     private static final int SPREAD_TICKS = 4, BLAST_TICKS = 10;
     private static final float MAX_DAMAGE = 4.0F, REACH = 2.0F;
@@ -63,7 +63,7 @@ public final class Gunpowder {
     private static final Map<ServerWorld, Map<BlockPos, Fuse>> FUSES = new HashMap<>();
 
     public static void register() {
-        TRAIL = Registry.register(Registries.BLOCK, new Identifier("unbeta-content", "gunpowder_trail"),
+        TRAIL = Registry.register(Registries.BLOCK, new Identifier("unbeta", "gunpowder_trail"),
                 new GunpowderTrailBlock(AbstractBlock.Settings.create().noCollision().breakInstantly().nonOpaque()
                         .sounds(BlockSoundGroup.SAND).pistonBehavior(PistonBehavior.DESTROY)));
 

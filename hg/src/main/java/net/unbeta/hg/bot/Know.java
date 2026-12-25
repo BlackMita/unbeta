@@ -218,7 +218,7 @@ final class Know {
             switch (stage) {
                 case 0 -> {   // a bucket
                     if (b.has(Moves::emptyBucket)) { stage = 1; craft = null; return RUNNING; }
-                    if (craft == null) craft = new Orders.Craft(Registries.ITEM.get(new Identifier("unbeta-content", "wood_bucket")));
+                    if (craft == null) craft = new Orders.Craft(Registries.ITEM.get(new Identifier("unbeta", "wood_bucket")));
                     return Needs.craft(br, craft) == FAILED ? FAILED : RUNNING;
                 }
                 case 1 -> {   // a furnace
@@ -348,7 +348,7 @@ final class Know {
 
         public Outcome tick(Brain br) {
             Body b = br.body;
-            Block torch = Registries.BLOCK.get(new Identifier("unbeta-content", "torch"));
+            Block torch = Registries.BLOCK.get(new Identifier("unbeta", "torch"));
             switch (stage) {
                 case 0 -> {   // set the dying torch down
                     int slot = litTorchSlot(b);

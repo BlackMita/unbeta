@@ -50,7 +50,7 @@ public final class CopperChainmail {
     }
 
     private static Item item(String name, ArmorItem.Type type) {
-        return Registry.register(Registries.ITEM, new Identifier("unbeta-content", name), new ArmorItem(MATERIAL, type, new Item.Settings()));
+        return Registry.register(Registries.ITEM, new Identifier("unbeta", name), new ArmorItem(MATERIAL, type, new Item.Settings()));
     }
 
     /** Is this one wearing at least one piece of copper chainmail? */

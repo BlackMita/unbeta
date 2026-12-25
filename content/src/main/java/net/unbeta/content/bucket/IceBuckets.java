@@ -20,7 +20,7 @@ public final class IceBuckets {
     private IceBuckets() {}
 
     private static Item reg(String name, Item item) {
-        return Registry.register(Registries.ITEM, new Identifier("unbeta-content", name), item);
+        return Registry.register(Registries.ITEM, new Identifier("unbeta", name), item);
     }
 
     public static void register() {

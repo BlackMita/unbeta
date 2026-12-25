@@ -41,7 +41,7 @@ public final class RedstoneStriker {
     private static volatile boolean any;
 
     public static void register() {
-        ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "redstone_striker"),
+        ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta", "redstone_striker"),
                 new RedstoneStrikerItem(new Item.Settings().maxDamage(32)));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.REDSTONE).register(entries -> entries.add(ITEM));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> entries.add(ITEM));

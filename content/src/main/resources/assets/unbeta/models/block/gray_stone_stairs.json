@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "unbeta:block/gray_stone",
+    "side": "unbeta:block/gray_stone",
+    "top": "unbeta:block/gray_stone"
+  }
+}

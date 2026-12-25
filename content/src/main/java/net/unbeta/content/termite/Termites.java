@@ -38,18 +38,20 @@ public final class Termites {
     static final int FROM_WOOD = 40;
 
     public static void register() {
-        TERMITE = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta-content", "termite"),
+        TERMITE = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta", "termite"),
                 FabricEntityTypeBuilder.<TermiteEntity>create(SpawnGroup.CREATURE, TermiteEntity::new)
                         .dimensions(EntityDimensions.fixed(0.4F, 0.3F)).trackRangeChunks(6).build());
         FabricDefaultAttributeRegistry.register(TERMITE, TermiteEntity.createAttributes());
-        SPAWN_EGG = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "termite_spawn_egg"),
+        SPAWN_EGG = Registry.register(Registries.ITEM, new Identifier("unbeta", "termite_spawn_egg"),
                 new SpawnEggItem(TERMITE, 0x8B5A3C, 0xD8B48C, new Item.Settings()));
         net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(e -> e.add(SPAWN_EGG));
 
         // Now and then by day, in little groups, as other animals do.
         SpawnRestriction.register(TERMITE, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
                 (type, world, reason, pos, random) -> {
-                    if (reason == SpawnReason.NATURAL || reason == SpawnReason.CHUNK_GENERATION) {
+                    // Not while the world is being made: built on the spider, a termite reaches past the new chunk then.
+                    if (reason == SpawnReason.CHUNK_GENERATION) return false;
+                    if (reason == SpawnReason.NATURAL) {
                         if (!world.toServerWorld().isDay()) return false;
                         if (world.getLightLevel(LightType.SKY, pos) < 8) return false;
                     }

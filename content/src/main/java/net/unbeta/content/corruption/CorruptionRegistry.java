@@ -21,7 +21,7 @@ public final class CorruptionRegistry {
     private CorruptionRegistry() {}
 
     private static Identifier id(String path) {
-        return new Identifier("unbeta-content", path);
+        return new Identifier("unbeta", path);
     }
 
     public static void register() {

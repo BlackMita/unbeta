@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/chain",
+  "textures": {
+    "particle": "unbeta:block/copper_chain",
+    "all": "unbeta:block/copper_chain"
+  }
+}

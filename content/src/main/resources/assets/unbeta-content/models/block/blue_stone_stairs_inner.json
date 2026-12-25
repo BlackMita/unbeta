@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/inner_stairs",
-  "textures": {
-    "bottom": "unbeta-content:block/blue_stone",
-    "side": "unbeta-content:block/blue_stone",
-    "top": "unbeta-content:block/blue_stone"
-  }
-}

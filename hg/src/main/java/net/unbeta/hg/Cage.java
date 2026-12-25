@@ -150,7 +150,7 @@ public final class Cage {
     private static void draft(ServerWorld world) {
         BlockState brick = Blocks.STONE_BRICKS.getDefaultState();
         BlockState bars = Blocks.IRON_BARS.getDefaultState();
-        Block glowsand = Registries.BLOCK.get(new Identifier("unbeta-content", "glowsand"));
+        Block glowsand = Registries.BLOCK.get(new Identifier("unbeta", "glowsand"));
         int last = SIZE - 1;
         for (int x = 0; x < SIZE; x++) for (int z = 0; z < SIZE; z++) {
             boolean lamp = (x == 4 || x == 11) && (z == 4 || z == 11);

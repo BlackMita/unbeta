@@ -1,21 +1,21 @@
 {
   "replace": false,
   "values": [
-    "unbeta-content:white_wood_sign",
-    "unbeta-content:orange_wood_sign",
-    "unbeta-content:magenta_wood_sign",
-    "unbeta-content:light_blue_wood_sign",
-    "unbeta-content:yellow_wood_sign",
-    "unbeta-content:lime_wood_sign",
-    "unbeta-content:pink_wood_sign",
-    "unbeta-content:gray_wood_sign",
-    "unbeta-content:light_gray_wood_sign",
-    "unbeta-content:cyan_wood_sign",
-    "unbeta-content:purple_wood_sign",
-    "unbeta-content:blue_wood_sign",
-    "unbeta-content:brown_wood_sign",
-    "unbeta-content:green_wood_sign",
-    "unbeta-content:red_wood_sign",
-    "unbeta-content:black_wood_sign"
+    "unbeta:white_wood_sign",
+    "unbeta:orange_wood_sign",
+    "unbeta:magenta_wood_sign",
+    "unbeta:light_blue_wood_sign",
+    "unbeta:yellow_wood_sign",
+    "unbeta:lime_wood_sign",
+    "unbeta:pink_wood_sign",
+    "unbeta:gray_wood_sign",
+    "unbeta:light_gray_wood_sign",
+    "unbeta:cyan_wood_sign",
+    "unbeta:purple_wood_sign",
+    "unbeta:blue_wood_sign",
+    "unbeta:brown_wood_sign",
+    "unbeta:green_wood_sign",
+    "unbeta:red_wood_sign",
+    "unbeta:black_wood_sign"
   ]
 }

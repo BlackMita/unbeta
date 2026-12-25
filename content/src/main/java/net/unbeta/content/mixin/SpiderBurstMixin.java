@@ -21,8 +21,8 @@ public abstract class SpiderBurstMixin {
 
     @Inject(method = "onDeath", at = @At("TAIL"))
     private void unbeta_spiderBurst(DamageSource source, CallbackInfo ci) {
-        if (!((Object)this instanceof SpiderEntity)) return;
-        if ((Object)this instanceof CaveSpiderEntity) return;
+        // Big spiders only (not cave spiders, termites or Endersnails, which are built on the spider).
+        if (((LivingEntity)(Object)this).getType() != EntityType.SPIDER) return;
         LivingEntity self = (LivingEntity)(Object)this;
         if (self.getWorld().isClient) return;
         ServerWorld world = (ServerWorld) self.getWorld();

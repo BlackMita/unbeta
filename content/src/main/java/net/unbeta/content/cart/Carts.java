@@ -68,11 +68,11 @@ public final class Carts {
     public static Item CHASSIS_ITEM, IRON_BODY, WOODEN_BODY;
 
     private static Identifier id(String path) {
-        return new Identifier("unbeta-content", path);
+        return new Identifier("unbeta", path);
     }
 
     public static void register() {
-        ENGINE_SCREEN = Registry.register(Registries.SCREEN_HANDLER, new Identifier("unbeta-content", "engine"),
+        ENGINE_SCREEN = Registry.register(Registries.SCREEN_HANDLER, new Identifier("unbeta", "engine"),
                 new net.minecraft.screen.ScreenHandlerType<>(EngineScreenHandler::new, net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES));
         CHASSIS = Registry.register(Registries.ENTITY_TYPE, id("minecart_chassis"),
                 EntityType.Builder.<MinecartChassisEntity>create(MinecartChassisEntity::new, SpawnGroup.MISC)

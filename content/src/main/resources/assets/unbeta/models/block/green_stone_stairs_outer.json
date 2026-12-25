@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "unbeta:block/green_stone",
+    "side": "unbeta:block/green_stone",
+    "top": "unbeta:block/green_stone"
+  }
+}

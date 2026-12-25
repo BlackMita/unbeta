@@ -16,7 +16,7 @@ import net.minecraft.world.gen.chunk.placement.StructurePlacementType;
 import java.util.Optional;
 
 /**
- * Placement of skyholds and darkholds ("type": "unbeta-content:per_face"): on a cube planet, spread over each face
+ * Placement of skyholds and darkholds ("type": "unbeta:per_face"): on a cube planet, spread over each face
  * by its size (CubeHolds); in any other world, a plain random spread with the given spacing.
  */
 public final class CubeHoldPlacement extends StructurePlacement {
@@ -31,7 +31,7 @@ public final class CubeHoldPlacement extends StructurePlacement {
     public static StructurePlacementType<CubeHoldPlacement> TYPE;
 
     public static void register() {
-        TYPE = Registry.register(Registries.STRUCTURE_PLACEMENT, new Identifier("unbeta-content", "per_face"), () -> CODEC);
+        TYPE = Registry.register(Registries.STRUCTURE_PLACEMENT, new Identifier("unbeta", "per_face"), () -> CODEC);
     }
 
     public final CubeHolds.Kind kind;

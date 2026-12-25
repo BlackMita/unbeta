@@ -23,10 +23,10 @@ public abstract class CubeCoordinatesDimensionMixin {
         if (layout == null) return;
         int[] c = layout.faceCoords(client.player.getX(), client.player.getY(), client.player.getZ());
         if (c == null) return;
-        String face = Text.translatable("unbeta-content.cube.face." + CubeLayout.FACE_KEYS[c[0]]).getString();
+        String face = Text.translatable("unbeta.cube.face." + CubeLayout.FACE_KEYS[c[0]]).getString();
         String text = cir.getReturnValue();
         // Keep the mod's colour code at the front, if it put one there.
         String prefix = text != null && text.length() >= 2 && text.charAt(0) == '§' ? text.substring(0, 2) : "";
-        cir.setReturnValue(prefix + Text.translatable("unbeta-content.cube.face_title", face).getString());
+        cir.setReturnValue(prefix + Text.translatable("unbeta.cube.face_title", face).getString());
     }
 }

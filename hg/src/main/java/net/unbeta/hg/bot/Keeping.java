@@ -64,14 +64,14 @@ final class Keeping {
     /** Its keep list, in order. Empty for the wild cards, who choose differently. */
     static List<Entry> list(Traits.Keep k) {
         return switch (k) {
-            case WOODSMAN -> List.of(of(Items.WOODEN_SWORD), of(Items.WOODEN_AXE), of("unbeta-content:wood_bucket"), best("planks", Moves::planks, Items.OAK_PLANKS));
-            case FLETCHER -> List.of(of(Items.ARROW), of("unbeta-content:heavens_arrow"), of(Items.BOW));
+            case WOODSMAN -> List.of(of(Items.WOODEN_SWORD), of(Items.WOODEN_AXE), of("unbeta:wood_bucket"), best("planks", Moves::planks, Items.OAK_PLANKS));
+            case FLETCHER -> List.of(of(Items.ARROW), of("unbeta:heavens_arrow"), of(Items.BOW));
             case IRONCLAD -> List.of(of(Items.IRON_SWORD), of(Items.IRON_CHESTPLATE), of(Items.IRON_PICKAXE), of(Items.BUCKET));
-            case COPPERHEAD -> List.of(of("unbeta-content:copper_bucket"), of(Items.ARROW), of("unbeta-content:copper_wire"));
+            case COPPERHEAD -> List.of(of("unbeta:copper_bucket"), of(Items.ARROW), of("unbeta:copper_wire"));
             case GILDED -> List.of(of(Items.GOLDEN_SWORD), of(Items.GOLDEN_PICKAXE), of(Items.GOLDEN_APPLE), of(Items.GOLDEN_CHESTPLATE));
             case SURVIVOR -> List.of(best("a wood tool", s -> Moves.id(s).getPath().startsWith("wooden_"), Items.WOODEN_PICKAXE),
                     best("planks", Moves::planks, Items.OAK_PLANKS), best("food", Moves::food, Items.BREAD));
-            case LIGHTENER -> List.of(of("unbeta-content:torch"), of("unbeta-content:jack_o_lantern"), of("unbeta-content:glowsand"), of(Items.FLINT_AND_STEEL));
+            case LIGHTENER -> List.of(of("unbeta:torch"), of("unbeta:jack_o_lantern"), of("unbeta:glowsand"), of(Items.FLINT_AND_STEEL));
             case MEDIC -> List.of(of(Items.GOLDEN_APPLE), of(Items.MILK_BUCKET), best("cooked food", Keeping::cookedFood, Items.COOKED_BEEF));
             case GLUTTON -> List.of(best("cooked food", Keeping::cookedFood, Items.COOKED_BEEF), best("food", Moves::food, Items.BREAD));
             case BULWARK -> List.of(best("a chestplate", s -> Moves.id(s).getPath().endsWith("_chestplate"), Items.LEATHER_CHESTPLATE),
@@ -82,8 +82,8 @@ final class Keeping {
             case BUILDER -> List.of(of(Items.COBBLESTONE), best("planks", Moves::planks, Items.OAK_PLANKS), of(Items.LADDER), of(Items.OAK_DOOR));
             case HOMESTEADER -> List.of(best("a bed", s -> s.getItem() instanceof BedItem, Items.RED_BED), of(Items.CHEST), of(Items.CRAFTING_TABLE));
             case BUCKETEER -> List.of(best("a water bucket", Moves::waterBucket, Items.WATER_BUCKET), best("a lava bucket", Moves::lavaBucket, Items.LAVA_BUCKET));
-            case SPELUNKER -> List.of(best("its best pick", Moves::pick, Items.WOODEN_PICKAXE), of("unbeta-content:torch"));
-            case PEARL_DIVER -> List.of(of("unbeta-content:unbeta_pearl"));
+            case SPELUNKER -> List.of(best("its best pick", Moves::pick, Items.WOODEN_PICKAXE), of("unbeta:torch"));
+            case PEARL_DIVER -> List.of(of("unbeta:unbeta_pearl"));
             case BOMBER -> List.of(of(Items.TNT), of(Items.FLINT_AND_STEEL));
             default -> List.of();
         };
@@ -233,18 +233,18 @@ final class Keeping {
     /** What its Keep Method wants made next, in order (the gathering it steers toward). */
     static List<Entry> goals(Traits.Keep k) {
         return switch (k) {
-            case WOODSMAN -> List.of(of(Items.WOODEN_AXE), of(Items.WOODEN_SWORD), of("unbeta-content:wood_bucket"));
+            case WOODSMAN -> List.of(of(Items.WOODEN_AXE), of(Items.WOODEN_SWORD), of("unbeta:wood_bucket"));
             case FLETCHER, DUELIST -> List.of(of(Items.BOW), of(Items.ARROW));
             case IRONCLAD -> List.of(of(Items.IRON_PICKAXE), of(Items.IRON_SWORD), of(Items.IRON_CHESTPLATE), of(Items.BUCKET));
-            case COPPERHEAD -> List.of(of("unbeta-content:copper_bucket"), of(Items.ARROW));
+            case COPPERHEAD -> List.of(of("unbeta:copper_bucket"), of(Items.ARROW));
             case GILDED -> List.of(of(Items.GOLDEN_SWORD), of(Items.GOLDEN_PICKAXE), of(Items.GOLDEN_APPLE), of(Items.GOLDEN_CHESTPLATE));
-            case LIGHTENER -> List.of(of("unbeta-content:torch"), of(Items.FLINT_AND_STEEL));
+            case LIGHTENER -> List.of(of("unbeta:torch"), of(Items.FLINT_AND_STEEL));
             case MEDIC -> List.of(of(Items.GOLDEN_APPLE), of(Items.BUCKET));
             case BULWARK -> List.of(of(Items.IRON_CHESTPLATE), of(Items.IRON_LEGGINGS), of(Items.IRON_HELMET), of(Items.IRON_BOOTS));
             case BUILDER -> List.of(of(Items.LADDER), of(Items.OAK_DOOR));
             case HOMESTEADER -> List.of(best("a bed", s -> s.getItem() instanceof BedItem, Items.RED_BED), of(Items.CHEST));
-            case BUCKETEER -> List.of(of(Items.BUCKET), of("unbeta-content:copper_bucket"));
-            case SPELUNKER -> List.of(of(Items.IRON_PICKAXE), of("unbeta-content:torch"));
+            case BUCKETEER -> List.of(of(Items.BUCKET), of("unbeta:copper_bucket"));
+            case SPELUNKER -> List.of(of(Items.IRON_PICKAXE), of("unbeta:torch"));
             case BOMBER -> List.of(of(Items.TNT), of(Items.FLINT_AND_STEEL));
             default -> List.of();
         };

@@ -11,10 +11,10 @@ import net.minecraft.util.Identifier;
 public class UnlikeLikeRenderer extends MobEntityRenderer<UnlikeLikeEntity, UnlikeLikeModel> {
 
     public static final EntityModelLayer LAYER =
-            new EntityModelLayer(new Identifier("unbeta-content", "unlike_like"), "main");
+            new EntityModelLayer(new Identifier("unbeta", "unlike_like"), "main");
 
     private static final Identifier TEXTURE =
-            new Identifier("unbeta-content", "textures/entity/unlike_like.png");
+            new Identifier("unbeta", "textures/entity/unlike_like.png");
 
     public UnlikeLikeRenderer(EntityRendererFactory.Context ctx) {
         super(ctx, new UnlikeLikeModel(ctx.getPart(LAYER)), 0.9F);

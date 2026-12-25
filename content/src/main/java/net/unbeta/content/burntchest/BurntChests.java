@@ -21,7 +21,7 @@ import net.minecraft.util.Identifier;
  */
 public final class BurntChests {
 
-    public static final Identifier ID = new Identifier("unbeta-content", "burnt_chest");
+    public static final Identifier ID = new Identifier("unbeta", "burnt_chest");
 
     public static BurntChestBlock BLOCK;
     public static Item ITEM;

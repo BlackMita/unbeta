@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:stone",
+    "unbeta:white_stone",
+    "unbeta:orange_stone",
+    "unbeta:magenta_stone",
+    "unbeta:light_blue_stone",
+    "unbeta:yellow_stone",
+    "unbeta:lime_stone",
+    "unbeta:pink_stone",
+    "unbeta:gray_stone",
+    "unbeta:light_gray_stone",
+    "unbeta:cyan_stone",
+    "unbeta:purple_stone",
+    "unbeta:blue_stone",
+    "unbeta:brown_stone",
+    "unbeta:green_stone",
+    "unbeta:red_stone",
+    "unbeta:black_stone"
+  ]
+}

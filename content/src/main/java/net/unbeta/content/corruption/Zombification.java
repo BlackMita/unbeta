@@ -31,7 +31,7 @@ public final class Zombification {
 
     public static final int DURATION = 20 * 60 * 10; // 10 minutes
     public static final RegistryKey<DamageType> DAMAGE_TYPE = RegistryKey.of(
-            RegistryKeys.DAMAGE_TYPE, new Identifier("unbeta-content", "zombification"));
+            RegistryKeys.DAMAGE_TYPE, new Identifier("unbeta", "zombification"));
 
     public static StatusEffect EFFECT;
 
@@ -39,7 +39,7 @@ public final class Zombification {
 
     public static void register() {
         EFFECT = Registry.register(Registries.STATUS_EFFECT,
-                new Identifier("unbeta-content", "inevitable_zombification"),
+                new Identifier("unbeta", "inevitable_zombification"),
                 new InevitableZombificationEffect());
     }
 

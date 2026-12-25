@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "powered=false": { "model": "unbeta:block/powered_rail_crossing" },
+    "powered=true": { "model": "unbeta:block/powered_rail_crossing_on" }
+  }
+}

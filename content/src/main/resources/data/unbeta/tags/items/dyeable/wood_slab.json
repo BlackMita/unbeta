@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:oak_slab",
+    "unbeta:white_wood_slab",
+    "unbeta:orange_wood_slab",
+    "unbeta:magenta_wood_slab",
+    "unbeta:light_blue_wood_slab",
+    "unbeta:yellow_wood_slab",
+    "unbeta:lime_wood_slab",
+    "unbeta:pink_wood_slab",
+    "unbeta:gray_wood_slab",
+    "unbeta:light_gray_wood_slab",
+    "unbeta:cyan_wood_slab",
+    "unbeta:purple_wood_slab",
+    "unbeta:blue_wood_slab",
+    "unbeta:brown_wood_slab",
+    "unbeta:green_wood_slab",
+    "unbeta:red_wood_slab",
+    "unbeta:black_wood_slab"
+  ]
+}

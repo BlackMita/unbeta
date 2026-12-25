@@ -28,7 +28,7 @@ import net.unbeta.content.obsidiandoor.XpHelper;
 import net.unbeta.content.xpdrain.XpDrain;
 
 /**
- * The Guardian Post: a 1 x 3 obsidian post topped with a tailless Guardian that never moves.
+ * The Enderpost: a 1 x 3 obsidian post topped with a tailless Guardian that never moves.
  *
  * <ul>
  *   <li>It turns slowly round and round, scanning its room. When its gaze crosses a player
@@ -45,7 +45,7 @@ import net.unbeta.content.xpdrain.XpDrain;
 public class GuardianPostEntity extends GuardianEntity {
 
     public static final RegistryKey<DamageType> BEAM = RegistryKey.of(RegistryKeys.DAMAGE_TYPE,
-            new Identifier("unbeta-content", "post_beam"));
+            new Identifier("unbeta", "post_beam"));
 
     private static final double SIGHT = 24.0;
     private static final float SWEEP = 1.5F;          // degrees per tick: a full turn every 12 seconds

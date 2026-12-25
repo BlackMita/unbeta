@@ -44,7 +44,7 @@ final class PlanetQuickScreen extends Screen {
     private final PlanetScreen parent;
 
     PlanetQuickScreen(PlanetScreen parent) {
-        super(Text.translatable("unbeta-content.planet.quick.title"));
+        super(Text.translatable("unbeta.planet.quick.title"));
         this.parent = parent;
     }
 
@@ -52,11 +52,11 @@ final class PlanetQuickScreen extends Screen {
     protected void init() {
         int y = 40;
         for (Quick q : QUICKS) {
-            this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta-content.planet.quick." + q.id), b -> {
+            this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta.planet.quick." + q.id), b -> {
                         if (this.client != null) this.client.setScreen(this.parent);
                         this.parent.quickSearch(q.biomes(), k -> false);
                     }).dimensions(this.width / 2 - 100, y, 200, 20)
-                    .tooltip(Tooltip.of(Text.translatable("unbeta-content.planet.quick." + q.id + ".tooltip"))).build());
+                    .tooltip(Tooltip.of(Text.translatable("unbeta.planet.quick." + q.id + ".tooltip"))).build());
             y += 24;
         }
         this.addDrawableChild(ButtonWidget.builder(ScreenTexts.BACK, b -> this.close()).dimensions(this.width / 2 - 100, y + 10, 200, 20).build());
@@ -66,7 +66,7 @@ final class PlanetQuickScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         this.renderBackground(ctx);
         ctx.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 12, 0xFFFFFF);
-        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("unbeta-content.planet.quick.note"), this.width / 2, 24, 0xA0A0A0);
+        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("unbeta.planet.quick.note"), this.width / 2, 24, 0xA0A0A0);
         super.render(ctx, mouseX, mouseY, delta);
     }
 

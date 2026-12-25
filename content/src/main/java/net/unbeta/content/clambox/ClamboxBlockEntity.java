@@ -138,7 +138,7 @@ public class ClamboxBlockEntity extends BlockEntity
 
     @Override
     public net.minecraft.text.Text getDisplayName() {
-        return net.minecraft.text.Text.translatable("block.unbeta-content.clambox");
+        return net.minecraft.text.Text.translatable("block.unbeta.clambox");
     }
 
     @Override

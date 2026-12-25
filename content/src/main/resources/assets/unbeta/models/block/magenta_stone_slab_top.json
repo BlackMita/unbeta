@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "unbeta:block/magenta_stone",
+    "side": "unbeta:block/magenta_stone",
+    "top": "unbeta:block/magenta_stone"
+  }
+}

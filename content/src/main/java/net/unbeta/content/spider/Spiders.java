@@ -25,10 +25,10 @@ public final class Spiders {
     public static final int SPIT_ODDS = 200;
 
     public static void register() {
-        SPIT = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta-content", "spider_spit"),
+        SPIT = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta", "spider_spit"),
                 FabricEntityTypeBuilder.<SpiderSpitEntity>create(SpawnGroup.MISC, SpiderSpitEntity::new)
                         .dimensions(EntityDimensions.fixed(0.3F, 0.3F)).trackRangeChunks(4).trackedUpdateRate(10).build());
-        SPIT_WEB = Registry.register(Registries.BLOCK, new Identifier("unbeta-content", "spit_web"),
+        SPIT_WEB = Registry.register(Registries.BLOCK, new Identifier("unbeta", "spit_web"),
                 new SpitWebBlock(AbstractBlock.Settings.copy(Blocks.COBWEB).dropsNothing()));
     }
 

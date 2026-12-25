@@ -105,7 +105,7 @@ public final class UnbetaContentClient implements ClientModInitializer {
                 net.unbeta.content.client.clambox.ClamboxScreen::new);
         net.minecraft.client.item.ModelPredicateProviderRegistry.register(
             net.unbeta.content.lockey.LockeyRegistry.LOCKEY,
-            new net.minecraft.util.Identifier("unbeta-content", "bound"),
+            new net.minecraft.util.Identifier("unbeta", "bound"),
             (stack, world, entity, seed) ->
                 net.unbeta.content.lockey.LockeyItem.isBound(stack) ? 1.0F : 0.0F);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(

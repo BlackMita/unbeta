@@ -32,9 +32,9 @@ public final class CrossingRails {
     public static Block POWERED_CROSSING;
 
     public static void register() {
-        CROSSING = Registry.register(Registries.BLOCK, new Identifier("unbeta-content", "rail_crossing"),
+        CROSSING = Registry.register(Registries.BLOCK, new Identifier("unbeta", "rail_crossing"),
                 new RailCrossingBlock(AbstractBlock.Settings.copy(Blocks.RAIL).dropsLike(Blocks.RAIL)));
-        POWERED_CROSSING = Registry.register(Registries.BLOCK, new Identifier("unbeta-content", "powered_rail_crossing"),
+        POWERED_CROSSING = Registry.register(Registries.BLOCK, new Identifier("unbeta", "powered_rail_crossing"),
                 new PoweredRailCrossingBlock(AbstractBlock.Settings.copy(Blocks.POWERED_RAIL).dropsLike(Blocks.POWERED_RAIL)));
     }
 

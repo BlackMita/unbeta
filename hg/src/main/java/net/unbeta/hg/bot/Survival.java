@@ -308,7 +308,7 @@ final class Survival {
         Zombification() { super("S9", "Zombification", SURVIVAL, 60, false, FEARFUL, AGGRESSIVE); }
         public Reaction fresh() { return new Zombification(); }
 
-        static final Identifier EFFECT = new Identifier("unbeta-content", "inevitable_zombification");
+        static final Identifier EFFECT = new Identifier("unbeta", "inevitable_zombification");
         private final Moves.Eating eating = new Moves.Eating();
         private final Moves.Hide hide = new Moves.Hide();
         private Orders.Craft crafting;
@@ -497,7 +497,7 @@ final class Survival {
             Body b = br.body;
             if (!dark(br)) return DONE;
             if (b.has(Moves::litTorch)) {
-                net.minecraft.block.Block torch = Registries.BLOCK.get(new Identifier("unbeta-content", "torch"));
+                net.minecraft.block.Block torch = Registries.BLOCK.get(new Identifier("unbeta", "torch"));
                 Body.Placed p = b.placeNearby(b.bot.getInventory().getStack(b.slot(Moves::litTorch)).getItem(), torch);
                 if (p.working()) return RUNNING;
                 return p.failed() ? FAILED : DONE;
@@ -597,7 +597,7 @@ final class Survival {
                         b.lookAt(man.getEyePos());
                     } else if (b.has(Moves::litTorch) && br.world().getLightLevel(b.bot.getBlockPos()) < 10) {
                         b.placeBeside(b.bot.getInventory().getStack(b.slot(Moves::litTorch)).getItem(),
-                                Registries.BLOCK.get(new Identifier("unbeta-content", "torch")));
+                                Registries.BLOCK.get(new Identifier("unbeta", "torch")));
                     } else if (br.world().getLightLevel(b.bot.getBlockPos()) < 10) {
                         b.flee(man.getPos());
                     }

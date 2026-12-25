@@ -8,7 +8,7 @@ import net.unbeta.content.obsidiandoor.XpHelper;
 
 /**
  * Experience that visibly leaves a player and flies into something: an obsidian door being
- * paid, or a Guardian Post blasting it out of them. The points are real orbs, but "claimed":
+ * paid, or a Enderpost blasting it out of them. The points are real orbs, but "claimed":
  * no player can pick them up, they don't merge, they ignore walls, and after a short burst
  * outward they home in on their sink and vanish into it. A claimed orb whose sink is gone
  * (or that was saved with the world mid-flight) simply disappears.

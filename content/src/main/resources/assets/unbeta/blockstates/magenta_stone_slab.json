@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "unbeta:block/magenta_stone_slab"
+    },
+    "type=double": {
+      "model": "unbeta:block/magenta_stone"
+    },
+    "type=top": {
+      "model": "unbeta:block/magenta_stone_slab_top"
+    }
+  }
+}

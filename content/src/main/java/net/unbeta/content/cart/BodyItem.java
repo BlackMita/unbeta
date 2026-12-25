@@ -63,6 +63,6 @@ public class BodyItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(Text.translatable("item.unbeta-content.minecart_body.tooltip").formatted(Formatting.GRAY));
+        tooltip.add(Text.translatable("item.unbeta.minecart_body.tooltip").formatted(Formatting.GRAY));
     }
 }

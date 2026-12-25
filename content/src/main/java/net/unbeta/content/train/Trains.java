@@ -129,9 +129,9 @@ public final class Trains {
     // ------------------------------------------------------------------ setting up
 
     public static void register() {
-        COPPER_CHAIN = Registry.register(Registries.BLOCK, new Identifier("unbeta-content", "copper_chain"),
+        COPPER_CHAIN = Registry.register(Registries.BLOCK, new Identifier("unbeta", "copper_chain"),
                 new ChainBlock(AbstractBlock.Settings.copy(Blocks.CHAIN)));
-        COPPER_CHAIN_ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta-content", "copper_chain"),
+        COPPER_CHAIN_ITEM = Registry.register(Registries.ITEM, new Identifier("unbeta", "copper_chain"),
                 new BlockItem(COPPER_CHAIN, new Item.Settings()));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.BUILDING_BLOCKS).register(e -> e.addAfter(Items.CHAIN, COPPER_CHAIN_ITEM));
         // Next to the iron chain wherever that shows (it links carts into trains).

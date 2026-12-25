@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:oak_planks",
+    "unbeta:white_wood_planks",
+    "unbeta:orange_wood_planks",
+    "unbeta:magenta_wood_planks",
+    "unbeta:light_blue_wood_planks",
+    "unbeta:yellow_wood_planks",
+    "unbeta:lime_wood_planks",
+    "unbeta:pink_wood_planks",
+    "unbeta:gray_wood_planks",
+    "unbeta:light_gray_wood_planks",
+    "unbeta:cyan_wood_planks",
+    "unbeta:purple_wood_planks",
+    "unbeta:blue_wood_planks",
+    "unbeta:brown_wood_planks",
+    "unbeta:green_wood_planks",
+    "unbeta:red_wood_planks",
+    "unbeta:black_wood_planks"
+  ]
+}

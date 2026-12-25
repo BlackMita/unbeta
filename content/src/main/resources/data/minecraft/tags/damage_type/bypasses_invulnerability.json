@@ -1,7 +1,7 @@
 {
   "replace": false,
   "values": [
-    "unbeta-content:zombification",
-    "unbeta-content:torn_apart"
+    "unbeta:zombification",
+    "unbeta:torn_apart"
   ]
 }

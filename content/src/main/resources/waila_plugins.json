@@ -1,5 +1,5 @@
 {
-  "unbeta-content:mimic_disguise": {
+  "unbeta:mimic_disguise": {
     "entrypoints": {
       "common": "net.unbeta.content.compat.wthit.MimicWthitCommon",
       "client": "net.unbeta.content.compat.wthit.MimicWthitClient"

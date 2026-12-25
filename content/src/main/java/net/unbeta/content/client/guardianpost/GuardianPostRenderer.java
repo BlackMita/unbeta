@@ -12,12 +12,14 @@ import net.minecraft.entity.mob.GuardianEntity;
 import net.minecraft.util.Identifier;
 
 /**
- * The Guardian Post: two blocks of obsidian with a tailless obsidian-skinned Guardian on top,
- * its one eye the colour of an experience orb. The beam is the Guardian renderer's own, drawn from the Post's eye 2.45 blocks up.
+ * The Enderpost: two blocks of obsidian with a tailless obsidian-skinned Guardian on top,
+ * its one eye glowing the green of an Endersnail's (and an enderman's). The beam is the Guardian renderer's own, drawn from the Post's eye 2.45 blocks up.
  */
 public class GuardianPostRenderer extends GuardianEntityRenderer {
 
-    private static final Identifier TEXTURE = new Identifier("unbeta-content", "textures/entity/guardian_post.png");
+    private static final Identifier TEXTURE = new Identifier("unbeta", "textures/entity/guardian_post.png");
+    private static final net.minecraft.client.render.RenderLayer EYE =
+            net.minecraft.client.render.RenderLayer.getEyes(new Identifier("unbeta", "textures/entity/guardian_post_eye.png"));
 
     public GuardianPostRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
@@ -26,6 +28,13 @@ public class GuardianPostRenderer extends GuardianEntityRenderer {
         } catch (RuntimeException ignored) {
             // Model layout not as expected: keep the tail rather than crash.
         }
+        // Its eye glows, as an Endersnail's does.
+        this.addFeature(new net.minecraft.client.render.entity.feature.EyesFeatureRenderer<>(this) {
+            @Override
+            public net.minecraft.client.render.RenderLayer getEyesTexture() {
+                return EYE;
+            }
+        });
     }
 
     @Override

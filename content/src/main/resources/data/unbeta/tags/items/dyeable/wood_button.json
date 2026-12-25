@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:oak_button",
+    "unbeta:white_wood_button",
+    "unbeta:orange_wood_button",
+    "unbeta:magenta_wood_button",
+    "unbeta:light_blue_wood_button",
+    "unbeta:yellow_wood_button",
+    "unbeta:lime_wood_button",
+    "unbeta:pink_wood_button",
+    "unbeta:gray_wood_button",
+    "unbeta:light_gray_wood_button",
+    "unbeta:cyan_wood_button",
+    "unbeta:purple_wood_button",
+    "unbeta:blue_wood_button",
+    "unbeta:brown_wood_button",
+    "unbeta:green_wood_button",
+    "unbeta:red_wood_button",
+    "unbeta:black_wood_button"
+  ]
+}

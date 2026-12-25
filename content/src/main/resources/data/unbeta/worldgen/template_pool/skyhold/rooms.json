@@ -1,0 +1,41 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "unbeta:skyhold/workshop",
+        "processors": "unbeta:skyhold_rooms",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "unbeta:skyhold/library",
+        "processors": "unbeta:skyhold_rooms",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "unbeta:skyhold/storeroom",
+        "processors": "unbeta:skyhold_rooms",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "unbeta:skyhold/junction",
+        "processors": "unbeta:skyhold_rooms",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

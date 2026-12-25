@@ -28,7 +28,7 @@ public class ZombieSheepEntity extends SheepEntity implements CorruptedAnimal {
     @Override
     public net.minecraft.util.Identifier getLootTableId() {
         if (this.isSheared()) return this.getType().getLootTableId();
-        return new net.minecraft.util.Identifier("unbeta-content",
+        return new net.minecraft.util.Identifier("unbeta",
                 "entities/zombie_sheep/" + this.getColor().getName());
     }
 

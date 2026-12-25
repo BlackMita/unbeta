@@ -28,7 +28,7 @@ import java.util.UUID;
  */
 public final class SkyholdFog {
 
-    public static final Identifier PACKET = new Identifier("unbeta-content", "skyhold_fog");
+    public static final Identifier PACKET = new Identifier("unbeta", "skyhold_fog");
 
     /** Distance from the Skyhold's centre -> strength. */
     private static final double[] RING_D = {0, 8, 25, 45, 58, 85, 100, 115, 130, 140};

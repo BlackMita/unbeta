@@ -1,0 +1,7 @@
+{
+  "type": "unbeta:skyhold",
+  "biomes": "#unbeta:has_structure/skyhold",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

@@ -44,10 +44,16 @@ public final class BeeSwarms {
     public static final int PER_HIVE = 3;
 
     public static void register() {
-        SWARM = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta-content", "bee_swarm"),
+        SWARM = Registry.register(Registries.ENTITY_TYPE, new Identifier("unbeta", "bee_swarm"),
                 FabricEntityTypeBuilder.<BeeSwarmEntity>create(SpawnGroup.CREATURE, BeeSwarmEntity::new)
                         .dimensions(EntityDimensions.fixed(0.9F, 0.9F)).fireImmune().trackRangeChunks(8).trackedUpdateRate(2).build());
         FabricDefaultAttributeRegistry.register(SWARM, BeeSwarmEntity.createAttributes());
+        // Nests on tree trunks: about one chunk in four with trees has one.
+        Identifier nest = new Identifier("unbeta", "bee_nest");
+        Registry.register(Registries.FEATURE, nest, new BeeNestFeature());
+        net.fabricmc.fabric.api.biome.v1.BiomeModifications.addFeature(net.fabricmc.fabric.api.biome.v1.BiomeSelectors.foundInOverworld(),
+                net.minecraft.world.gen.GenerationStep.Feature.VEGETAL_DECORATION,
+                net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.PLACED_FEATURE, nest));
         BUZZ_SOUND = sound("entity.bee_swarm.buzz");
         ANGRY_SOUND = sound("entity.bee_swarm.angry");
 
@@ -62,7 +68,7 @@ public final class BeeSwarms {
     }
 
     private static SoundEvent sound(String name) {
-        Identifier id = new Identifier("unbeta-content", name);
+        Identifier id = new Identifier("unbeta", name);
         return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
     }
 

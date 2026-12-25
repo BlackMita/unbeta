@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "unbeta:block/magenta_stone"
+      },
+      {
+        "model": "unbeta:block/magenta_stone_mirrored"
+      },
+      {
+        "model": "unbeta:block/magenta_stone",
+        "y": 180
+      },
+      {
+        "model": "unbeta:block/magenta_stone_mirrored",
+        "y": 180
+      }
+    ]
+  }
+}

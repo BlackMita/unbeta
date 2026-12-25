@@ -44,7 +44,7 @@ public final class CreativeTrims {
     private static final Set<String> NOT_FUNCTIONAL = Set.of(
             "minecraft:redstone", "minecraft:redstone_ore", "minecraft:deepslate_redstone_ore",
             "minecraft:pumpkin", "minecraft:cake", "minecraft:tnt", "minecraft:glow_berries",
-            "minecraft:sweet_berries", "unbeta-content:bone_pile");
+            "minecraft:sweet_berries", "unbeta:bone_pile");
 
     /** Burnt blocks kept in the creative menu (everything else from Burnt is hidden). */
     private static final Set<String> BURNT_KEPT = Set.of(
@@ -123,7 +123,7 @@ public final class CreativeTrims {
 
     /** The Legacy tab: vanilla things Unbeta replaced in survival, kept here for creative building and comparing. */
     public static final RegistryKey<ItemGroup> LEGACY = RegistryKey.of(net.minecraft.registry.RegistryKeys.ITEM_GROUP,
-            new net.minecraft.util.Identifier("unbeta-content", "legacy"));
+            new net.minecraft.util.Identifier("unbeta", "legacy"));
     private static final List<Item> LEGACY_ITEMS = List.of(
             net.minecraft.item.Items.TORCH, net.minecraft.item.Items.JACK_O_LANTERN, net.minecraft.item.Items.CARVED_PUMPKIN,
             net.minecraft.item.Items.CAULDRON, net.minecraft.item.Items.MINECART, net.minecraft.item.Items.CHEST_MINECART,
@@ -135,7 +135,7 @@ public final class CreativeTrims {
 
     public static void register() {
         Registry.register(Registries.ITEM_GROUP, LEGACY, net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
-                .displayName(net.minecraft.text.Text.translatable("itemGroup.unbeta-content.legacy"))
+                .displayName(net.minecraft.text.Text.translatable("itemGroup.unbeta.legacy"))
                 .icon(() -> new ItemStack(net.minecraft.item.Items.TORCH))
                 .entries((context, entries) -> {
                     for (Item item : LEGACY_ITEMS) entries.add(item);

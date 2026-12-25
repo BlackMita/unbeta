@@ -13,6 +13,6 @@ public class BurntChestBlockEntity extends ChestBlockEntity {
 
     @Override
     protected Text getContainerName() {
-        return Text.translatable("container.unbeta-content.burnt_chest");
+        return Text.translatable("container.unbeta.burnt_chest");
     }
 }
