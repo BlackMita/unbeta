@@ -50,8 +50,8 @@ public final class UnbetaContentClient implements ClientModInitializer {
         for (net.minecraft.block.Block b : net.unbeta.content.dye.DyedBlocks.CUTOUT)
             BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutout());
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
-                net.unbeta.content.guardianpost.GuardianPostRegistry.GUARDIAN_POST,
-                net.unbeta.content.client.guardianpost.GuardianPostRenderer::new);
+                net.unbeta.content.enderpost.EnderpostRegistry.ENDERPOST,
+                net.unbeta.content.client.enderpost.EnderpostRenderer::new);
         net.unbeta.content.client.lockey.LockeyDoorsClient.register();
         net.unbeta.content.client.ladder.BurntLadderModel.register();
         net.unbeta.content.client.eating.EatingGuard.register();

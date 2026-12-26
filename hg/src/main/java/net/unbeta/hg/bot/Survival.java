@@ -532,7 +532,7 @@ final class Survival {
         }
     }
 
-    // ------------------------------------------------------------------ S14 Guardian Post
+    // ------------------------------------------------------------------ S14 Enderpost
 
     static final class GuardianBeam extends Reaction {
         GuardianBeam() { super("S14", "Guardian beam", SURVIVAL, 4, true, FEARFUL); }
@@ -545,10 +545,10 @@ final class Survival {
             DummyPlayer bot = br.bot();
             LivingEntity a = bot.getAttacker();
             if (a == null || bot.hurtTime < 5) return false;
-            if (!Registries.ENTITY_TYPE.getId(a.getType()).getPath().equals("guardian_post")) return false;
+            if (!Registries.ENTITY_TYPE.getId(a.getType()).getPath().equals("enderpost")) return false;
             post = a;
-            br.notebook.note(Notebook.Kind.DANGER, a.getBlockPos(), br.now(), "Guardian Post", bot.getBlockPos());
-            because = "a Guardian Post's beam";
+            br.notebook.note(Notebook.Kind.DANGER, a.getBlockPos(), br.now(), "Enderpost", bot.getBlockPos());
+            because = "a Enderpost's beam";
             return true;
         }
 

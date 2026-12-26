@@ -66,7 +66,7 @@ public final class UnbetaContent implements ModInitializer {
         net.unbeta.content.mimic.MimicLocks.register();
         net.unbeta.content.skyhold.Skyhold.register();
         net.unbeta.content.skyhold.SkyholdFog.register();
-        net.unbeta.content.guardianpost.GuardianPostRegistry.register();
+        net.unbeta.content.enderpost.EnderpostRegistry.register();
         net.unbeta.content.darkhold.Darkhold.register();
         net.unbeta.content.enderman.EndermanMending.register();
         net.unbeta.content.dye.DyedBlocks.register();
@@ -269,6 +269,7 @@ public final class UnbetaContent implements ModInitializer {
         net.unbeta.content.bee.BeeSwarms.register();
         net.unbeta.content.termite.Termites.register();
         net.unbeta.content.endersnail.Endersnails.register();
+        net.unbeta.content.magnet.Magnets.register();
         net.unbeta.content.worldgen.WorldScrub.register();
         net.unbeta.content.serpent.BoneSerpents.register();
         net.unbeta.content.burnhold.Burnholds.register();

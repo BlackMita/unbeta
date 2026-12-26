@@ -6,8 +6,8 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.ServerWorldAccess;
-import net.unbeta.content.guardianpost.GuardianPostEntity;
-import net.unbeta.content.guardianpost.GuardianPostRegistry;
+import net.unbeta.content.enderpost.EnderpostEntity;
+import net.unbeta.content.enderpost.EnderpostRegistry;
 
 /**
  * What stands at the centre of a Darkhold room (each "challenge" marker): one to three
@@ -44,7 +44,7 @@ public final class DarkholdChallenges {
     }
 
     static void post(ServerWorldAccess world, BlockPos pos, float yaw) {
-        GuardianPostEntity post = GuardianPostRegistry.GUARDIAN_POST.create(world.toServerWorld());
+        EnderpostEntity post = EnderpostRegistry.ENDERPOST.create(world.toServerWorld());
         if (post == null) return;
         post.refreshPositionAndAngles(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0F);
         post.setHeadYaw(yaw);

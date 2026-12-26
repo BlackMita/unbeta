@@ -104,9 +104,13 @@ public class UnlikeLikeEntity extends HostileEntity {
         // Sounds: run server-side (needs getTarget), broadcast via world.playSound(null,...)
         if (!this.getWorld().isClient) {
             long now = this.getWorld().getTime();
-            if (grabbedPlayer == null && getTarget() != null && now - lastCrawlSound >= 20) {
+            boolean moving = this.getVelocity().horizontalLengthSquared() > 1.0E-4;
+            if (grabbedPlayer == null && (getTarget() != null || moving && !this.isTouchingWater()) && now - lastCrawlSound >= 20) {
+                // On land it slides like an Endersnail (honey); in water, its own crawl.
+                boolean land = !this.isTouchingWater();
                 this.getWorld().playSound(null, this.getBlockPos(),
-                        UnlikeLikeSounds.CRAWL, net.minecraft.sound.SoundCategory.HOSTILE, 0.8F, 1.0F);
+                        land ? net.minecraft.sound.SoundEvents.BLOCK_HONEY_BLOCK_SLIDE : UnlikeLikeSounds.CRAWL,
+                        net.minecraft.sound.SoundCategory.HOSTILE, land ? 0.6F : 0.8F, land ? 0.6F + this.random.nextFloat() * 0.15F : 1.0F);
                 lastCrawlSound = now;
             } else if (grabbedPlayer != null && now - lastCrawlSound >= 10) {
                 this.getWorld().playSound(null, this.getBlockPos(),
@@ -160,9 +164,13 @@ public class UnlikeLikeEntity extends HostileEntity {
         // Sounds: run server-side (needs getTarget), broadcast via world.playSound(null,...)
         if (!this.getWorld().isClient) {
             long now = this.getWorld().getTime();
-            if (grabbedPlayer == null && getTarget() != null && now - lastCrawlSound >= 20) {
+            boolean moving = this.getVelocity().horizontalLengthSquared() > 1.0E-4;
+            if (grabbedPlayer == null && (getTarget() != null || moving && !this.isTouchingWater()) && now - lastCrawlSound >= 20) {
+                // On land it slides like an Endersnail (honey); in water, its own crawl.
+                boolean land = !this.isTouchingWater();
                 this.getWorld().playSound(null, this.getBlockPos(),
-                        UnlikeLikeSounds.CRAWL, net.minecraft.sound.SoundCategory.HOSTILE, 0.8F, 1.0F);
+                        land ? net.minecraft.sound.SoundEvents.BLOCK_HONEY_BLOCK_SLIDE : UnlikeLikeSounds.CRAWL,
+                        net.minecraft.sound.SoundCategory.HOSTILE, land ? 0.6F : 0.8F, land ? 0.6F + this.random.nextFloat() * 0.15F : 1.0F);
                 lastCrawlSound = now;
             } else if (grabbedPlayer != null && now - lastCrawlSound >= 10) {
                 this.getWorld().playSound(null, this.getBlockPos(),

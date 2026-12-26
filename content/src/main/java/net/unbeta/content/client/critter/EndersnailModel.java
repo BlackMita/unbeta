@@ -30,7 +30,7 @@ public class EndersnailModel extends SinglePartEntityModel<EndersnailEntity> {
         ModelPartData stalk = head.addChild("stalk", ModelPartBuilder.create().uv(50, 0).cuboid(-0.5F, -7.0F, -0.5F, 1, 7, 1),
                 ModelTransform.pivot(0.0F, -4.0F, -1.5F));
         stalk.addChild("eye", ModelPartBuilder.create().uv(54, 0).cuboid(-1.0F, -2.0F, -1.0F, 2, 2, 2), ModelTransform.pivot(0.0F, -7.0F, 0.0F));
-        root.addChild("shell", ModelPartBuilder.create().uv(0, 16).cuboid(-3.5F, -9.0F, -4.0F, 7, 9, 8), ModelTransform.pivot(0.0F, 21.0F, 2.0F));
+        root.addChild("shell", ModelPartBuilder.create().uv(0, 16).cuboid(-4.5F, -9.0F, -4.0F, 9, 9, 8), ModelTransform.pivot(0.0F, 21.0F, 2.0F));
         return TexturedModelData.of(data, 64, 64);
     }
 

@@ -63,7 +63,7 @@
   "item.unbeta.ice_cream": "Ice Cream",
   "item.unbeta.ice_scream": "Ice Scream",
   "subtitles.unbeta.ice_scream": "Something screams",
-  "entity.unbeta.guardian_post": "Enderpost",
+  "entity.unbeta.enderpost": "Enderpost",
   "death.attack.unbeta_post_beam": "%1$s was judged",
   "death.attack.unbeta_post_beam.player": "%1$s was judged by %2$s",
   "block.unbeta.white_wood_planks": "White Wood Planks",
@@ -466,5 +466,6 @@
   "item.unbeta.bone_serpent_spawn_egg": "Bone Serpent Spawn Egg",
   "block.unbeta.bone_serpent_skull": "Bone Serpent Skull",
   "unbeta.bone_serpent.stole": "The Bone Serpent stole something!",
-  "unbeta.planet.structure.unbeta.burnholds": "Burnholds"
+  "unbeta.planet.structure.unbeta.burnholds": "Burnholds",
+  "block.unbeta.magnet": "Magnet"
 }

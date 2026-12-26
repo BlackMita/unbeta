@@ -74,6 +74,10 @@ public class BoneSerpentEntity extends HostileEntity {
     /** Noticing it has got stuck: where it was a second ago, and how long it's to swim about before hunting again. */
     private Vec3d wasAt = Vec3d.ZERO;
     private int restless;
+    /** Back from its skull with only a head and tail: its health (and so its body) is growing back. */
+    private boolean regrow;
+    /** Health while it's only a head and a tail (stranded): 3 hearts. */
+    static final float SHORT_HEALTH = 6.0F;
 
     public BoneSerpentEntity(EntityType<? extends HostileEntity> type, World world) {
         super(type, world);
@@ -242,6 +246,7 @@ public class BoneSerpentEntity extends HostileEntity {
         boolean wet = this.inLiquid();
         if (wet && this.isStranded()) {
             this.dataTracker.set(STRANDED, false);   // home: the body grows back, and the hunt is on
+            this.regrow = true;
             this.playSound(SoundEvents.ENTITY_SKELETON_HORSE_AMBIENT, 1.0F, 0.5F);
         }
         if (this.leaping) {
@@ -250,6 +255,12 @@ public class BoneSerpentEntity extends HostileEntity {
             this.swim(world);
         } else {
             this.flop(world);
+        }
+        // Short means weak: stranded, it has only a head and tail's worth of health. Regrowing, it heals fast, a segment at a time.
+        if (this.isStranded() && this.getHealth() > SHORT_HEALTH) this.setHealth(SHORT_HEALTH);
+        if (this.regrow && !this.isStranded()) {
+            this.heal(1.5F);
+            if (this.getHealth() >= this.getMaxHealth()) this.regrow = false;
         }
         this.keepBody(world);
         this.pullBody();
@@ -351,6 +362,7 @@ public class BoneSerpentEntity extends HostileEntity {
                 if (near != null) {
                     // Found some: up it leaps, its body growing back on the way.
                     this.dataTracker.set(STRANDED, false);
+                    this.regrow = true;
                     this.launch(near, 2.5);
                     return;
                 }
@@ -507,6 +519,8 @@ public class BoneSerpentEntity extends HostileEntity {
 
     /** Back from its skull: leaps for the nearest liquid, regrowing in the air; with none near, it's stranded. */
     void revive(ServerWorld world) {
+        this.setHealth(SHORT_HEALTH);
+        this.regrow = true;
         Vec3d to = this.findLiquid(world, FIND_LIQUID / 3, 12, 8, 1500);
         if (to == null) to = this.findLiquid(world, FIND_LIQUID, 16, 8, 6000);
         if (to != null) {
@@ -558,6 +572,7 @@ public class BoneSerpentEntity extends HostileEntity {
         for (ItemStack s : this.stolen) list.add(s.writeNbt(new NbtCompound()));
         nbt.put("Stolen", list);
         nbt.putBoolean("Stranded", this.isStranded());
+        if (this.regrow) nbt.putBoolean("Regrow", true);
         if (this.burnSlot >= 0) {
             nbt.putLong("Burnhold", this.burnhold);
             nbt.putInt("BurnSlot", this.burnSlot);
@@ -571,6 +586,7 @@ public class BoneSerpentEntity extends HostileEntity {
         NbtList list = nbt.getList("Stolen", 10);
         for (int i = 0; i < list.size(); i++) this.stolen.add(ItemStack.fromNbt(list.getCompound(i)));
         this.dataTracker.set(STRANDED, nbt.getBoolean("Stranded"));
+        this.regrow = nbt.getBoolean("Regrow");
         this.burnhold = nbt.getLong("Burnhold");
         this.burnSlot = nbt.contains("BurnSlot") ? nbt.getInt("BurnSlot") : -1;
     }

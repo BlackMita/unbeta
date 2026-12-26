@@ -53,6 +53,7 @@
     "unbeta:black_stone_slab",
     "unbeta:heavy_core",
     "minecraft:bedrock",
-    "unbeta:slimy_piston"
+    "unbeta:slimy_piston",
+    "unbeta:magnet"
   ]
 }

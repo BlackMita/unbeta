@@ -28,9 +28,9 @@ public final class IceBuckets {
         ICE_WATER_BUCKET = reg("ice_water_bucket", new IceWaterBucketItem(new Item.Settings().maxCount(1)));
         ICE_LAVA_BUCKET = reg("ice_lava_bucket", new IceLavaBucketItem(new Item.Settings().maxCount(1)));
         ICE_MILK_BUCKET = reg("ice_milk_bucket", new IceMilkBucketItem(new Item.Settings().maxCount(1)));
-        ICE_CREAM = reg("ice_cream", new IceCreamItem(new Item.Settings().maxCount(1).food(
+        ICE_CREAM = reg("ice_cream", new IceCreamItem(new Item.Settings().maxCount(16).food(
                 new FoodComponent.Builder().hunger(4).saturationModifier(0.3f).alwaysEdible().build())));
-        ICE_SCREAM = reg("ice_scream", new IceScreamItem(new Item.Settings().maxCount(1).food(
+        ICE_SCREAM = reg("ice_scream", new IceScreamItem(new Item.Settings().maxCount(16).food(
                 new FoodComponent.Builder().hunger(4).saturationModifier(0.3f).alwaysEdible().build())));
         IceScream.register();
 

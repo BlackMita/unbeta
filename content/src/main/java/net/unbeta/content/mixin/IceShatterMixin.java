@@ -50,14 +50,26 @@ public abstract class IceShatterMixin {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 BlockPos p = pos.add(dx, 0, dz);
-                if (world.getBlockState(p).isOf(Blocks.ICE)) unbeta_break(world, p, entity);
+                if (world.getBlockState(p).isOf(Blocks.ICE)) unbeta_break(world, p, entity, p.equals(pos));
             }
         }
     }
 
     @Unique
-    private static void unbeta_break(World world, BlockPos pos, Entity entity) {
-        world.breakBlock(pos, false, entity);
+    private static void unbeta_break(World world, BlockPos pos, Entity entity, boolean loud) {
+        if (loud) {
+            world.breakBlock(pos, false, entity);   // the one under you: the full crack
+        } else {
+            // The ones around it shatter quietly (nine full cracks at once were far too loud): pieces, and a soft tinkle.
+            BlockState ice = world.getBlockState(pos);
+            world.removeBlock(pos, false);
+            if (world instanceof net.minecraft.server.world.ServerWorld sw) {
+                sw.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, ice),
+                        pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 14, 0.3, 0.3, 0.3, 0.1);
+                if (world.random.nextInt(3) == 0) world.playSound(null, pos, net.minecraft.sound.SoundEvents.BLOCK_GLASS_BREAK,
+                        net.minecraft.sound.SoundCategory.BLOCKS, 0.15F, 1.3F + world.random.nextFloat() * 0.3F);
+            }
+        }
         if (world.getDimension().ultrawarm()) return;
         BlockState below = world.getBlockState(pos.down());
         if (below.blocksMovement() || below.isLiquid()) world.setBlockState(pos, Blocks.WATER.getDefaultState());

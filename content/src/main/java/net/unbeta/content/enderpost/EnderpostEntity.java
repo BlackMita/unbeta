@@ -1,4 +1,4 @@
-package net.unbeta.content.guardianpost;
+package net.unbeta.content.enderpost;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityDimensions;
@@ -42,7 +42,7 @@ import net.unbeta.content.xpdrain.XpDrain;
  *       hoard back out as ordinary orbs for the taking.</li>
  * </ul>
  */
-public class GuardianPostEntity extends GuardianEntity {
+public class EnderpostEntity extends GuardianEntity {
 
     public static final RegistryKey<DamageType> BEAM = RegistryKey.of(RegistryKeys.DAMAGE_TYPE,
             new Identifier("unbeta", "post_beam"));
@@ -67,12 +67,12 @@ public class GuardianPostEntity extends GuardianEntity {
     private final XpDrain.Sink sink = new XpDrain.Sink() {
         @Override
         public Vec3d target() {
-            return GuardianPostEntity.this.getPos().add(0, HEAD, 0);
+            return EnderpostEntity.this.getPos().add(0, HEAD, 0);
         }
 
         @Override
         public boolean alive() {
-            return GuardianPostEntity.this.isAlive() && !GuardianPostEntity.this.isRemoved();
+            return EnderpostEntity.this.isAlive() && !EnderpostEntity.this.isRemoved();
         }
 
         @Override
@@ -81,7 +81,7 @@ public class GuardianPostEntity extends GuardianEntity {
         }
     };
 
-    public GuardianPostEntity(EntityType<? extends GuardianPostEntity> type, World world) {
+    public EnderpostEntity(EntityType<? extends EnderpostEntity> type, World world) {
         super(type, world);
         this.setNoGravity(true);
         this.experiencePoints = 0;

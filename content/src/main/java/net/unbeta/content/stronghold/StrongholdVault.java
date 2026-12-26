@@ -90,11 +90,20 @@ public final class StrongholdVault {
             return sky != null ? sky : net.unbeta.content.darkhold.DarkholdVault.plan(start);
         }
         BlockPos vault = at(portal, 5, 4, 10);
-        if (chests.isEmpty()) return new Plan(vault, null, null, HOOKSHOT);
+        if (chests.isEmpty()) return new Plan(vault, null, null, prize(vault));
         long mix = vault.asLong() * 0x9E3779B97F4A7C15L;
         BlockPos keyChest = chests.get((int) Math.floorMod(mix ^ (mix >>> 31), (long) chests.size()));
         UUID keyId = UUID.nameUUIDFromBytes(("unbeta:stronghold_vault:" + vault.asLong()).getBytes(StandardCharsets.UTF_8));
-        return new Plan(vault, keyChest, keyId, HOOKSHOT);
+        return new Plan(vault, keyChest, keyId, prize(vault));
+    }
+
+    public static final Identifier MAGNET = new Identifier("unbeta", "magnet");
+
+    /** A stronghold's (or burnhold's) prize: a fixed 50/50 for each vault, the Hookshot or the Magnet. */
+    static Identifier prize(BlockPos vault) {
+        long roll = vault.asLong() * 0xD6E8FEB86659FD93L;
+        roll ^= roll >>> 31;
+        return (roll & 1L) == 0 ? MAGNET : HOOKSHOT;
     }
 
     /** Called right after the portal room places the vault chest. */

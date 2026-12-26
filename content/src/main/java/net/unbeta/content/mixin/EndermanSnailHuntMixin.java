@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Endermen go after Endersnails as they went after endermites. */
+/** Endermen go after Endersnails as they went after endermites, but only one with its eye out; one that hides is let be. */
 @Mixin(EndermanEntity.class)
 public abstract class EndermanSnailHuntMixin extends HostileEntity {
 
@@ -21,6 +21,12 @@ public abstract class EndermanSnailHuntMixin extends HostileEntity {
 
     @Inject(method = "initGoals", at = @At("TAIL"))
     private void unbeta_huntSnails(CallbackInfo ci) {
-        this.targetSelector.add(4, new ActiveTargetGoal<>(this, EndersnailEntity.class, true, false));
+        this.targetSelector.add(4, new ActiveTargetGoal<>(this, EndersnailEntity.class, 10, true, false,
+                e -> e instanceof EndersnailEntity s && !s.isHidden()));
+    }
+
+    @Inject(method = "mobTick", at = @At("HEAD"))
+    private void unbeta_letHiddenSnailBe(CallbackInfo ci) {
+        if (this.getTarget() instanceof EndersnailEntity s && s.isHidden()) this.setTarget(null);
     }
 }

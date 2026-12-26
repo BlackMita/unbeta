@@ -235,7 +235,10 @@
     "EndermanSnailHuntMixin",
     "BurnholdStrongholdMixin",
     "BlackstoneRecipesMixin",
-    "CubeLocateTextMixin"
+    "CubeLocateTextMixin",
+    "ItemAgeAccess",
+    "MobMagnetMixin",
+    "PlayerMagnetMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -286,6 +289,7 @@
     "HeatHazeMixin",
     "ShapeMenuSizeMixin",
     "ActionBarBackingMixin",
-    "PostPassesAccess"
+    "PostPassesAccess",
+    "SignNoOutlineMixin"
   ]
 }

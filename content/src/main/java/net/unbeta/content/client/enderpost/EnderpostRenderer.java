@@ -1,4 +1,4 @@
-package net.unbeta.content.client.guardianpost;
+package net.unbeta.content.client.enderpost;
 
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
@@ -15,13 +15,13 @@ import net.minecraft.util.Identifier;
  * The Enderpost: two blocks of obsidian with a tailless obsidian-skinned Guardian on top,
  * its one eye glowing the green of an Endersnail's (and an enderman's). The beam is the Guardian renderer's own, drawn from the Post's eye 2.45 blocks up.
  */
-public class GuardianPostRenderer extends GuardianEntityRenderer {
+public class EnderpostRenderer extends GuardianEntityRenderer {
 
-    private static final Identifier TEXTURE = new Identifier("unbeta", "textures/entity/guardian_post.png");
+    private static final Identifier TEXTURE = new Identifier("unbeta", "textures/entity/enderpost.png");
     private static final net.minecraft.client.render.RenderLayer EYE =
-            net.minecraft.client.render.RenderLayer.getEyes(new Identifier("unbeta", "textures/entity/guardian_post_eye.png"));
+            net.minecraft.client.render.RenderLayer.getEyes(new Identifier("unbeta", "textures/entity/enderpost_eye.png"));
 
-    public GuardianPostRenderer(EntityRendererFactory.Context ctx) {
+    public EnderpostRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
         try {
             this.getModel().getPart().getChild("head").getChild("tail0").visible = false;

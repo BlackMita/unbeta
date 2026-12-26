@@ -49,7 +49,7 @@ public final class Notebook {
         public final Kind kind;
         public final BlockPos pos;
         public long seen;
-        /** What exactly: "iron ore", "fire", "Guardian Post". */
+        /** What exactly: "iron ore", "fire", "Enderpost". */
         public String what;
 
         Mark(Kind kind, BlockPos pos, long seen, String what) {
