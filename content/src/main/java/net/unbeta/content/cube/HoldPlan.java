@@ -29,10 +29,11 @@ import java.util.function.BooleanSupplier;
  * is hardly ever next to itself. Where a kind can't stand (a darkhold at sea, a volcano by a village), the other of its
  * pair takes the cell.
  *
- * <p>In a flat world the cells are 13 chunks across, the strongholds 10 to 16 chunks apart. On a cube planet each face
- * has a board of its own: two by two up to Medium, one cell for each kind; from Large on a finer one, closer to the flat
- * world's the bigger the planet (Colossal: the same). A face lacking a kind then gets it wherever on it that kind can
- * stand; only when there is no such place (all sea, or too small) does it go without.
+ * <p>The measure is an eight-minute walk ({@link #WALK}, about 1,400 blocks) from one stronghold to the next. In a flat
+ * world the cells are that wide. A cube planet is finite, so it has at least one of every kind whatever its size, and at
+ * least one on each face: up to Large that is all (the walk is shorter there, but the world is small). On a bigger planet
+ * a face has one for each walk across it, squared: two on a Huge one, never two of a kind on a face while there are other
+ * kinds, each face favouring what the planet has least of; from Giant on, a board of walk-wide cells, as a flat world.
  *
  * <p>Kinds to come: add them to {@link CubeHolds.Kind} and to {@link #UNDER} or {@link #OVER}.
  */
@@ -48,19 +49,19 @@ public final class HoldPlan {
     public static final List<CubeHolds.Kind> KINDS = List.of(CubeHolds.Kind.STRONGHOLD, CubeHolds.Kind.BURNHOLD, CubeHolds.Kind.DARKHOLD, CubeHolds.Kind.SKYHOLD);
 
     /** Flat world: blocks across a cell. */
-    private static final int CELL = 13 * 16;
-    /** Blocks two strongholds keep apart, at least. */
-    private static final int APART = 160;
     /**
-     * How often a cell tries the other kind of its pair first. Darkholds need level, dry ground and burnholds keep off
-     * villages, so they lose many of their own cells: they get more of the others' in return, to come out about even.
+     * The measure of it all: about eight minutes' walk from one stronghold to the next (walking and sprinting at about 5
+     * blocks a second, a third more ground for going round hills and lakes, a quarter of the time stopped to mine or
+     * fight: about 3 blocks a second of headway).
      */
+    public static final int WALK = 1400;
+    /** Flat world: blocks across a cell (strongholds come out 1,100 to 2,000 blocks apart, mostly about 1,400). */
+    private static final int CELL = 96 * 16;
+    /** Blocks two strongholds keep apart, at least. */
+    private static final int APART = 1100;
+    /** How often a cell tries the other kind of its pair first (so a kind isn't always on the same squares). */
     private static double swap(CubeHolds.Kind mine) {
-        return switch (mine) {
-            case SKYHOLD -> 0.4;
-            case STRONGHOLD -> 0.25;
-            default -> 0.06;
-        };
+        return 0.15;
     }
     /** Boards bigger than this (across a face) are worked out cell by cell, not a face at a time. */
     private static final int WHOLE_FACE = 10;
@@ -122,12 +123,16 @@ public final class HoldPlan {
 
     // ------------------------------------------------------------------ cube planets
 
-    /** Cells across a face of a planet this many chunks wide. */
+    /** Strongholds to a face: one for each eight-minute walk across it, squared; at least one. */
+    static int perFace(int chunks) {
+        double across = chunks * 16.0 / WALK;
+        return Math.max(1, (int) Math.round(across * across));
+    }
+
+    /** Cells across a face of a planet this many chunks wide: 1 while it has few enough to place one by one. */
     static int board(int chunks) {
-        if (chunks < 60) return 2;
-        // Chunks to a cell: 20 on a Large planet, 16 on a Huge one, 13 (the flat world's) from there up to Colossal.
-        double cell = chunks <= 128 ? 20 - 4 * Math.log(chunks / 80.0) / Math.log(128 / 80.0) : Math.max(13, 16 - 3 * Math.log(chunks / 128.0) / Math.log(2));
-        return Math.max(4, (int) Math.round(chunks / Math.min(20, cell)));
+        if (perFace(chunks) <= 4) return 1;
+        return Math.max(2, (int) Math.round(chunks * 16.0 / WALK));
     }
 
     private record Face(long seed, int chunks, int type, int face) {}
@@ -168,7 +173,7 @@ public final class HoldPlan {
     /** One cell of a face's board: its stronghold, or null. */
     private static @Nullable Place tryCell(long seed, CubeLayout layout, int face, int g, int i, int j, CubeHolds.Kind[] kinds, int more, Random random,
                                            List<Place> others, CubeHolds.Tester tester) {
-        double w = 2.0 * layout.radius / g, jitter = Math.max(8, (w - APART) / 2);
+        double w = 2.0 * layout.radius / g, jitter = w * 0.15;
         double cu = -layout.radius + (i + 0.5) * w, cv = -layout.radius + (j + 0.5) * w;
         for (CubeHolds.Kind kind : kinds) {
             int reach = reach(kind, layout);
@@ -177,7 +182,7 @@ public final class HoldPlan {
             for (int t = 0; t < triesFor(kind) * more; t++) {
                 double u = clamp(cu + (random.nextDouble() * 2 - 1) * jitter, reach), v = clamp(cv + (random.nextDouble() * 2 - 1) * jitter, reach);
                 ChunkPos p = onFace(layout, face, u, v);
-                if (!tried.add(p) || crowds(p, kind, others, APART - 24)) continue;
+                if (!tried.add(p) || crowds(p, kind, others, (int) (w * 0.6))) continue;
                 if (tester.builds(kind, p)) return new Place(kind, p);
             }
         }
@@ -205,24 +210,93 @@ public final class HoldPlan {
         if (known != null) return known;
         // A seed search goes through thousands of planets: keep only the latest.
         if (FACES.size() > 600) FACES.clear();
+        if (board(layout.diameterChunks) == 1) {
+            // One to a face: shared out over the whole planet at once, so every kind gets one.
+            return FACES.computeIfAbsent(faceKey(seed, layout, -1), k -> List.copyOf(onePerFace(seed, layout, tester))).stream()
+                    .filter(p -> layout.faceIndexAt(p.pos.getCenterX()) == face).toList();
+        }
         return FACES.computeIfAbsent(key, k -> List.copyOf(layOut(seed, layout, face, tester)));
+    }
+
+    /** A smaller planet's strongholds: first one of every kind, the hardest to please choosing its face first; then the faces left over. */
+    private static List<Place> onePerFace(long seed, CubeLayout layout, CubeHolds.Tester tester) {
+        Random random = new Random(mix(seed, layout.diameterChunks, 6, 3));
+        List<Integer> free = new ArrayList<>();
+        for (int f = 0; f < CubeLayout.FACES.length; f++) free.add(f);
+        Collections.shuffle(free, random);
+        List<Place> out = new ArrayList<>();
+        List<CubeHolds.Kind> kinds = new ArrayList<>(List.of(CubeHolds.Kind.DARKHOLD, CubeHolds.Kind.BURNHOLD, CubeHolds.Kind.STRONGHOLD, CubeHolds.Kind.SKYHOLD));
+        for (CubeHolds.Kind kind : kinds) {
+            List<Integer> faces = new ArrayList<>(free);
+            // A volcano only on the face the game starts on if there's no other.
+            if (kind == CubeHolds.Kind.BURNHOLD && faces.remove((Integer) 0)) faces.add(0);
+            for (int face : faces) {
+                Place p = somewhere(kind, layout, face, random, List.of(), tester);
+                if (p == null) continue;
+                out.add(p);
+                free.remove((Integer) face);
+                break;
+            }
+        }
+        // The rest: a second one of some kind, a different kind each time while there are any.
+        Collections.shuffle(kinds, random);
+        for (int face : List.copyOf(free)) {
+            for (CubeHolds.Kind kind : List.copyOf(kinds)) {
+                if (kind == CubeHolds.Kind.BURNHOLD && face == 0) continue;
+                Place p = somewhere(kind, layout, face, random, List.of(), tester);
+                if (p == null) continue;
+                out.add(p);
+                kinds.remove(kind);
+                kinds.add(kind);
+                break;
+            }
+        }
+        // Faces with room for more: a kind the face hasn't got, the planet's rarest first, well away from what's there.
+        for (int round = 1; round < perFace(layout.diameterChunks); round++) {
+            List<Integer> faces = new ArrayList<>();
+            for (int f = 0; f < CubeLayout.FACES.length; f++) faces.add(f);
+            Collections.shuffle(faces, random);
+            for (int face : faces) {
+                List<Place> here = out.stream().filter(p -> layout.faceIndexAt(p.pos.getCenterX()) == face).toList();
+                Collections.shuffle(kinds, random);
+                Map<CubeHolds.Kind, Integer> count = count(out);
+                kinds.sort(java.util.Comparator.comparingInt(k -> count.getOrDefault(k, 0)));
+                for (CubeHolds.Kind kind : kinds) {
+                    if (kind == CubeHolds.Kind.BURNHOLD && face == 0 || here.stream().anyMatch(p -> p.kind == kind)) continue;
+                    Place p = somewhere(kind, layout, face, random, here, tester);
+                    if (p == null) continue;
+                    out.add(p);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Anywhere on this face the kind can stand (off the middle of the Top face, where the game starts, if it can), or null. */
+    private static @Nullable Place somewhere(CubeHolds.Kind kind, CubeLayout layout, int face, Random random, List<Place> others, CubeHolds.Tester tester) {
+        int reach = reach(kind, layout);
+        if (reach < 8) return null;
+        Set<ChunkPos> tried = new java.util.HashSet<>();
+        for (int t = 0; t < 120; t++) {
+            // Half a face from the others, or nearly, if it can be.
+            int apart = (int) (Math.min(WALK * 0.8, layout.radius) * (t < 60 ? 1.0 : 0.7));
+            double u = (random.nextDouble() * 2 - 1) * reach, v = (random.nextDouble() * 2 - 1) * reach;
+            if (face == 0 && t < 60 && Math.hypot(u, v) < Math.min(160, reach * 0.8)) continue;
+            ChunkPos p = onFace(layout, face, u, v);
+            if (others.stream().anyMatch(o -> Math.hypot(o.pos.getCenterX() - p.getCenterX(), o.pos.getCenterZ() - p.getCenterZ()) < apart)) continue;
+            if (tried.add(p) && tester.builds(kind, p)) return new Place(kind, p);
+        }
+        return null;
     }
 
     private static List<Place> layOut(long seed, CubeLayout layout, int face, CubeHolds.Tester tester) {
         int g = board(layout.diameterChunks);
-        boolean small = g == 2;
+        boolean small = false;
         Random random = new Random(mix(seed, face, layout.diameterChunks, 3));
         List<int[]> cells = new ArrayList<>();
         for (int i = 0; i < g; i++) for (int j = 0; j < g; j++) cells.add(new int[] {i, j});
         Collections.shuffle(cells, random);
-        // Too small a face for two caverns: half the faces have the one kind, half the other, so neither crowds out the other.
-        CubeHolds.Kind skip = null;
-        if (layout.radius <= 208 && reach(UNDER[0], layout) >= 8 && reach(UNDER[1], layout) >= 8) {
-            List<Integer> order = new ArrayList<>();
-            for (int f = 0; f < CubeLayout.FACES.length; f++) order.add(f);
-            Collections.shuffle(order, new Random(mix(seed, layout.diameterChunks, 5, 5)));
-            skip = UNDER[order.indexOf(face) & 1];
-        }
         // The ones with the least choice of place first: burnholds (near the middle), then strongholds.
         List<Place> out = new ArrayList<>();
         List<int[]> where = new ArrayList<>();
@@ -231,48 +305,12 @@ public final class HoldPlan {
         if (small) cells.sort(java.util.Comparator.comparingInt(c -> reach(wants.get(c)[0], layout)));
         for (int[] c : cells) {
             CubeHolds.Kind[] kinds = wants.get(c);
-            if (kinds[0] == skip) continue;
             // On a small board each cell is for its own kind only: better none than two of another.
             if (small) kinds = new CubeHolds.Kind[] {kinds[0]};
             Place p = tryCell(seed, layout, face, g, c[0], c[1], kinds, 1, random, out, tester);
             if (p == null) continue;
             out.add(p);
             where.add(c);
-        }
-        // Every kind there is, on every face: any it lacks goes wherever on the face it can.
-        for (CubeHolds.Kind kind : KINDS) {
-            if (kind == skip || out.stream().anyMatch(p -> p.kind == kind)) continue;
-            int reach = reach(kind, layout);
-            if (reach < 8) continue;
-            if (!small) {
-                // Instead of its opposite number, in a cell of a kind the face has more of.
-                CubeHolds.Kind other = other(kind);
-                for (int n = 0; n < out.size(); n++) {
-                    Place was = out.get(n);
-                    if (was.kind != other || out.stream().filter(p -> p.kind == other).count() < 2) continue;
-                    List<Place> rest = new ArrayList<>(out);
-                    rest.remove(n);
-                    int[] c = where.get(n);
-                    Place p = tryCell(seed, layout, face, g, c[0], c[1], new CubeHolds.Kind[] {kind}, 3, random, rest, tester);
-                    if (p == null) continue;
-                    out.set(n, p);
-                    break;
-                }
-                if (out.stream().anyMatch(p -> p.kind == kind)) continue;
-            }
-            // Anywhere at all: well apart from the others if it can be, closer if it can't.
-            Place found = null;
-            for (int apart : new int[] {APART - 24, 110}) {
-                Set<ChunkPos> tried = new java.util.HashSet<>();
-                for (int t = 0; t < 90 && found == null; t++) {
-                    ChunkPos p = onFace(layout, face, (random.nextDouble() * 2 - 1) * reach, (random.nextDouble() * 2 - 1) * reach);
-                    if (tried.add(p) && !crowds(p, kind, out, apart) && tester.builds(kind, p)) found = new Place(kind, p);
-                }
-            }
-            if (found != null) {
-                out.add(found);
-                where.add(new int[] {-1, -1});
-            }
         }
         return out;
     }

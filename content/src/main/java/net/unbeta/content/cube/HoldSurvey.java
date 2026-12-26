@@ -20,7 +20,7 @@ public final class HoldSurvey {
         long seed = world.getChunkManager().getStructurePlacementCalculator().getStructureSeed();
         if (Cube.layout() == null) {
             long t0 = System.currentTimeMillis();
-            int n = 10, half = n * 13;
+            int n = 5, half = n * 96;
             List<HoldPlan.Place> all = new ArrayList<>();
             for (int x = -half; x < half; x++) {
                 for (int z = -half; z < half; z++) {
@@ -43,10 +43,10 @@ public final class HoldSurvey {
                 }
                 least = Math.min(least, d);
                 sum += d;
-                if (d > 16) far++;
+                if (d > 125) far++;
                 if (near != null && near.kind() == p.kind()) same++;
             }
-            LOG.info("SURVEY flat: {} of {} cells filled {}; nearest neighbour: least {} chunks, average {}, over 16: {}; nearest is the same kind: {}; {} ms",
+            LOG.info("SURVEY flat: {} of {} cells filled {}; nearest neighbour: least {} chunks, average {}, over 125 chunks (16 minutes): {}; nearest is the same kind: {}; {} ms",
                     all.size(), 4 * n * n, HoldPlan.count(all), Math.round(least * 10) / 10.0, Math.round(sum / all.size() * 10) / 10.0, far, same, System.currentTimeMillis() - t0);
         }
         real(server);
@@ -58,7 +58,7 @@ public final class HoldSurvey {
             CubePresets.preview(new CubeLayout(chunks), type);
             StringBuilder ground = new StringBuilder();
             Map<String, Integer> missing = new TreeMap<>(), without = new TreeMap<>();
-            int total = 0, villages = 0, fewest = 999;
+            int bare = 0, twice = 0, most = 0, total = 0, villages = 0, fewest = 999;
             long t0 = System.currentTimeMillis();
             for (int s = 1; s <= seeds; s++) {
                 PlanetSampler sampler = PlanetSampler.create(world.getChunkManager().getChunkGenerator(), world.getRegistryManager(), s * 7919L, chunks,
@@ -68,6 +68,7 @@ public final class HoldSurvey {
                 if (type != CubePresets.Preset.NORMAL) ground.append(sampler.survey());
                 var found = sampler.structures(() -> false, k -> k.equals(PlanetSampler.BURNHOLDS)
                         || List.of("strongholds", "darkholds", "skyholds", "villages").contains(k.getValue().getPath()));
+                int[] on = new int[6];
                 for (var f : found.values()) {
                     String name = f.key().getValue().getPath();
                     if (name.equals("villages")) {
@@ -77,11 +78,20 @@ public final class HoldSurvey {
                     }
                     total += f.places().size();
                     java.util.BitSet faces = new java.util.BitSet();
-                    for (ChunkPos p : f.places()) faces.set(l.faceIndexAt(p.getCenterX()));
+                    twice += f.places().size() - (int) f.places().stream().map(p -> l.faceIndexAt(p.getCenterX())).distinct().count();
+                    for (ChunkPos p : f.places()) {
+                        faces.set(l.faceIndexAt(p.getCenterX()));
+                        on[l.faceIndexAt(p.getCenterX())]++;
+                    }
                     missing.merge(name, 6 - faces.cardinality(), Integer::sum);
                     without.merge(name, f.places().isEmpty() ? 1 : 0, Integer::sum);
                 }
+                for (int n : on) {
+                    if (n == 0) bare++;
+                    most = Math.max(most, n);
+                }
             }
+            LOG.info("SURVEY next: faces with none {}, most on a face {}, same kind again on a face {}", bare, most, twice);
             CubePresets.preview(null, null);
             if (!ground.isEmpty()) LOG.info("SURVEY {} ground by face:{}", type.id, ground);
             LOG.info("SURVEY {} chunks, {} planets: {} holds a planet; faces lacking a kind (of {}) {}; planets lacking it altogether {}; villages {} a planet, fewest {}; {} ms a planet",
@@ -97,7 +107,7 @@ public final class HoldSurvey {
         CubeLayout l = Cube.layout();
         List<HoldPlan.Place> plan = new ArrayList<>();
         if (l == null) {
-            for (int x = -39; x < 39; x++) for (int z = -39; z < 39; z++) {
+            for (int x = -300; x < 300; x++) for (int z = -300; z < 300; z++) {
                 HoldPlan.Place p = HoldPlan.at(seed, new ChunkPos(x, z));
                 if (p != null) plan.add(p);
             }

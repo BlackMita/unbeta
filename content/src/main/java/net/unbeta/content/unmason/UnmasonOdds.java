@@ -24,7 +24,9 @@ public final class UnmasonOdds {
         // Strongholds are never far now, so only close by one does it matter much.
         var near = net.unbeta.content.cube.HoldPlan.nearest(world, net.unbeta.content.cube.HoldPlan.UNDERGROUND, pos.getX(), pos.getZ(), 30);
         double dist = near == null ? Double.MAX_VALUE : Math.hypot(near.pos().getCenterX() - pos.getX(), near.pos().getCenterZ() - pos.getZ());
-        int chance = dist < 80 ? 4 : dist < 150 ? 10 : 30;
+        // On a cube planet they're far fewer: being near one shows from farther off.
+        int reach = net.unbeta.content.cube.Cube.of(world) != null ? 2 : 1;
+        int chance = dist < 80 * reach ? 4 : dist < 150 * reach ? 10 : 30;
 
         return world.getRandom().nextInt(chance) == 0;
     }

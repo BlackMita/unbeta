@@ -447,7 +447,7 @@ public final class PlanetScreen extends Screen {
             ctx.drawText(this.textRenderer, line, x, yy, GREY, false);
             yy += 10;
         }
-        // Which kinds of stronghold don't stand on every face, and where they're missing.
+        // Which faces each kind of stronghold is on.
         if (found == null) return;
         yy += 6;
         ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta.planet.holds").formatted(Formatting.UNDERLINE), x, yy, 0xFFD080);
@@ -459,9 +459,16 @@ public final class PlanetScreen extends Screen {
                 for (var p : f.places()) faces.set(m.layout.faceIndexAt(p.getCenterX()));
             }
             int n = faces.cardinality();
-            Text line = Text.translatable("unbeta.planet.holds." + (n == 6 ? "all" : n == 0 ? "none" : "some"), Text.translatable("unbeta.planet.holds.kind." + kind.id), n);
-            ctx.drawText(this.textRenderer, line, x, yy, n == 6 ? 0x9FD89F : n == 0 ? 0xF08080 : 0xE0C8A0, false);
-            yy += 10;
+            net.minecraft.text.MutableText where = Text.empty();
+            for (int f = faces.nextSetBit(0), i = 0; f >= 0; f = faces.nextSetBit(f + 1), i++) {
+                if (i > 0) where.append(", ");
+                where.append(Text.translatable("unbeta.planet.holds.face." + CubeLayout.FACE_KEYS[f]));
+            }
+            Text line = Text.translatable("unbeta.planet.holds." + (n == 6 ? "all" : n == 0 ? "none" : "some"), Text.translatable("unbeta.planet.holds.kind." + kind.id), where);
+            for (var l : this.textRenderer.wrapLines(line, SIDE)) {
+                ctx.drawText(this.textRenderer, l, x, yy, n == 0 ? 0xF08080 : 0xE0C8A0, false);
+                yy += 10;
+            }
         }
     }
 

@@ -20,6 +20,7 @@ public final class CubeSizes {
             new Size("medium", 48),
             new Size("large", 80),
             new Size("huge", 128),
+            new Size("giant", 256),
             new Size("colossal", 512));
 
     public static String keyOf(int chunks) {

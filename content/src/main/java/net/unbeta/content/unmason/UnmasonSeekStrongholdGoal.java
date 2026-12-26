@@ -62,7 +62,7 @@ public class UnmasonSeekStrongholdGoal extends Goal {
     private void locateStronghold(ServerWorld world) {
         // The nearest of the underground kinds (the ones they tend).
         var near = net.unbeta.content.cube.HoldPlan.nearest(world, net.unbeta.content.cube.HoldPlan.UNDERGROUND,
-                unmason.getBlockX(), unmason.getBlockZ(), 40);
+                unmason.getBlockX(), unmason.getBlockZ(), 160);
         if (near != null) strongholdPos = new net.minecraft.util.math.BlockPos(near.pos().getCenterX(), 0, near.pos().getCenterZ());
     }
 }
