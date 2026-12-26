@@ -51,6 +51,10 @@ public final class StrongholdDebugCommand {
                 }))
                 .then(CommandManager.literal("goto").requires(src -> src.hasPermissionLevel(2))
                         .then(go("stronghold")).then(go("burnhold")).then(go("darkhold")).then(go("skyhold")))
+                .then(CommandManager.literal("station").requires(src -> src.hasPermissionLevel(2))
+                        .executes(ctx -> station(ctx.getSource(), 0, false))
+                        .then(CommandManager.literal("next").executes(ctx -> station(ctx.getSource(), 1, false)))
+                        .then(CommandManager.literal("deep").executes(ctx -> station(ctx.getSource(), 0, true))))
                 .then(CommandManager.literal("burnhold").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> go(ctx.getSource(), "burnhold"))));
     }
 
@@ -70,6 +74,34 @@ public final class StrongholdDebugCommand {
         BlockPos found = p.pos().getStartPos();
         if (src.getEntity() != null) src.getEntity().teleport(found.getX() + 8.5, kind.equals("skyhold") ? 300 : 200, found.getZ() + 8.5);
         src.sendFeedback(() -> net.unbeta.content.cube.CubeCoords.line("Nearest " + kind + " is at ", world, found), false);
+        return 1;
+    }
+
+    /** Takes you over the nearest train station (skip: past that many; deep: an underground one). */
+    private static int station(ServerCommandSource src, int skip, boolean deep) {
+        var world = src.getWorld();
+        var at = BlockPos.ofFloored(src.getPosition());
+        java.util.List<net.unbeta.content.rails.RailPlan.Node> found = new java.util.ArrayList<>();
+        java.util.List<net.unbeta.content.rails.RailPlan.Net> all = new java.util.ArrayList<>();
+        if (net.unbeta.content.cube.Cube.of(world) == null) all.addAll(java.util.List.of(net.unbeta.content.rails.RailSegmentFeature.nets(world, world, 0)));
+        else for (int f = 0; f < 6; f++) all.addAll(java.util.List.of(net.unbeta.content.rails.RailSegmentFeature.nets(world, world, f)));
+        for (var rails : all) {
+            if (rails.deep != deep) continue;
+            boolean cube = net.unbeta.content.cube.Cube.of(world) != null;
+            int cx = cube ? 0 : net.unbeta.content.rails.RailNetwork.cellOf(at.getX() - rails.off), cz = cube ? 0 : net.unbeta.content.rails.RailNetwork.cellOf(at.getZ());
+            for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) {
+                var n = net.unbeta.content.rails.RailPlan.node(rails, cx + i, cz + j);
+                if (n != null && n.station) found.add(n);
+            }
+        }
+        found.sort(java.util.Comparator.comparingDouble(n -> Math.hypot(n.x - at.getX(), n.z - at.getZ())));
+        if (found.size() <= skip) {
+            src.sendFeedback(() -> Text.literal("No station found"), false);
+            return 0;
+        }
+        var n = found.get(skip);
+        if (src.getEntity() != null) src.getEntity().teleport(n.x + 0.5, n.y + (deep ? 1 : 40), n.z + 0.5);
+        src.sendFeedback(() -> net.unbeta.content.cube.CubeCoords.line((deep ? "Underground station" : "Station") + " at ", world, new BlockPos(n.x, n.y, n.z)), false);
         return 1;
     }
 }

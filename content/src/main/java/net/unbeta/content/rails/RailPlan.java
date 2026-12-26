@@ -48,8 +48,11 @@ public final class RailPlan {
     public static final int NODE_FLAT = 3, STATION_FLAT = 22;
     /** How far from its node a station reaches along its tracks (and a little less across). */
     public static final int STATION_REACH = 20;
-    /** Out of 100 nodes with a line, how many are stations: a little less common than villages. */
-    private static final int STATION_CHANCE = 30;
+    /**
+     * Out of 1000 junctions with a line, how many are stations: on the surface, and down on the deep network. Set so
+     * stations, both kinds together, are about as common as villages, in a flat world and on a cube planet alike.
+     */
+    static final int STATION_CHANCE = Integer.getInteger("unbeta.rails.stationChance", 200), DEEP_STATION_CHANCE = Integer.getInteger("unbeta.rails.deepStationChance", 32);
 
     public static final int LOW = 0, ROLLING = 1, HIGH = 2;
     /**
@@ -176,6 +179,8 @@ public final class RailPlan {
         public final int x, y, z;
         public final boolean[] sides = new boolean[4];
         public boolean station;
+        /** On the deep network: an underground station. */
+        public boolean deep;
         /** For a station: true when its main track (with the platforms) runs east-west. */
         public boolean alongX;
         public final long seed;
@@ -222,7 +227,7 @@ public final class RailPlan {
     /** Every station of this network (for the planet preview's list of buildings). */
     public static java.util.List<Node> stations(Net net, java.util.function.BooleanSupplier cancelled) {
         java.util.List<Node> out = new java.util.ArrayList<>();
-        if (net.layout == null || net.deep) return out;
+        if (net.layout == null) return out;
         int[] range = net.cellRange();
         for (int cx = range[0]; cx <= range[1]; cx++) {
             for (int cz = range[0]; cz <= range[1]; cz++) {
@@ -262,9 +267,16 @@ public final class RailPlan {
     }
 
     private static void station(Net net, Node node, int cx, int cz) {
-        if (net.deep || node.count() == 0) return;
-        // On a cube planet villages are closer together, and so are stations.
-        if (RailNetwork.roll(net.seed, cx, cz, 7, 100) >= (net.layout == null ? STATION_CHANCE : 2 * STATION_CHANCE)) return;
+        node.deep = net.deep;
+        if (node.count() == 0) return;
+        if (RailNetwork.roll(net.seed, cx, cz, 7, 1000) >= (net.deep ? DEEP_STATION_CHANCE : STATION_CHANCE)) return;
+        if (net.deep) {
+            if (net.layout == null || onFace(net.layout, node.x - net.off, node.z, 24 + STATION_REACH + 8)) {
+                node.station = true;
+                node.alongX = node.sides[E] || node.sides[W];
+            }
+            return;
+        }
         if (net.layout != null && !onFace(net.layout, node.x - net.off, node.z, 24 + STATION_REACH + 8)) return;
         // On land: not where the ground around is under water.
         int wet = 0;

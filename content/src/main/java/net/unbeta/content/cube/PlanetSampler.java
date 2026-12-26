@@ -203,11 +203,13 @@ public final class PlanetSampler {
         List<ChunkPos> out = new ArrayList<>();
         net.unbeta.content.rails.RailPlan.Heights ground = (x, z) -> this.generator.getHeight(x, z, Heightmap.Type.OCEAN_FLOOR_WG, null, null);
         for (int face = 0; face < CubeLayout.FACES.length && !cancelled.getAsBoolean(); face++) {
-            var rails = new net.unbeta.content.rails.RailPlan.Net(this.seed, false, this.layout, face, ground);
+            for (boolean deep : new boolean[] {false, true}) {
+            var rails = new net.unbeta.content.rails.RailPlan.Net(this.seed, deep, this.layout, face, ground);
             for (var n : net.unbeta.content.rails.RailPlan.stations(rails, cancelled)) {
                 ChunkPos p = new ChunkPos(n.x >> 4, n.z >> 4);
                 if (!out.contains(p)) out.add(p);
-            }
+                }
+        }
         }
         // Worked out with the preview's ground: don't leave it for the world itself to reuse.
         net.unbeta.content.rails.RailPlan.clear();
