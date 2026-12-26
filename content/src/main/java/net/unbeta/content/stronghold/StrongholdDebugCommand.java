@@ -49,20 +49,27 @@ public final class StrongholdDebugCommand {
                     }
                     return 1;
                 }))
-                .then(CommandManager.literal("burnhold").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
-                    // Takes you over the nearest stronghold, and says whether it's a burnhold.
-                    ServerCommandSource src = ctx.getSource();
-                    var world = src.getWorld();
-                    BlockPos found = world.locateStructure(net.minecraft.registry.tag.StructureTags.EYE_OF_ENDER_LOCATED,
-                            BlockPos.ofFloored(src.getPosition()), 100, false);
-                    if (found == null) {
-                        src.sendFeedback(() -> Text.literal("No stronghold found"), false);
-                        return 0;
-                    }
-                    boolean burn = net.unbeta.content.burnhold.Burnholds.isBurnhold(world.getSeed(), new net.minecraft.util.math.ChunkPos(found));
-                    if (src.getEntity() != null) src.getEntity().teleport(found.getX() + 8.5, 200, found.getZ() + 8.5);
-                    src.sendFeedback(() -> net.unbeta.content.cube.CubeCoords.line((burn ? "BURNHOLD" : "stronghold") + " at ", world, found), false);
-                    return 1;
-                })));
+                .then(CommandManager.literal("goto").requires(src -> src.hasPermissionLevel(2))
+                        .then(go("stronghold")).then(go("burnhold")).then(go("darkhold")).then(go("skyhold")))
+                .then(CommandManager.literal("burnhold").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> go(ctx.getSource(), "burnhold"))));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<ServerCommandSource> go(String kind) {
+        return CommandManager.literal(kind).executes(ctx -> go(ctx.getSource(), kind));
+    }
+
+    /** Takes you over the nearest stronghold of one kind. */
+    private static int go(ServerCommandSource src, String kind) {
+        var world = src.getWorld();
+        var at = BlockPos.ofFloored(src.getPosition());
+        var p = net.unbeta.content.cube.HoldPlan.nearest(world, java.util.List.of(net.unbeta.content.cube.CubeHolds.Kind.byId(kind)), at.getX(), at.getZ(), 200);
+        if (p == null) {
+            src.sendFeedback(() -> Text.literal("No " + kind + " found"), false);
+            return 0;
+        }
+        BlockPos found = p.pos().getStartPos();
+        if (src.getEntity() != null) src.getEntity().teleport(found.getX() + 8.5, kind.equals("skyhold") ? 300 : 200, found.getZ() + 8.5);
+        src.sendFeedback(() -> net.unbeta.content.cube.CubeCoords.line("Nearest " + kind + " is at ", world, found), false);
+        return 1;
     }
 }

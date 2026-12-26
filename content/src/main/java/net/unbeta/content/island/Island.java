@@ -180,6 +180,22 @@ public final class Island {
         return out;
     }
 
+    /** Every stronghold on the island: a normal one, a burnhold and another normal one under it, a darkhold and a skyhold. */
+    public static List<net.unbeta.content.cube.HoldPlan.Place> holds() {
+        List<net.unbeta.content.cube.HoldPlan.Place> out = new ArrayList<>();
+        List<ChunkPos> under = strongholds();
+        for (int i = 0; i < under.size(); i++) out.add(new net.unbeta.content.cube.HoldPlan.Place(
+                i == 1 ? net.unbeta.content.cube.CubeHolds.Kind.BURNHOLD : net.unbeta.content.cube.CubeHolds.Kind.STRONGHOLD, under.get(i)));
+        out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.DARKHOLD, spotFor(640217943)));
+        out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.SKYHOLD, spotFor(1873462913)));
+        return out;
+    }
+
+    public static net.unbeta.content.cube.HoldPlan.@org.jetbrains.annotations.Nullable Place holdAt(ChunkPos chunk) {
+        for (var p : holds()) if (p.pos().equals(chunk)) return p;
+        return null;
+    }
+
     /** One spot on the island for a structure that would otherwise be too rare to land on it. */
     public static ChunkPos spotFor(int salt) {
         double a = phase(20 + (salt & 0xFF));

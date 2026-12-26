@@ -203,6 +203,12 @@ public final class CubeLayout {
      * True when a structure with this box fits inside the wedge of one face, clear of every edge (structures do not
      * cross edges yet: CubeStructureMixin).
      */
+    public boolean structureFits(net.minecraft.structure.StructureStart start) {
+        // By its pieces: the game's own box has 12 blocks of padding round anything that shapes the ground.
+        return net.minecraft.util.math.BlockBox.encompass(start.getChildren().stream().map(net.minecraft.structure.StructurePiece::getBoundingBox)::iterator)
+                .map(this::structureFits).orElse(false);
+    }
+
     public boolean structureFits(net.minecraft.util.math.BlockBox box) {
         CubeLayout layout = this;
         int margin = 2;

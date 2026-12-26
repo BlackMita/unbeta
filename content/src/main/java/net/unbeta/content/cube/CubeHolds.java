@@ -12,18 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
- * Where villages, strongholds, darkholds and skyholds stand on a cube planet: planned for the whole planet by its
- * size, not by the rings and grids made for flat worlds.
- *
- * <p>The three holds are equally rare, and each kind has a face of its own (picked by the seed), so three faces have
- * no hold at all, whatever the size. A Small planet has one of each; a bigger one the same for its size, spread far
- * apart over the kind's face. Villages are spread over all six faces: about three on a Small planet, never fewer than
- * two wherever one fits.
+ * Where villages stand on a cube planet: planned for the whole planet by its size, not by the grid made for flat
+ * worlds. (Strongholds of every kind: {@link HoldPlan}.) They are spread over all six faces: about three on a Small
+ * planet, never fewer than two wherever one fits.
  *
  * <p>Each one tries a few spots in its part of its face and stands at the first where it can (right biome and
- * ground, all of it on the face). When a kind still has too few, spare spots are tried: for a hold, over its own face
- * and then over the faces without holds; for villages, over every face. Trying a spot means laying the structure out,
- * so the plan is kept once worked out. On a planet too small for a kind to fit on a face, that kind is left out.
+ * ground, all of it on the face, off any darkhold or volcano). When there are too few, spare spots are tried over every
+ * face. Trying a spot means laying the village out, so the plan is kept once worked out.
  */
 public final class CubeHolds {
 
@@ -33,9 +28,10 @@ public final class CubeHolds {
     private static final double SMALL_FACE = 512.0 * 512.0;
 
     public enum Kind {
-        STRONGHOLD("stronghold", 1.0 / 6, 130, 0x51A7E3, 1),
-        DARKHOLD("darkhold", 1.0 / 6, 72, 0x2C6B9D, 1),
-        SKYHOLD("skyhold", 1.0 / 6, 114, 0x7F3B1C, 1),
+        STRONGHOLD("stronghold", 0, 130, 0, 0),
+        BURNHOLD("burnhold", 0, 130, 0, 0),
+        DARKHOLD("darkhold", 0, 72, 0, 0),
+        SKYHOLD("skyhold", 0, 114, 0, 0),
         /** About 3 on a Small planet (half a face each), at least 2. */
         VILLAGE("village", 0.5, 105, 0x3A1F99, 2);
 
@@ -81,29 +77,6 @@ public final class CubeHolds {
         return layout.radius - kind.margin >= MIN_ROOM;
     }
 
-    /** The face of each hold kind (null for a kind too big for the planet): three different faces, by the seed. */
-    public static Map<Kind, Integer> holdFaces(CubeLayout layout, long seed) {
-        Map<Kind, Integer> out = new java.util.EnumMap<>(Kind.class);
-        Random random = new Random(seed * 6364136223846793005L + layout.diameterChunks * 1442695040888963407L + 0x5EED);
-        List<Integer> faces = new ArrayList<>();
-        for (int f = 0; f < CubeLayout.FACES.length; f++) faces.add(f);
-        Collections.shuffle(faces, random);
-        int i = 0;
-        for (Kind k : Kind.values()) {
-            if (!k.hold()) continue;
-            int face = faces.get(i++);
-            if (fits(k, layout)) out.put(k, face);
-        }
-        return out;
-    }
-
-    /** For each face, the hold kind it has (null: none). */
-    public static Kind[] faceKinds(CubeLayout layout, long seed) {
-        Kind[] out = new Kind[CubeLayout.FACES.length];
-        holdFaces(layout, seed).forEach((k, f) -> out[f] = k);
-        return out;
-    }
-
     private static ChunkPos chunkAt(CubeLayout layout, int face, double u, double v) {
         int x = layout.offsetX(face) + (int) Math.floor(u), z = (int) Math.floor(v);
         return new ChunkPos(x >> 4, z >> 4);
@@ -120,7 +93,7 @@ public final class CubeHolds {
     private static final Map<String, Spots> SPOTS = new ConcurrentHashMap<>();
 
     private static Spots spots(Kind kind, CubeLayout layout, long seed) {
-        String key = kind.id + "/" + seed + "/" + layout.diameterChunks;
+        String key = kind.id + "/" + seed + "/" + layout.diameterChunks + "/" + CubePresets.current().ordinal();
         Spots known = SPOTS.get(key);
         if (known != null) return known;
         List<List<ChunkPos>> each = new ArrayList<>();
@@ -132,24 +105,13 @@ public final class CubeHolds {
             double perFace = kind.perSmallFace * (2.0 * r) * (2.0 * r) / SMALL_FACE;
             List<Integer> faces = new ArrayList<>();
             List<Integer> spareFaces = new ArrayList<>();
-            if (kind.hold()) {
-                Integer own = holdFaces(layout, seed).get(kind);
-                faces.add(own);
-                spareFaces.add(own);
-                // Then the faces without holds.
-                java.util.Set<Integer> taken = new java.util.HashSet<>(holdFaces(layout, seed).values());
-                for (int f = 0; f < CubeLayout.FACES.length; f++) if (!taken.contains(f)) spareFaces.add(f);
-                perFace *= 6;   // the whole planet's share on its one face
-            } else {
-                for (int f = 0; f < CubeLayout.FACES.length; f++) {
-                    faces.add(f);
-                    spareFaces.add(f);
-                }
+            for (int f = 0; f < CubeLayout.FACES.length; f++) {
+                faces.add(f);
+                spareFaces.add(f);
             }
             for (int face : faces) {
                 int count = (int) Math.floor(perFace);
                 if (random.nextDouble() < perFace - count) count++;
-                if (kind.hold()) count = Math.max(1, count);
                 if (count == 0) continue;
                 // A jittered grid over the face, so structures of a kind keep apart: each tries spots in its own cell.
                 int g = (int) Math.ceil(Math.sqrt(count));
@@ -168,19 +130,14 @@ public final class CubeHolds {
                 }
             }
             // Spares, face after face (villages: taking turns between faces, so they spread).
-            if (kind.hold()) {
-                for (int face : spareFaces) {
-                    for (int i = 0; i < SPARES; i++) spares.add(chunkAt(layout, face, -half + random.nextDouble() * 2 * half, -half + random.nextDouble() * 2 * half));
-                }
-            } else {
-                for (int i = 0; i < SPARES; i++) {
-                    for (int face : spareFaces) spares.add(chunkAt(layout, face, -half + random.nextDouble() * 2 * half, -half + random.nextDouble() * 2 * half));
-                }
+            for (int i = 0; i < SPARES; i++) {
+                for (int face : spareFaces) spares.add(chunkAt(layout, face, -half + random.nextDouble() * 2 * half, -half + random.nextDouble() * 2 * half));
             }
         }
         Spots spots = new Spots(each, spares);
+        if (SPOTS.size() > 500) SPOTS.clear();   // (a seed search goes through thousands)
         SPOTS.putIfAbsent(key, spots);
-        return SPOTS.get(key);
+        return spots;
     }
 
     private static final Map<String, List<ChunkPos>> PLAN = new ConcurrentHashMap<>();
@@ -192,7 +149,7 @@ public final class CubeHolds {
      * before if there is one, else each structure's first spot.
      */
     public static List<ChunkPos> plan(Kind kind, CubeLayout layout, long seed, @Nullable Predicate<ChunkPos> builds) {
-        String key = kind.id + "/" + seed + "/" + layout.diameterChunks;
+        String key = kind.id + "/" + seed + "/" + layout.diameterChunks + "/" + CubePresets.current().ordinal();
         List<ChunkPos> known = PLAN.get(key);
         if (known != null) return known;
         Spots spots = spots(kind, layout, seed);
@@ -210,15 +167,16 @@ public final class CubeHolds {
             if (!mine.contains(p) && builds.test(p)) mine.add(p);
         }
         List<ChunkPos> done = List.copyOf(mine);
-        PLAN.putIfAbsent(key, done);
-        return PLAN.get(key);
+        if (PLAN.size() > 500) PLAN.clear();
+        PLAN.put(key, done);
+        return done;
     }
 
     /** For each structure of a kind, the spot it stands at (null: none of its spots works), once worked out. */
     private static final Map<String, java.util.Optional<ChunkPos>> EACH = new ConcurrentHashMap<>();
 
     private static @Nullable ChunkPos resolve(Kind kind, CubeLayout layout, long seed, int index, List<ChunkPos> tries, Predicate<ChunkPos> builds) {
-        String key = kind.id + "/" + seed + "/" + layout.diameterChunks + "/" + index;
+        String key = kind.id + "/" + seed + "/" + layout.diameterChunks + "/" + CubePresets.current().ordinal() + "/" + index;
         java.util.Optional<ChunkPos> known = EACH.get(key);
         if (known == null) {
             ChunkPos found = null;
@@ -229,7 +187,8 @@ public final class CubeHolds {
                 }
             }
             known = java.util.Optional.ofNullable(found);
-            EACH.putIfAbsent(key, known);
+            if (EACH.size() > 20000) EACH.clear();
+            EACH.put(key, known);
         }
         return known.orElse(null);
     }
@@ -275,23 +234,54 @@ public final class CubeHolds {
     public static Tester testerFor(net.minecraft.registry.DynamicRegistryManager registries, net.minecraft.world.gen.chunk.ChunkGenerator generator,
                                    net.minecraft.world.gen.chunk.placement.StructurePlacementCalculator calculator,
                                    net.minecraft.structure.StructureTemplateManager templates, net.minecraft.world.HeightLimitView heights) {
-        return (kind, pos) -> {
-            for (var entry : calculator.getStructureSets()) {
-                net.minecraft.structure.StructureSet set = entry.value();
-                if (kindOf(set) != kind) continue;
-                for (net.minecraft.structure.StructureSet.WeightedEntry e : set.structures()) {
-                    var structure = e.structure().value();
-                    try {
-                        net.minecraft.structure.StructureStart start = structure.createStructureStart(registries, generator, generator.getBiomeSource(),
-                                calculator.getNoiseConfig(), templates, calculator.getStructureSeed(), pos, 0, heights,
-                                b -> structure.getValidBiomes().contains(b));
-                        if (start.hasChildren()) return true;
-                    } catch (Throwable t) {
-                        // Can't be laid out there.
+        return new Tester() {
+            @Override
+            public boolean builds(Kind kind, ChunkPos pos) {
+                return HoldPlan.trial(() -> this.tries(kind, pos));
+            }
+
+            private boolean tries(Kind kind, ChunkPos pos) {
+                if (kind == Kind.STRONGHOLD || kind == Kind.BURNHOLD) return HoldPlan.asKind(kind, () -> this.laysOut(Kind.STRONGHOLD, pos));
+                if (kind == Kind.VILLAGE) {
+                    CubeLayout layout = Cube.layout();
+                    if (layout != null && HoldPlan.onSurfaceNear(calculator.getStructureSeed(), layout, pos, Math.min(120, layout.radius * 9 / 20))) return false;
+                }
+                return this.laysOut(kind, pos);
+            }
+
+            private boolean laysOut(Kind kind, ChunkPos pos) {
+                for (var entry : calculator.getStructureSets()) {
+                    net.minecraft.structure.StructureSet set = entry.value();
+                    if (kindOf(set) != kind) continue;
+                    for (net.minecraft.structure.StructureSet.WeightedEntry e : set.structures()) {
+                        var structure = e.structure().value();
+                        try {
+                            net.minecraft.structure.StructureStart start = structure.createStructureStart(registries, generator, generator.getBiomeSource(),
+                                    calculator.getNoiseConfig(), templates, calculator.getStructureSeed(), pos, 0, heights,
+                                    b -> structure.getValidBiomes().contains(b));
+                            if (start.hasChildren()) return true;
+                        } catch (Throwable t) {
+                            // Can't be laid out there.
+                        }
                     }
                 }
+                return false;
             }
-            return false;
+
+            @Override
+            public boolean byVillage(ChunkPos pos) {
+                for (var entry : calculator.getStructureSets()) {
+                    if (kindOf(entry.value()) != Kind.VILLAGE
+                            || !(entry.value().placement() instanceof net.minecraft.world.gen.chunk.placement.RandomSpreadStructurePlacement spread)) continue;
+                    for (int i = -1; i <= 1; i++) {
+                        for (int j = -1; j <= 1; j++) {
+                            ChunkPos v = spread.getStartChunk(calculator.getStructureSeed(), pos.x + i * spread.getSpacing(), pos.z + j * spread.getSpacing());
+                            if (Math.max(Math.abs(v.x - pos.x), Math.abs(v.z - pos.z)) <= 8) return true;
+                        }
+                    }
+                }
+                return false;
+            }
         };
     }
 
@@ -299,7 +289,6 @@ public final class CubeHolds {
     public static @Nullable Kind kindOf(net.minecraft.structure.StructureSet set) {
         var placement = set.placement();
         if (placement instanceof CubeHoldPlacement hp) return hp.kind;
-        if (placement instanceof net.minecraft.world.gen.chunk.placement.ConcentricRingsStructurePlacement r && r.getCount() >= 8) return Kind.STRONGHOLD;
         if (placement instanceof net.minecraft.world.gen.chunk.placement.RandomSpreadStructurePlacement
                 && ((net.unbeta.content.mixin.StructurePlacementSaltAccess) placement).unbeta$salt() == VILLAGE_SALT) return Kind.VILLAGE;
         return null;
@@ -320,6 +309,15 @@ public final class CubeHolds {
     /** What laying out a structure needs, while the world makes the structures of a chunk (set by CubeHoldContextMixin). */
     public interface Tester {
         boolean builds(Kind kind, ChunkPos pos);
+
+        /** Flat worlds: a village may stand right there. */
+        default boolean byVillage(ChunkPos pos) {
+            return false;
+        }
+    }
+
+    static @Nullable Tester currentTester() {
+        return TESTER.get();
     }
 
     private static final ThreadLocal<Tester> TESTER = new ThreadLocal<>();

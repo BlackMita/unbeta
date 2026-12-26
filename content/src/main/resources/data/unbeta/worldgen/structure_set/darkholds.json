@@ -8,8 +8,6 @@
   "placement": {
     "type": "unbeta:per_face",
     "kind": "darkhold",
-    "spacing": 80,
-    "separation": 36,
     "salt": 640217943
   }
 }

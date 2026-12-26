@@ -54,7 +54,18 @@ public final class CubePresets {
         ICE("ice", Realm.FROZEN, Realm.FROZEN, Realm.FROZEN, Realm.FROZEN, Realm.FROZEN, Realm.FROZEN),
         DESERT("desert", Realm.DESERT, Realm.DESERT, Realm.DESERT, Realm.DESERT, Realm.DESERT, Realm.DESERT),
         JUNGLE("jungle", Realm.JUNGLE, Realm.JUNGLE, Realm.JUNGLE, Realm.JUNGLE, Realm.JUNGLE, Realm.JUNGLE),
-        POLAR("polar", Realm.FROZEN, Realm.NORMAL, Realm.FROZEN, Realm.NORMAL, Realm.NORMAL, Realm.NORMAL);
+        POLAR("polar", Realm.FROZEN, Realm.NORMAL, Realm.FROZEN, Realm.NORMAL, Realm.NORMAL, Realm.NORMAL),
+        /** Hot round the middle, colder and colder toward the Top and Bottom faces. */
+        BANDS("bands", Realm.NORMAL, Realm.NORMAL, Realm.NORMAL, Realm.NORMAL, Realm.NORMAL, Realm.NORMAL),
+        /** Open sea with scattered islands (OceanWorld). */
+        OCEAN("ocean", Realm.NORMAL, Realm.NORMAL, Realm.NORMAL, Realm.NORMAL, Realm.NORMAL, Realm.NORMAL);
+
+        /** These need a planet this many chunks wide, for the climates and the open sea to have room. */
+        public static final int LARGE = 80;
+
+        public boolean fits(int chunks) {
+            return chunks >= LARGE || this != BANDS && this != OCEAN;
+        }
 
         public final String id;
         final Realm[] faces;
@@ -83,6 +94,55 @@ public final class CubePresets {
 
     public static void set(Preset p) {
         preset = p == null ? Preset.NORMAL : p;
+    }
+
+    private static volatile long seed;
+    private static final ThreadLocal<Long> PREVIEW_SEED = new ThreadLocal<>();
+
+    /** The world's seed (or, on a thread previewing a planet, that planet's). */
+    public static long seed() {
+        Long s = PREVIEW.get() != null ? PREVIEW_SEED.get() : null;
+        return s != null ? s : seed;
+    }
+
+    public static void seed(long s) {
+        if (PREVIEW.get() != null) PREVIEW_SEED.set(s);
+        else seed = s;
+    }
+
+    public static @Nullable CubeLayout layout() {
+        Context c = PREVIEW.get();
+        return c != null ? c.layout : Cube.layout();
+    }
+
+    /** Which way a storage column lies from the planet's middle: x, y (up is the Top face), z, of length 1. */
+    static double[] direction(CubeLayout layout, int x, int z) {
+        int[] cube = new int[3];
+        layout.toCube(layout.faceIndexAt(x), x, CubeLayout.SURFACE_Y, z, cube);
+        double dx = cube[0], dy = cube[1] - layout.centerY, dz = cube[2], n = Math.max(1, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        return new double[] {dx / n, dy / n, dz / n};
+    }
+
+    private static final double[][] BAND = {{0, 1.0}, {0.3, 0.98}, {0.45, 0.84}, {0.6, 0.6}, {0.72, 0.38}, {0.85, 0.1}, {1.0, 0.0}};
+
+    /** Pole to Pole: the temperature at a storage column, from how far it lies toward a pole. */
+    static double bandTemp(double own, int x, int z) {
+        CubeLayout layout = layout();
+        if (layout == null || !layout.inRegion(x, z)) return own;
+        double s = Math.abs(direction(layout, x, z)[1]);
+        double t = 0;
+        for (int i = 1; i < BAND.length; i++) {
+            if (s > BAND[i][0] && i < BAND.length - 1) continue;
+            t = BAND[i - 1][1] + (BAND[i][1] - BAND[i - 1][1]) * Math.min(1, (s - BAND[i - 1][0]) / (BAND[i][0] - BAND[i - 1][0]));
+            break;
+        }
+        return Math.max(0, Math.min(1, t + (own - 0.65) * 0.22));
+    }
+
+    /** The planet type in force: the preview's on a thread making one, else the world's. */
+    public static Preset current() {
+        Context c = PREVIEW.get();
+        return c != null ? c.preset : preset;
     }
 
     public static void preview(@Nullable CubeLayout layout, @Nullable Preset p) {

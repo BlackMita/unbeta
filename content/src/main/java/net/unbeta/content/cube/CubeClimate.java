@@ -52,6 +52,13 @@ public final class CubeClimate {
      * same climate when the face has none.
      */
     public static Object realm(Object sampler, Object clime, int x, int z) {
+        if (CubePresets.current() == CubePresets.Preset.BANDS && init(sampler)) {
+            try {
+                return make.invoke(CubePresets.bandTemp((double) temp.invoke(clime), x, z), (double) rain.invoke(clime), (double) weird.invoke(clime));
+            } catch (Throwable e) {
+                return clime;
+            }
+        }
         CubePresets.Realm realm = CubePresets.realmAt(x, z);
         if (realm == CubePresets.Realm.NORMAL || !init(sampler)) return clime;
         try {

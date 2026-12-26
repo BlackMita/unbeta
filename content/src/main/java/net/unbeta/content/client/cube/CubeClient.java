@@ -44,9 +44,9 @@ public final class CubeClient {
                         client.currentScreen.mouseClicked(12, 28 + 14 + cross * 11 + 4, 0);
                     }
                     client.currentScreen.mouseClicked(w - 8 - 120 + 4, 28 + 14 + (System.getProperty("unbeta.planet.row") == null ? 3 : Integer.getInteger("unbeta.planet.row")) * 11 + 4, 0);
-                } else if (at[0] == 2720 && client.currentScreen != null && !Boolean.getBoolean("unbeta.planet.nosearch")) {
+                } else if (at[0] == 2900 && client.currentScreen != null && !Boolean.getBoolean("unbeta.planet.nosearch")) {
                     for (var child : client.currentScreen.children()) {
-                        if (child instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().equals("Search")) b.onPress();
+                        if (child instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().equals("Start")) b.onPress();
                     }
                 } else if (at[0] == 3960) {
                     client.scheduleStop();

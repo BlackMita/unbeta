@@ -27,6 +27,11 @@ public abstract class IslandTerrainMixin {
 
     @Inject(method = "getIslandOffset", at = @At("HEAD"), cancellable = true, remap = false)
     private void unbeta_island(int noiseX, int noiseZ, CallbackInfoReturnable<Double> cir) {
+        if (net.unbeta.content.cube.CubePresets.current() == net.unbeta.content.cube.CubePresets.Preset.OCEAN) {
+            double cell = 16.0 / Math.max(1, noiseSizeX);
+            cir.setReturnValue(net.unbeta.content.cube.OceanWorld.densityOffset(noiseX * cell, noiseZ * cell));
+            return;
+        }
         if (!Island.active()) return;
         double perCell = 16.0 / Math.max(1, noiseSizeX);
         cir.setReturnValue(Island.densityOffset(noiseX * perCell, noiseZ * perCell));

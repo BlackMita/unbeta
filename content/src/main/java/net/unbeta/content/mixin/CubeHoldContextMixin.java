@@ -28,7 +28,6 @@ public abstract class CubeHoldContextMixin {
     @Inject(method = "setStructureStarts", at = @At("HEAD"))
     private void unbeta_cubeHoldTester(DynamicRegistryManager registries, StructurePlacementCalculator calculator, StructureAccessor accessor,
                                        Chunk chunk, StructureTemplateManager templates, CallbackInfo ci) {
-        if (!Cube.active()) return;
         CubeHolds.tester(CubeHolds.testerFor(registries, (ChunkGenerator) (Object) this, calculator, templates, chunk));
     }
 

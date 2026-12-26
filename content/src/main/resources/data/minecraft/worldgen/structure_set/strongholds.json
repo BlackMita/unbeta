@@ -1,0 +1,13 @@
+{
+  "structures": [
+    {
+      "structure": "minecraft:stronghold",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "unbeta:per_face",
+    "kind": "stronghold",
+    "salt": 0
+  }
+}

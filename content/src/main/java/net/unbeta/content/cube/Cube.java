@@ -112,10 +112,18 @@ public final class Cube {
             }
             layout = new CubeLayout(saved.chunks);
             CubePresets.set(CubePresets.Preset.byIndex(world.getGameRules().getInt(TYPE_RULE)));
+            CubePresets.seed(world.getSeed());
             if (world.getGameRules().getInt(RULE) != saved.chunks) world.getGameRules().get(RULE).set(saved.chunks, server);
             LOG.info("Cube planet: {} chunks across a face ({} blocks), {} blocks from the surface to the center.",
                     layout.diameterChunks, layout.radius * 2, layout.radius);
         });
+        ServerWorldEvents.LOAD.register((server, world) -> {
+            if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD) return;
+            HoldPlan.open(CubeHolds.testerFor(world.getRegistryManager(), world.getChunkManager().getChunkGenerator(),
+                    world.getChunkManager().getStructurePlacementCalculator(), world.getStructureTemplateManager(), world));
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> HoldPlan.open(null));
+        if (System.getProperty("unbeta.holds.survey") != null) ServerLifecycleEvents.SERVER_STARTED.register(HoldSurvey::run);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             layout = null;
             CubePresets.set(CubePresets.Preset.NORMAL);

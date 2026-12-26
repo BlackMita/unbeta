@@ -75,20 +75,41 @@ public final class Burnholds {
 
     // ------------------------------------------------------------------ which strongholds
 
-    /** Whether the stronghold starting in this chunk is a burnhold: a fixed coin toss for each one. */
-    public static boolean isBurnhold(long seed, ChunkPos start) {
-        if (Boolean.getBoolean("unbeta.burnhold.all")) return true;   // testing
-        long h = seed ^ (start.toLong() * 0x9E3779B97F4A7C15L) ^ 0xB0B1L;
-        h ^= h >>> 33;
-        h *= 0xFF51AFD7ED558CCDL;
-        h ^= h >>> 33;
-        return (h & 1L) == 0;
+    private static final ThreadLocal<Boolean> AS = new ThreadLocal<>();
+
+    /** Runs a test with every stronghold taken to be a burnhold (or not to be), on this thread (HoldPlan). */
+    public static boolean as(boolean burnhold, java.util.function.BooleanSupplier test) {
+        Boolean before = AS.get();
+        AS.set(burnhold);
+        try {
+            return test.getAsBoolean();
+        } finally {
+            if (before == null) AS.remove();
+            else AS.set(before);
+        }
     }
 
-    /** Half-width: 100 blocks, or 50 on a small cube planet (Small or smaller). */
+    /** Whether the stronghold starting in this chunk is a burnhold: as the plan of all strongholds has it (HoldPlan). */
+    public static boolean isBurnhold(long seed, ChunkPos start) {
+        if (Boolean.getBoolean("unbeta.burnhold.all")) return true;   // testing
+        Boolean as = AS.get();
+        if (as != null) return as;
+        var p = net.unbeta.content.cube.HoldPlan.at(seed, start);
+        return p != null && p.kind() == net.unbeta.content.cube.CubeHolds.Kind.BURNHOLD;
+    }
+
+    /** Half-width: 100 blocks, or 50 on a small cube planet (Small or smaller), 40 on a tiny one. */
     static int size() {
-        CubeLayout layout = Cube.layout();
-        return layout != null && layout.radius <= 256 ? 50 : 100;
+        return size(Cube.layout());
+    }
+
+    private static int size(CubeLayout layout) {
+        return layout == null || layout.radius > 256 ? 100 : layout.radius > 208 ? 50 : 40;
+    }
+
+    /** How far any part of one can reach from its middle, underground. */
+    public static int span(CubeLayout layout) {
+        return (int) Math.round(size(layout) * 0.85 * 1.17) + 11;
     }
 
     // ------------------------------------------------------------------ laying one out
@@ -115,6 +136,12 @@ public final class Burnholds {
         int top = Math.max(bottom + 40, ground - 14);
         int cavernR = (int) Math.round(R * 0.85);
 
+        if (net.unbeta.content.cube.HoldPlan.trying()) {
+            // Only seeing whether it fits here: a box as big as it could get.
+            int span = span(layout);
+            return Optional.of(new Structure.StructurePosition(new BlockPos(cx, ground, cz), collector ->
+                    collector.addPiece(new BurnholdCavernPiece(cx, cz, span - 3, bottom, top, 0L))));
+        }
         List<StructurePiece> rock = new ArrayList<>();
         BurnholdCavernPiece cavern = new BurnholdCavernPiece(cx, cz, cavernR, bottom, top, rng.nextLong());
         rock.add(cavern);

@@ -37,7 +37,7 @@ public abstract class CubeStructureMixin {
         StructureStart start = cir.getReturnValue();
         if (layout == null || start == null || !start.hasChildren()) return;
         if (world.getBottomY() != CubeLayout.STORAGE_MIN_Y || !generator.getClass().getName().contains("ModernBeta")) return;
-        if (!layout.structureFits(start.getBoundingBox())) cir.setReturnValue(StructureStart.DEFAULT);
+        if (!layout.structureFits(start)) cir.setReturnValue(StructureStart.DEFAULT);
     }
 
 }

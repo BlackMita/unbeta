@@ -8,8 +8,6 @@
   "placement": {
     "type": "unbeta:per_face",
     "kind": "skyhold",
-    "spacing": 160,
-    "separation": 80,
     "salt": 1873462913
   }
 }

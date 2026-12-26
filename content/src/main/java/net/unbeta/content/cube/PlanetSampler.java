@@ -77,6 +77,7 @@ public final class PlanetSampler {
     public void reseed(long seed) throws ReflectiveOperationException {
         this.seed = seed;
         this.noiseConfig = null;
+        if (CubePresets.current() == CubePresets.Preset.OCEAN) CubePresets.seed(seed);
         this.generator.getClass().getMethod("initProvider", long.class).invoke(this.generator, seed);
         Object source = this.generator.getBiomeSource();
         source.getClass().getMethod("initProvider", long.class).invoke(source, seed);
@@ -213,8 +214,15 @@ public final class PlanetSampler {
         return out;
     }
 
-    /** One kind of structure (a structure set), and where on the planet it will likely stand. */
-    public record Found(RegistryKey<StructureSet> key, List<ChunkPos> places) {}
+    /**
+     * One kind of structure (a structure set), and where on the planet it will likely stand. partial: only the middle of
+     * each face was looked at (strongholds of the very biggest planets: there are thousands).
+     */
+    public record Found(RegistryKey<StructureSet> key, List<ChunkPos> places, boolean partial) {
+        public Found(RegistryKey<StructureSet> key, List<ChunkPos> places) {
+            this(key, places, false);
+        }
+    }
 
     /**
      * The structures of the planet: every structure set that builds anything (except mineshafts, which are
@@ -243,6 +251,29 @@ public final class PlanetSampler {
     }
 
     private Map<RegistryKey<StructureSet>, Found> structuresAs(BooleanSupplier cancelled, java.util.function.Predicate<RegistryKey<StructureSet>> wanted) {
+        Map<CubeHolds.Kind, StructureSet> kinds = new java.util.EnumMap<>(CubeHolds.Kind.class);
+        for (var entry : this.registries.get(RegistryKeys.STRUCTURE_SET).streamEntries().toList()) {
+            CubeHolds.Kind k = CubeHolds.kindOf(entry.value());
+            if (k != null) kinds.putIfAbsent(k, entry.value());
+        }
+        // Tries spots as the world will (or, with no pieces to build with, by the usual size of things).
+        CubeHolds.Tester tester = (kind, pos) -> {
+            if (kind == CubeHolds.Kind.VILLAGE && HoldPlan.onSurfaceNear(this.seed, this.layout, pos, Math.min(120, this.layout.radius * 9 / 20))) return false;
+            if (this.templates == null) return this.fitsOnFace(pos.getCenterX(), pos.getCenterZ(), kind.margin);
+            StructureSet set = kinds.get(kind == CubeHolds.Kind.BURNHOLD ? CubeHolds.Kind.STRONGHOLD : kind);
+            if (set == null) return false;
+            return HoldPlan.trial(() -> kind == CubeHolds.Kind.BURNHOLD || kind == CubeHolds.Kind.STRONGHOLD ? HoldPlan.asKind(kind, () -> this.built(set, pos)) : this.built(set, pos));
+        };
+        CubeHolds.tester(tester);
+        try {
+            return this.structuresWith(cancelled, wanted, tester);
+        } finally {
+            CubeHolds.tester((CubeHolds.Tester) null);
+        }
+    }
+
+    private Map<RegistryKey<StructureSet>, Found> structuresWith(BooleanSupplier cancelled, java.util.function.Predicate<RegistryKey<StructureSet>> wanted, CubeHolds.Tester tester) {
+        List<HoldPlan.Place> plan = null;
         Map<RegistryKey<StructureSet>, Found> out = new LinkedHashMap<>();
         var sets = this.registries.get(RegistryKeys.STRUCTURE_SET);
         StructurePlacementCalculator calculator = null;
@@ -252,15 +283,23 @@ public final class PlanetSampler {
             RegistryKey<StructureSet> key = entry.registryKey();
             if (!wanted.test(key) && !(strongholds(key) && wanted.test(BURNHOLDS)) || !this.listed(set, key)) continue;
             List<ChunkPos> places = new ArrayList<>();
-            CubeHolds.Kind hold = set.placement() instanceof CubeHoldPlacement hp ? hp.kind
-                    : set.placement() instanceof ConcentricRingsStructurePlacement r && r.getCount() >= 8 ? CubeHolds.Kind.STRONGHOLD
-                    : set.placement() instanceof RandomSpreadStructurePlacement
-                      && ((net.unbeta.content.mixin.StructurePlacementSaltAccess) set.placement()).unbeta$salt() == CubeHolds.VILLAGE_SALT ? CubeHolds.Kind.VILLAGE : null;
-            if (hold != null) {
-                // Holds stand spread over each face (CubeHolds), as in the world, with the world rules chosen here.
+            CubeHolds.Kind hold = CubeHolds.kindOf(set);
+            if (hold != null && hold.hold()) {
+                if (plan == null) plan = HoldPlan.planet(this.seed, this.layout, tester, cancelled);
+                List<ChunkPos> burning = new ArrayList<>();
+                for (HoldPlan.Place p : plan) {
+                    if (p.kind() == hold) places.add(p.pos());
+                    else if (hold == CubeHolds.Kind.STRONGHOLD && p.kind() == CubeHolds.Kind.BURNHOLD) burning.add(p.pos());
+                }
+                if (strongholds(key)) {
+                    if (wanted.test(BURNHOLDS)) out.put(BURNHOLDS, new Found(BURNHOLDS, burning, HoldPlan.partial(this.layout)));
+                    if (!wanted.test(key)) continue;
+                }
+            } else if (hold != null) {
+                // Villages stand spread over each face (CubeHolds), as in the world.
                 Map<ChunkPos, Boolean> tried = new java.util.HashMap<>();
                 java.util.function.Predicate<ChunkPos> builds = this.templates == null ? null
-                        : p -> tried.computeIfAbsent(p, q -> this.built(set, q));
+                        : p -> tried.computeIfAbsent(p, q -> tester.builds(CubeHolds.Kind.VILLAGE, q));
                 for (ChunkPos p : CubeHolds.plan(hold, this.layout, this.seed, builds)) {
                     if (cancelled.getAsBoolean()) break;
                     boolean ok = builds != null ? builds.test(p) : this.fitsOnFace(p.getCenterX(), p.getCenterZ(), this.margin(key));
@@ -306,14 +345,7 @@ public final class PlanetSampler {
             } else {
                 continue;
             }
-            if (strongholds(key)) {
-                List<ChunkPos> burning = new ArrayList<>(places);
-                burning.removeIf(p -> !net.unbeta.content.burnhold.Burnholds.isBurnhold(this.seed, p));
-                places.removeAll(burning);
-                if (wanted.test(BURNHOLDS)) out.put(BURNHOLDS, new Found(BURNHOLDS, burning));
-                if (!wanted.test(key)) continue;
-            }
-            out.put(key, new Found(key, places));
+            out.put(key, new Found(key, places, hold != null && hold.hold() && HoldPlan.partial(this.layout)));
         }
         if (wanted.test(STATIONS) && !cancelled.getAsBoolean()) {
             try {
@@ -373,8 +405,8 @@ public final class PlanetSampler {
                         b -> structure.getValidBiomes().contains(b));
                 if (DEBUG) org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("planet debug: {} at {} children {} box {} fits {}",
                         e.structure().getKey().map(k -> k.getValue().toString()).orElse("?"), start, st.hasChildren(),
-                        st.hasChildren() ? st.getBoundingBox() : null, st.hasChildren() && this.layout.structureFits(st.getBoundingBox()));
-                if (st.hasChildren()) return this.layout.structureFits(st.getBoundingBox());
+                        st.hasChildren() ? st.getBoundingBox() : null, st.hasChildren() && this.layout.structureFits(st));
+                if (st.hasChildren()) return this.layout.structureFits(st);
             } catch (Throwable t) {
                 // A structure that can't be laid out here (say, a piece missing): not built.
             }
@@ -393,6 +425,31 @@ public final class PlanetSampler {
             if (e.structure().value().getValidBiomes().contains(biome)) return true;
         }
         return false;
+    }
+
+    /** Test aid: per face, how much is sea, the sea floor's usual and lowest height, and the commonest biomes. */
+    String survey() {
+        StringBuilder out = new StringBuilder("\n  seed " + this.seed);
+        for (int face = 0; face < 6; face++) {
+            int sea = 0, n = 0, low = 999;
+            long sum = 0;
+            Map<String, Integer> biomes = new java.util.TreeMap<>();
+            for (int u = -this.layout.radius + 40; u < this.layout.radius; u += 90) {
+                for (int v = -this.layout.radius + 40; v < this.layout.radius; v += 90) {
+                    int h = this.generator.getHeight(this.layout.offsetX(face) + u, v, Heightmap.Type.OCEAN_FLOOR_WG, null, null);
+                    n++;
+                    if (h < this.seaLevel) {
+                        sea++;
+                        sum += h;
+                        low = Math.min(low, h);
+                    }
+                    biomes.merge(this.biomeOnFace(face, u, v).getKey().map(k -> k.getValue().getPath()).orElse("?"), 1, Integer::sum);
+                }
+            }
+            out.append("\n    ").append(CubeLayout.FACE_KEYS[face]).append(": sea ").append(100 * sea / n).append("%, floor ").append(sea == 0 ? 0 : sum / sea)
+                    .append(" lowest ").append(low).append(" ").append(biomes);
+        }
+        return out.toString();
     }
 
     /** Test aid: compares the preview with the world itself at spots on every face (-Dunbeta.cube.previewTest). */
@@ -444,8 +501,7 @@ public final class PlanetSampler {
             }
             StringBuilder faces = new StringBuilder();
             for (ChunkPos p : f.places()) faces.append(l.faceIndexAt(p.getCenterX()));
-            log.info("preview test: {} predicted {}, of them built {}, on faces {} (face kinds {})", f.key().getValue(), f.places().size(), ok, faces,
-                    java.util.Arrays.toString(CubeHolds.faceKinds(l, world.getSeed())));
+            log.info("preview test: {} predicted {}, of them built {}, on faces {}", f.key().getValue(), f.places().size(), ok, faces);
         }
         for (Found f : candidates.values()) {
             int hit = 0, falseYes = 0, falseNo = 0, no = 0;

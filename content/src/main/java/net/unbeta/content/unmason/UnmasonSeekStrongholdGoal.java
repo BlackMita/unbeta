@@ -60,13 +60,9 @@ public class UnmasonSeekStrongholdGoal extends Goal {
     }
 
     private void locateStronghold(ServerWorld world) {
-        // No strongholds on a cube planet's faces yet, and the search there is slow.
-        if (net.unbeta.content.cube.Cube.of(world) != null) return;
-        var result = world.locateStructure(
-                net.minecraft.registry.tag.StructureTags.EYE_OF_ENDER_LOCATED,
-                unmason.getBlockPos(), 100, false);
-        if (result != null) {
-            strongholdPos = result;
-        }
+        // The nearest of the underground kinds (the ones they tend).
+        var near = net.unbeta.content.cube.HoldPlan.nearest(world, net.unbeta.content.cube.HoldPlan.UNDERGROUND,
+                unmason.getBlockX(), unmason.getBlockZ(), 40);
+        if (near != null) strongholdPos = new net.minecraft.util.math.BlockPos(near.pos().getCenterX(), 0, near.pos().getCenterZ());
     }
 }

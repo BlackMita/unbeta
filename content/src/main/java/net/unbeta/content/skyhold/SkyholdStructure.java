@@ -71,6 +71,12 @@ public final class SkyholdStructure extends Structure {
         islands.add(new SkyholdIslandPiece(cx, cz, mainTop, mainR, mainDepth, rng.nextLong()));
         addSatellites(islands, rng, cx, cz, mainR, mainTop, mainDepth);
 
+        if (net.unbeta.content.cube.HoldPlan.trying()) {
+            // Only seeing whether it fits here: the islands are its whole outline (the rooms are inside them).
+            return Optional.of(new Structure.StructurePosition(new BlockPos(cx, context.chunkGenerator().getSeaLevel(), cz),
+                    collector -> islands.forEach(collector::addPiece)));
+        }
+
         // The main workshop, grown from the hub - which (with the End Gate room under it) is
         // always moved to the dead centre of the island.
         int floor = mainTop - HUB_BELOW_GRASS;

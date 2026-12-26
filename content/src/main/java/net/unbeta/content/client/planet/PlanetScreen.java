@@ -151,11 +151,13 @@ public final class PlanetScreen extends Screen {
                 .tooltip(v -> Tooltip.of(Text.translatable("unbeta.cube.tooltip", v, v * 16)))
                 .build(left, y2, 150, 20, Text.translatable("unbeta.planet.size"), (b, v) -> {
                     this.chunks = v;
+                    if (!this.preset.fits(v)) this.preset = CubePresets.Preset.NORMAL;
                     this.stopSearch();
                     this.remap();
+                    this.clearAndInit();   // (some planet types need a Large planet: the Planet button's list changes)
                 }));
         this.addDrawableChild(CyclingButtonWidget.<CubePresets.Preset>builder(p -> Text.translatable("unbeta.planet.type." + p.id))
-                .values(CubePresets.Preset.values()).initially(this.preset)
+                .values(java.util.Arrays.stream(CubePresets.Preset.values()).filter(p -> p.fits(this.chunks)).toList()).initially(this.preset)
                 .tooltip(p -> Tooltip.of(Text.translatable("unbeta.planet.type." + p.id + ".tooltip")))
                 .build(left + 160, y2, 150, 20, Text.translatable("unbeta.planet.type"), (b, v) -> {
                     this.preset = v;
@@ -193,7 +195,7 @@ public final class PlanetScreen extends Screen {
 
     // ------------------------------------------------------------------ the seed finder
 
-    /** Quick Search: ticks exactly these (biomes by name, structures by set) and searches. */
+    /** Quick Search: ticks exactly these (biomes by name, structures by set). Searching waits for the Start button. */
     void quickSearch(java.util.function.Predicate<RegistryEntry<Biome>> biomes, java.util.function.Predicate<RegistryKey<StructureSet>> structures) {
         this.stopSearch();
         this.tickedBiomes.clear();
@@ -208,7 +210,6 @@ public final class PlanetScreen extends Screen {
             for (RegistryKey<StructureSet> k : m.structureKinds) if (structures.test(k)) this.tickedStructures.add(k);
         }
         this.updateSearchButton();
-        if (!this.tickedBiomes.isEmpty() || !this.tickedStructures.isEmpty()) this.toggleSearch();
     }
 
     private void toggleSearch() {
@@ -219,8 +220,9 @@ public final class PlanetScreen extends Screen {
         if (!this.anyMarked()) return;
         this.search = new PlanetSearch(this.tickedBiomes, this.tickedStructures, this.crossedBiomes, this.crossedStructures);
         this.search.start(this.template, this.registries, this.templates(), this.heights, this.preset, this.chunks, POOL, THREADS);
-        // The preview stops while the search has the threads.
-        if (this.map != null) this.map.cancelled = true;
+        // The planet shown stays as it is until one is found (if it was still being mapped, that waits: the search has the threads).
+        PlanetMap m = this.map;
+        if (m != null && !(m.biomesDone() && m.structures != null)) m.cancelled = true;
         this.updateSearchButton();
     }
 
@@ -428,7 +430,7 @@ public final class PlanetScreen extends Screen {
         int k = 0;
         for (RegistryKey<StructureSet> key : kinds) {
             PlanetSampler.Found f = found == null ? null : found.get(key);
-            if (f == null) f = new PlanetSampler.Found(key, found == null ? null : List.of());
+            if (f == null) f = new PlanetSampler.Found(key, found == null ? null : List.of(), false);
             int yy = y + 14 + k++ * 11;
             int count = f.places() == null ? -1 : f.places().size();
             Text name = structureName(f.key());
@@ -437,7 +439,7 @@ public final class PlanetScreen extends Screen {
             String line = this.textRenderer.trimToWidth(name, SIDE - 36 - (rate.isEmpty() ? 0 : this.textRenderer.getWidth(rate) + 3)).getString();
             ctx.drawText(this.textRenderer, line, x + 11, yy, count > 0 ? WHITE : count < 0 ? DIM : GREY, count > 0);
             if (!rate.isEmpty()) ctx.drawText(this.textRenderer, rate, x + SIDE - 18 - this.textRenderer.getWidth(rate), yy, 0x9FD89F, false);
-            String num = count < 0 ? "..." : String.valueOf(count);
+            String num = count < 0 ? "..." : f.partial() ? count + "+" : String.valueOf(count);
             ctx.drawText(this.textRenderer, num, x + SIDE - this.textRenderer.getWidth(num), yy, count > 0 ? WHITE : GREY, count > 0);
         }
         int yy = y + 14 + k * 11 + 4;
@@ -445,21 +447,21 @@ public final class PlanetScreen extends Screen {
             ctx.drawText(this.textRenderer, line, x, yy, GREY, false);
             yy += 10;
         }
-        // Which kind of hold each face has (one kind a face).
+        // Which kinds of stronghold don't stand on every face, and where they're missing.
+        if (found == null) return;
         yy += 6;
-        var holdFaces = CubeHolds.holdFaces(m.layout, m.seed);
         ctx.drawTextWithShadow(this.textRenderer, Text.translatable("unbeta.planet.holds").formatted(Formatting.UNDERLINE), x, yy, 0xFFD080);
         yy += 12;
-        for (CubeHolds.Kind kind : CubeHolds.Kind.values()) {
-            if (!kind.hold()) continue;
-            Integer face = holdFaces.get(kind);
-            Text line = face != null ? Text.translatable("unbeta.planet.holds." + kind.id,
-                    Text.translatable("unbeta.cube.face." + CubeLayout.FACE_KEYS[face]))
-                    : Text.translatable("unbeta.planet.holds.too_small." + kind.id);
-            for (var l : this.textRenderer.wrapLines(line, SIDE)) {
-                ctx.drawText(this.textRenderer, l, x, yy, 0xE0C8A0, false);
-                yy += 10;
+        for (CubeHolds.Kind kind : net.unbeta.content.cube.HoldPlan.KINDS) {
+            java.util.BitSet faces = new java.util.BitSet();
+            for (PlanetSampler.Found f : found.values()) {
+                if (!f.key().getValue().getPath().equals(kind.id + "s")) continue;
+                for (var p : f.places()) faces.set(m.layout.faceIndexAt(p.getCenterX()));
             }
+            int n = faces.cardinality();
+            Text line = Text.translatable("unbeta.planet.holds." + (n == 6 ? "all" : n == 0 ? "none" : "some"), Text.translatable("unbeta.planet.holds.kind." + kind.id), n);
+            ctx.drawText(this.textRenderer, line, x, yy, n == 6 ? 0x9FD89F : n == 0 ? 0xF08080 : 0xE0C8A0, false);
+            yy += 10;
         }
     }
 
