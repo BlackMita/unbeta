@@ -70,34 +70,18 @@ public final class TorchLightingHooks {
                         world.playSound(null, player.getX(), player.getY(), player.getZ(),
                                 net.minecraft.sound.SoundEvents.BLOCK_FIRE_EXTINGUISH,
                                 net.minecraft.sound.SoundCategory.BLOCKS, 0.5F, 2.0F);
-                        inv.setStack(i, TorchItems.createUnlit());
+                        {
+                        ItemStack out = TorchItems.createUnlit();
+                        out.setCount(stack.getCount());
+                        inv.setStack(i, out);
+                    }
                     }
                 }
 
                 // Dropped lit torches that have expired → discard and respawn as unlit.
                 // Checked once a second: an entity search around every player every tick
                 // added up with many players. (Placed torches in water: their own ticker.)
-                if (now % 20 != 0) continue;
-                // We MUST spawn a new entity rather than swapping the stack, because the
-                // dynamic lights datapack caches a light-level score on the entity. Swapping
-                // the stack doesn't clear that score, so the old entity keeps emitting
-                // level-15 light forever. A fresh entity gets re-parsed from scratch.
-                world.getEntitiesByClass(ItemEntity.class,
-                        player.getBoundingBox().expand(16),
-                        e -> TorchItems.isLitTorch(e.getStack())).forEach(e -> {
-                    long burnoutAt = TorchItems.getBurnoutAt(e.getStack());
-                    if (burnoutAt >= 0 && now >= burnoutAt) {
-                        world.playSound(null, e.getX(), e.getY(), e.getZ(),
-                                net.minecraft.sound.SoundEvents.BLOCK_FIRE_EXTINGUISH,
-                                net.minecraft.sound.SoundCategory.BLOCKS, 0.5F, 2.0F);
-                        net.minecraft.entity.ItemEntity fresh = new net.minecraft.entity.ItemEntity(
-                                world, e.getX(), e.getY(), e.getZ(),
-                                TorchItems.createUnlit(),
-                                e.getVelocity().x, e.getVelocity().y, e.getVelocity().z);
-                        world.spawnEntity(fresh);
-                        e.discard();
-                    }
-                });
+                // Dropped ones burn down by themselves (DroppedLightBurnoutMixin).
             }
         });
     }

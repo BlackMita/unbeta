@@ -31,26 +31,15 @@ public final class JackOLanternItemBurnout {
                                 now + JackOLanternLogic.FULL_BURN_TICKS,
                                 JackOLanternLogic.FULL_BURN_TICKS));
                     } else if (now >= burnoutAt) {
-                        inv.setStack(i, JackOLanternItems.createUnlit());
+                        {
+                        ItemStack out = JackOLanternItems.createUnlit();
+                        out.setCount(stack.getCount());
+                        inv.setStack(i, out);
+                    }
                     }
                 }
 
-                if (now % 20 != 0) continue;   // dropped ones: once a second is plenty
-                // Dropped lit JoLs that expired → fresh unlit entity (same dynamic-lights
-                // caching issue as torches: must spawn a new entity, not swap the stack).
-                world.getEntitiesByClass(ItemEntity.class,
-                        player.getBoundingBox().expand(16),
-                        e -> JackOLanternItems.isLit(e.getStack())).forEach(e -> {
-                    long burnoutAt = JackOLanternItems.getBurnoutAt(e.getStack());
-                    if (burnoutAt >= 0 && now >= burnoutAt) {
-                        ItemEntity fresh = new ItemEntity(
-                                world, e.getX(), e.getY(), e.getZ(),
-                                JackOLanternItems.createUnlit(),
-                                e.getVelocity().x, e.getVelocity().y, e.getVelocity().z);
-                        world.spawnEntity(fresh);
-                        e.discard();
-                    }
-                });
+                // Dropped ones burn down by themselves (DroppedLightBurnoutMixin).
             }
         });
     }

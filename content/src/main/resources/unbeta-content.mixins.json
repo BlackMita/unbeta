@@ -234,7 +234,9 @@
     "CubeLocateTextMixin",
     "ItemAgeAccess",
     "MobMagnetMixin",
-    "PlayerMagnetMixin"
+    "PlayerMagnetMixin",
+    "DroppedItemLightMixin",
+    "DroppedLightBurnoutMixin"
   ],
   "injectors": {
     "defaultRequire": 1
