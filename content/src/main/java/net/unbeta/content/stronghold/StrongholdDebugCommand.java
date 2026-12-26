@@ -61,7 +61,7 @@ public final class StrongholdDebugCommand {
                     }
                     boolean burn = net.unbeta.content.burnhold.Burnholds.isBurnhold(world.getSeed(), new net.minecraft.util.math.ChunkPos(found));
                     if (src.getEntity() != null) src.getEntity().teleport(found.getX() + 8.5, 200, found.getZ() + 8.5);
-                    src.sendFeedback(() -> Text.literal((burn ? "BURNHOLD" : "stronghold") + " at " + found.toShortString()), false);
+                    src.sendFeedback(() -> net.unbeta.content.cube.CubeCoords.line((burn ? "BURNHOLD" : "stronghold") + " at ", world, found), false);
                     return 1;
                 })));
     }

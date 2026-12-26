@@ -19,14 +19,14 @@ public final class LockeyMessages {
         BlockPos keyPos = LockeyLocator.find(world, owner);
         Text msg;
         if (keyPos != null) {
-            msg = Text.literal("Key is at " + keyPos.getX() + ", " + keyPos.getY() + ", " + keyPos.getZ())
+            msg = net.unbeta.content.cube.CubeCoords.line("Key is at ", world, keyPos)
                     .formatted(Formatting.GOLD);
         } else {
             BlockPos seen = LockeyState.lastSeen(world, owner);
             if (LockeyState.isRevoked(world, owner)) {
                 msg = Text.literal("Will never unlock.").formatted(Formatting.RED);
             } else if (seen != null) {
-                msg = Text.literal("Key last seen at " + seen.getX() + ", " + seen.getY() + ", " + seen.getZ())
+                msg = net.unbeta.content.cube.CubeCoords.line("Key last seen at ", world, seen)
                         .formatted(Formatting.GOLD);
             } else {
                 msg = Text.literal("Key location unknown.").formatted(Formatting.GOLD);

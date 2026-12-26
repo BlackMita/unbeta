@@ -14,7 +14,7 @@ import net.minecraft.world.gen.StructureAccessor;
 import net.minecraft.world.gen.chunk.ChunkGenerator;
 
 /**
- * A floating island in the burnhold's cavern, holding a lava lake 2-3 deep. One to three holes in the lake's floor
+ * A floating island in the burnhold's cavern, holding a shallow lava lake. A hole or two in the lake's floor
  * pour lava down to whatever is below. The shape comes from the numbers kept here, so each chunk builds its own slice
  * of the same island.
  *
@@ -27,7 +27,7 @@ public final class BurnholdIslandPiece extends StructurePiece {
     private static final BlockState STONE = Blocks.STONE.getDefaultState();
     private static final BlockState COBBLE = Blocks.COBBLESTONE.getDefaultState();
     private static final BlockState GRAVEL = Blocks.GRAVEL.getDefaultState();
-    private static final BlockState OBSIDIAN = Blocks.OBSIDIAN.getDefaultState();
+    private static final BlockState BLACKSTONE = Blocks.BLACKSTONE.getDefaultState();
     private static final BlockState MAGMA = Blocks.MAGMA_BLOCK.getDefaultState();
 
     final int cx, cz, ground, radius, depth, lakeDepth;
@@ -37,7 +37,7 @@ public final class BurnholdIslandPiece extends StructurePiece {
 
     BurnholdIslandPiece(int cx, int cz, int ground, int radius, int depth, double lakeX, double lakeZ, double lakeR, int lakeDepth,
                         int[] holes, long seed) {
-        super(Burnholds.ISLAND, 0, new BlockBox(cx - reach(radius), ground - depth - 2, cz - reach(radius),
+        super(Burnholds.ISLAND, 0, new BlockBox(cx - reach(radius), ground - Math.max(depth + 2, lakeDepth + 5), cz - reach(radius),
                 cx + reach(radius), ground + 1, cz + reach(radius)));
         this.cx = cx;
         this.cz = cz;
@@ -128,12 +128,12 @@ public final class BurnholdIslandPiece extends StructurePiece {
         double hang = this.depth * (1 - t * t) * (0.8 + 0.4 * BurnNoise.noise(x, z, 4, this.seed + 3));
         int bottom = this.ground - Math.max(2, (int) Math.round(hang));
         // Under and around the lake it's always thick enough to hold the lava.
-        if (this.byLake(x, z)) bottom = Math.min(bottom, this.ground - 3 - this.lakeDepth);
+        if (this.byLake(x, z)) bottom = Math.min(bottom, this.ground - 2 - this.lakeDepth - (int) Math.round(2.4 * Math.max(0, 1 - 2.2 * t * t)));
         return bottom;
     }
 
     private boolean byLake(int x, int z) {
-        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) if (this.inLake(x + dx, z + dz)) return true;
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (this.inLake(x + dx, z + dz)) return true;
         return false;
     }
 
@@ -175,7 +175,7 @@ public final class BurnholdIslandPiece extends StructurePiece {
                     else {
                         double h = BurnNoise.hash(x, y, z, this.seed + 4);
                         boolean byLava = lake && y == lakeFloor || (!lake && y >= this.ground - 1 && this.nearLake(x, z));
-                        if (byLava) state = h < 0.6 ? OBSIDIAN : MAGMA;
+                        if (byLava) state = h < 0.6 ? BLACKSTONE : MAGMA;
                         else if (y == this.ground) state = h < 0.25 ? GRAVEL : h < 0.55 ? COBBLE : STONE;
                         else if (y - bottom <= 1) state = h < 0.5 ? COBBLE : STONE;
                         else state = h < 0.04 ? MAGMA : STONE;

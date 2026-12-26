@@ -83,7 +83,9 @@ public final class UnlikeLikeTheft {
         return ItemStack.EMPTY;
     }
 
-    private static void sendMessage(PlayerEntity player, String msg) {
+    /** Over the hotbar, and in chat to look back at. */
+    public static void sendMessage(PlayerEntity player, String msg) {
         player.sendMessage(Text.literal(msg).formatted(net.minecraft.util.Formatting.RED), true);
+        player.sendMessage(Text.literal(msg).formatted(net.minecraft.util.Formatting.RED), false);
     }
 }

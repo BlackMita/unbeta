@@ -355,10 +355,9 @@ public final class UnbetaContent implements ModInitializer {
                     msg = net.minecraft.text.Text.literal("This key's lock was destroyed.")
                             .formatted(net.minecraft.util.Formatting.RED);
                 } else if (chest != null) {
-                    msg = net.minecraft.text.Text.literal(
-                            (sw.getBlockState(chest).getBlock() instanceof net.minecraft.block.DoorBlock
-                                    ? "Door at " : "Chest at ") + chest.getX() + ", " + chest.getY() + ", " + chest.getZ()
-                            + (where.carried() ? " (being carried)" : ""))
+                    msg = net.unbeta.content.cube.CubeCoords.line(
+                            sw.getBlockState(chest).getBlock() instanceof net.minecraft.block.DoorBlock ? "Door at " : "Chest at ", sw, chest)
+                            .append(where.carried() ? " (being carried)" : "")
                             .formatted(net.minecraft.util.Formatting.YELLOW);
                 } else {
                     return net.minecraft.util.TypedActionResult.pass(held);
@@ -403,9 +402,7 @@ public final class UnbetaContent implements ModInitializer {
                     net.unbeta.content.lockey.LockeyLocator.find(sw, owner);
                 net.minecraft.text.Text msg;
                 if (keyPos != null) {
-                    msg = net.minecraft.text.Text.literal(
-                            "Key is at " + keyPos.getX() + ", " + keyPos.getY()
-                                    + ", " + keyPos.getZ())
+                    msg = net.unbeta.content.cube.CubeCoords.line("Key is at ", sw, keyPos)
                         .formatted(net.minecraft.util.Formatting.GOLD);
                 } else {
                     net.minecraft.util.math.BlockPos seen =
@@ -414,9 +411,7 @@ public final class UnbetaContent implements ModInitializer {
                         msg = net.minecraft.text.Text.literal("Will never unlock.")
                             .formatted(net.minecraft.util.Formatting.RED);
                     } else if (seen != null) {
-                        msg = net.minecraft.text.Text.literal(
-                                "Key last seen at " + seen.getX() + ", " + seen.getY()
-                                        + ", " + seen.getZ())
+                        msg = net.unbeta.content.cube.CubeCoords.line("Key last seen at ", sw, seen)
                             .formatted(net.minecraft.util.Formatting.GOLD);
                     } else {
                         msg = net.minecraft.text.Text.literal("Key location unknown.")

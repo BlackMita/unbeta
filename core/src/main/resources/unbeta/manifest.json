@@ -998,35 +998,23 @@
     {
       "id": "minecraft:blackstone",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: the rock of Burnholds. Mined with any pickaxe, crafts what cobblestone does."
     },
     {
       "id": "minecraft:blackstone_slab",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: the rock of Burnholds. Mined with any pickaxe, crafts what cobblestone does."
     },
     {
       "id": "minecraft:blackstone_stairs",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: the rock of Burnholds. Mined with any pickaxe, crafts what cobblestone does."
     },
     {
       "id": "minecraft:blackstone_wall",
@@ -12763,35 +12751,23 @@
     {
       "id": "minecraft:blackstone",
       "kind": "item",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: the rock of Burnholds. Mined with any pickaxe, crafts what cobblestone does."
     },
     {
       "id": "minecraft:blackstone_slab",
       "kind": "item",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: the rock of Burnholds. Mined with any pickaxe, crafts what cobblestone does."
     },
     {
       "id": "minecraft:blackstone_stairs",
       "kind": "item",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
-      "verified": false
+      "action": "keep",
+      "verified": false,
+      "note": "Back in Unbeta: the rock of Burnholds. Mined with any pickaxe, crafts what cobblestone does."
     },
     {
       "id": "minecraft:blackstone_wall",

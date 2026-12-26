@@ -26,7 +26,7 @@ public final class BurnholdCavernPiece extends StructurePiece {
     private static final BlockState LAVA = Blocks.LAVA.getDefaultState();
     private static final BlockState STONE = Blocks.STONE.getDefaultState();
     private static final BlockState COBBLE = Blocks.COBBLESTONE.getDefaultState();
-    private static final BlockState OBSIDIAN = Blocks.OBSIDIAN.getDefaultState();
+    private static final BlockState BLACKSTONE = Blocks.BLACKSTONE.getDefaultState();
     private static final BlockState MAGMA = Blocks.MAGMA_BLOCK.getDefaultState();
     private static final BlockState GRAVEL = Blocks.GRAVEL.getDefaultState();
 
@@ -91,11 +91,11 @@ public final class BurnholdCavernPiece extends StructurePiece {
         return this.bottomY + (int) Math.round(t * t * 6 + BurnNoise.noise(x, z, 9, this.seed + 1) * 2);
     }
 
-    /** Inside the burnhold proper: below its ceiling, within its reach. */
+    /** Inside the burnhold proper: below its ceiling, within its reach (and the rooms dug into its walls). */
     public boolean contains(BlockPos pos) {
         if (pos.getY() > this.topY || pos.getY() < this.bottomY - 3) return false;
         double dx = pos.getX() - this.cx, dz = pos.getZ() - this.cz;
-        return dx * dx + dz * dz <= (this.radius + 2) * (double) (this.radius + 2);
+        return dx * dx + dz * dz <= (this.radius + 14) * (double) (this.radius + 14);
     }
 
     @Override
@@ -125,7 +125,7 @@ public final class BurnholdCavernPiece extends StructurePiece {
                     boolean air = old.isAir();
                     double h = BurnNoise.hash(x, y, z, this.seed + 2);
                     if (y <= lake + 2) {
-                        world.setBlockState(p, h < 0.4 ? OBSIDIAN : h < 0.65 ? MAGMA : STONE, 2);
+                        world.setBlockState(p, h < 0.4 ? BLACKSTONE : h < 0.65 ? MAGMA : STONE, 2);
                     } else if (wet || air) {
                         world.setBlockState(p, h < 0.2 ? COBBLE : STONE, 2);
                     } else if (h < 0.05 && y < lake + 14) {
@@ -136,17 +136,6 @@ public final class BurnholdCavernPiece extends StructurePiece {
                 }
             }
         }
-        // One or two Bone Serpents in the bottom lake, from the start.
-        BlockPos home = this.serpentHome();
-        if (chunkBox.contains(home) && world.getFluidState(home).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) {
-            net.unbeta.content.serpent.BoneSerpents.stock(world, home, 1 + (int) (BurnNoise.hash(0, 1, 0, this.seed) * 2));
-        }
-    }
-
-    /** Where the bottom lake's serpents start: well out in the lake, a few blocks under its top. */
-    BlockPos serpentHome() {
-        double a = BurnNoise.hash(0, 0, 0, this.seed + 9) * Math.PI * 2, d = this.radius * 0.3;
-        return new BlockPos(this.cx + (int) Math.round(Math.cos(a) * d), this.lakeLevel() - 3, this.cz + (int) Math.round(Math.sin(a) * d));
     }
 
     private boolean nearOpen(int x, int y, int z) {

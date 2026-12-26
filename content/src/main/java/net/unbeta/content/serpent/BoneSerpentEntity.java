@@ -68,6 +68,12 @@ public class BoneSerpentEntity extends HostileEntity {
     private @Nullable Vec3d wander;
     /** Hops left before it looks for liquid again. */
     private int looks;
+    /** The burnhold it belongs to and its place there (BurnholdLife); slot -1: none. */
+    public long burnhold;
+    public int burnSlot = -1;
+    /** Noticing it has got stuck: where it was a second ago, and how long it's to swim about before hunting again. */
+    private Vec3d wasAt = Vec3d.ZERO;
+    private int restless;
 
     public BoneSerpentEntity(EntityType<? extends HostileEntity> type, World world) {
         super(type, world);
@@ -253,7 +259,17 @@ public class BoneSerpentEntity extends HostileEntity {
     /** In lava or water: swims through it as through air, after its prey or about the lake. */
     private void swim(ServerWorld world) {
         this.setNoGravity(true);
+        // Hardly moved in the last second (nosing against rock, or under someone it can't reach): off somewhere else.
+        if (this.restless > 0) this.restless--;
+        if (this.age % 20 == 0) {
+            if (this.getPos().squaredDistanceTo(this.wasAt) < 0.6) {
+                this.restless = 40 + this.random.nextInt(30);
+                this.pickWander(world);
+            }
+            this.wasAt = this.getPos();
+        }
         PlayerEntity prey = this.prey(world);
+        if (prey != null && this.restless > 0 && this.getPos().squaredDistanceTo(prey.getPos()) > 16) prey = null;
         Vec3d goal;
         double speed = CRUISE;
         if (prey != null) {
@@ -267,8 +283,9 @@ public class BoneSerpentEntity extends HostileEntity {
                 this.launch(goal, 1.5);   // out it comes
                 return;
             } else {
-                // Prey is out of reach above: rise under it to the top of the liquid.
-                goal = new Vec3d(goal.x, this.getY() + (nearTop ? 0 : 1.5), goal.z);
+                // Prey is out of reach above: round and round beneath it, at the top of the liquid, until it can leap.
+                double a = this.age * 0.06 + this.getId();
+                goal = new Vec3d(goal.x + Math.cos(a) * 5, this.getY() + (nearTop ? 0 : 1.5), goal.z + Math.sin(a) * 5);
             }
         } else {
             if (this.wander == null || --this.wanderTicks <= 0 || this.getPos().squaredDistanceTo(this.wander) < 2) this.pickWander(world);
@@ -287,7 +304,14 @@ public class BoneSerpentEntity extends HostileEntity {
         Vec3d v = this.getVelocity().multiply(0.75).add(want.multiply(0.35));
         if (v.length() > speed) v = v.normalize().multiply(speed);
         // Stay in the liquid: never swim out of it (unless leaping).
-        if (!this.inLiquid(this.getPos().add(v).add(0, 0.4, 0))) v = new Vec3d(v.x * 0.3, Math.min(v.y, 0) - 0.02, v.z * 0.3);
+        if (!this.inLiquid(this.getPos().add(v).add(0, 0.4, 0))) {
+            if (this.inLiquid(this.getPos().add(v.x, 0.4, v.z))) {
+                v = new Vec3d(v.x, 0, v.z);                              // only too high (or too low): along it, then
+            } else {
+                v = new Vec3d(v.x * 0.3, 0, v.z * 0.3);                  // the shore: turn back
+                this.wander = null;
+            }
+        }
         this.setVelocity(v);
         this.move(MovementType.SELF, v);
         if (this.horizontalCollision) this.wander = null;
@@ -387,9 +411,11 @@ public class BoneSerpentEntity extends HostileEntity {
 
     private void pickWander(ServerWorld world) {
         this.wanderTicks = 60 + this.random.nextInt(80);
-        for (int i = 0; i < 12; i++) {
-            Vec3d p = this.getPos().add((this.random.nextDouble() - 0.5) * 20, (this.random.nextDouble() - 0.5) * 6, (this.random.nextDouble() - 0.5) * 20);
-            if (this.inLiquid(p) && this.inLiquid(p.add(0, -1, 0))) {
+        for (int i = 0; i < 40; i++) {
+            // Far off first, then closer and closer (small lakes, tight corners).
+            double reach = 24 - i * 0.5, deep = i < 20 ? 6 : 1.5;
+            Vec3d p = this.getPos().add((this.random.nextDouble() - 0.5) * reach, (this.random.nextDouble() - 0.5) * deep, (this.random.nextDouble() - 0.5) * reach);
+            if (this.inLiquid(p.add(0, 0.4, 0)) && this.inLiquid(this.getPos().add(p).multiply(0.5).add(0, 0.4, 0))) {
                 this.wander = p;
                 return;
             }
@@ -454,9 +480,10 @@ public class BoneSerpentEntity extends HostileEntity {
         if (from.isEmpty()) return;
         ItemStack take = from.get(this.random.nextInt(from.size()));
         this.stolen.add(take.copy());
+        String name = take.getName().getString();
         take.setCount(0);
         this.playSound(SoundEvents.ENTITY_ITEM_PICKUP, 1.0F, 0.5F);
-        player.sendMessage(net.minecraft.text.Text.translatable("unbeta.bone_serpent.stole"), true);
+        net.unbeta.content.unlikelike.UnlikeLikeTheft.sendMessage(player, name + " has been stolen!");
     }
 
     // ------------------------------------------------------------------ dying: only the skull is left
@@ -465,6 +492,7 @@ public class BoneSerpentEntity extends HostileEntity {
     public void onDeath(DamageSource source) {
         super.onDeath(source);
         if (this.getWorld() instanceof ServerWorld world) {
+            if (this.burnSlot >= 0) net.unbeta.content.burnhold.BurnholdLife.serpentDied(world, this.burnhold, this.burnSlot);
             BoneSerpentSkullBlock.leave(world, this, this.stolen);
             this.stolen.clear();
             for (BoneSerpentPartEntity p : this.parts) p.discard();
@@ -530,6 +558,10 @@ public class BoneSerpentEntity extends HostileEntity {
         for (ItemStack s : this.stolen) list.add(s.writeNbt(new NbtCompound()));
         nbt.put("Stolen", list);
         nbt.putBoolean("Stranded", this.isStranded());
+        if (this.burnSlot >= 0) {
+            nbt.putLong("Burnhold", this.burnhold);
+            nbt.putInt("BurnSlot", this.burnSlot);
+        }
     }
 
     @Override
@@ -539,5 +571,7 @@ public class BoneSerpentEntity extends HostileEntity {
         NbtList list = nbt.getList("Stolen", 10);
         for (int i = 0; i < list.size(); i++) this.stolen.add(ItemStack.fromNbt(list.getCompound(i)));
         this.dataTracker.set(STRANDED, nbt.getBoolean("Stranded"));
+        this.burnhold = nbt.getLong("Burnhold");
+        this.burnSlot = nbt.contains("BurnSlot") ? nbt.getInt("BurnSlot") : -1;
     }
 }

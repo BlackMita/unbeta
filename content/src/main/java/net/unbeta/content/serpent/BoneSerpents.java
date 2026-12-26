@@ -39,7 +39,7 @@ public final class BoneSerpents {
     public static BlockEntityType<BoneSerpentSkullBlockEntity> SKULL_ENTITY;
     public static Item SPAWN_EGG;
 
-    /** At most this many in one area (128 blocks around). */
+    /** At most this many in one area of the ocean (burnholds keep their own count: BurnholdLife). */
     public static final int CROWD = 2;
 
     public static void register() {
@@ -72,19 +72,11 @@ public final class BoneSerpents {
                 SpawnGroup.MONSTER, SERPENT, 1, 1, 1);
     }
 
-    /** True if there are already CROWD serpents (or more) close by. */
+    /** True if there are already CROWD serpents close by: a wide, flat round, so ones far above or below don't count. */
     public static boolean crowded(ServerWorldAccess world, BlockPos pos) {
-        return world.getEntitiesByClass(BoneSerpentEntity.class, new Box(pos).expand(128), e -> true).size() >= CROWD;
+        return world.getEntitiesByClass(BoneSerpentEntity.class, new Box(pos).expand(128, 32, 128), e -> {
+            double dx = (e.getX() - pos.getX()) / 128, dy = (e.getY() - pos.getY()) / 32, dz = (e.getZ() - pos.getZ()) / 128;
+            return dx * dx + dy * dy + dz * dz <= 1;
+        }).size() >= CROWD;
     }
-
-    /** One or two serpents for a burnhold's bottom lake (BurnholdCavernPiece). */
-    public static void stock(ServerWorldAccess world, BlockPos at, int count) {
-        for (int i = 0; i < count; i++) {
-            BoneSerpentEntity s = SERPENT.create(world.toServerWorld());
-            if (s == null) return;
-            s.refreshPositionAndAngles(at.getX() + 0.5 + i * 3, at.getY(), at.getZ() + 0.5, i * 90, 0);
-            world.spawnEntity(s);
-        }
-    }
-
 }

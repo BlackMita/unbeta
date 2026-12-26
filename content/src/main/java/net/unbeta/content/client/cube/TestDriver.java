@@ -109,6 +109,14 @@ final class TestDriver {
                 case "state" -> state(c);
                 case "close" -> { if (c.currentScreen != null) c.player.closeHandledScreen(); }
                 case "screen" -> org.slf4j.LoggerFactory.getLogger("unbeta-test").info("SCREEN {}", c.currentScreen == null ? "none" : c.currentScreen.getClass().getSimpleName());
+                case "alt" -> {   // the shape menu's key, down (1) or up (0): it reads the keyboard itself
+                    try {
+                        Class.forName("dev.tazer.clutternomore.client.ClutterNoMoreClient").getMethod("onKeyInput", int.class, int.class)
+                                .invoke(null, 342, Integer.parseInt(arg.trim()));
+                    } catch (ReflectiveOperationException e) {
+                        org.slf4j.LoggerFactory.getLogger("unbeta-test").error("alt", e);
+                    }
+                }
                 case "tabs" -> tabs(c);
                 case "trace" -> tracing = Integer.parseInt(arg.trim());
                 case "quit" -> {

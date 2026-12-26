@@ -233,7 +233,9 @@
     "BeehiveHarvestMixin",
     "WoodPlacedMixin",
     "EndermanSnailHuntMixin",
-    "BurnholdStrongholdMixin"
+    "BurnholdStrongholdMixin",
+    "BlackstoneRecipesMixin",
+    "CubeLocateTextMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -281,6 +283,9 @@
     "CreateWorldPacksAccess",
     "HeavyCoreGlintMixin",
     "BedrockWthitMixin",
-    "HeatHazeMixin"
+    "HeatHazeMixin",
+    "ShapeMenuSizeMixin",
+    "ActionBarBackingMixin",
+    "PostPassesAccess"
   ]
 }

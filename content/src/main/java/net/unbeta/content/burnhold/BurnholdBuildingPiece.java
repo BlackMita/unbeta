@@ -3,9 +3,7 @@ package net.unbeta.content.burnhold;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.ChestBlock;
-import net.minecraft.block.SlabBlock;
-import net.minecraft.block.StairsBlock;
-import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.entity.LootableContainerBlockEntity;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.loot.LootTables;
 import net.minecraft.nbt.NbtCompound;
@@ -20,34 +18,42 @@ import net.minecraft.util.math.random.Random;
 import net.minecraft.world.StructureWorldAccess;
 import net.minecraft.world.gen.StructureAccessor;
 import net.minecraft.world.gen.chunk.ChunkGenerator;
+import net.unbeta.content.stronghold.StrongholdVault;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * A little stone-brick building in the burnhold: standing on an island, or hanging under one (held up by a pillar of
- * brick to the rock above). A doorway, barred windows, a slab roof, and often a loot chest: the lower in the
- * burnhold, the better the loot.
+ * One of a burnhold's rooms: a ruined box of stone brick and blackstone, standing on an island, hung in the open cavern
+ * (from a pillar, or from iron bars at its corners, up to whatever is over it), or dug into the cavern's wall. It has a
+ * doorway for every walkway that meets it, and almost always a loot chest (never a mimic): the lower, the better.
  */
 public final class BurnholdBuildingPiece extends StructurePiece {
 
     private static final BlockState AIR = Blocks.CAVE_AIR.getDefaultState();
     private static final BlockState BARS = Blocks.IRON_BARS.getDefaultState();
+    static final int STANDING = 0, BARRED = 1, PILLAR = 2, DUG = 3;
+    static final Identifier SMALL_LOOT = new Identifier("unbeta", "chests/burnhold_small");
 
-    /** floor: the floor's own y. tier 0 plain, 1 good, 2 best (bottom of the burnhold). */
-    final int x0, z0, floor, width, length, height, tier;
-    final boolean hanging, chest;
-    final Direction door;
+    /** floor: the floor's own y. tier 0 plain, 1 good, 2 best (bottom of the burnhold). doors: a bit for each side. */
+    final int x0, z0, floor, width, length, height, tier, kind;
+    int doors;
+    final boolean chest;
     final long seed;
 
-    BurnholdBuildingPiece(int x0, int z0, int floor, int width, int length, int height, boolean hanging, Direction door,
+    BurnholdBuildingPiece(int x0, int z0, int floor, int width, int length, int height, int kind, int doors,
                           boolean chest, int tier, int hangTop, long seed) {
-        super(Burnholds.BUILDING, 0, new BlockBox(x0, floor, z0, x0 + width - 1, Math.max(floor + height, hanging ? hangTop : 0), z0 + length - 1));
+        super(Burnholds.BUILDING, 0, new BlockBox(x0 - (kind == DUG ? 2 : 0), floor - (kind == STANDING ? 5 : 0), z0 - (kind == DUG ? 2 : 0),
+                x0 + width - 1 + (kind == DUG ? 2 : 0), Math.max(floor + height, kind == BARRED || kind == PILLAR ? hangTop : Integer.MIN_VALUE),
+                z0 + length - 1 + (kind == DUG ? 2 : 0)));
         this.x0 = x0;
         this.z0 = z0;
         this.floor = floor;
         this.width = width;
         this.length = length;
         this.height = height;
-        this.hanging = hanging;
-        this.door = door;
+        this.kind = kind;
+        this.doors = doors;
         this.chest = chest;
         this.tier = tier;
         this.seed = seed;
@@ -61,8 +67,8 @@ public final class BurnholdBuildingPiece extends StructurePiece {
         this.width = nbt.getInt("W");
         this.length = nbt.getInt("L");
         this.height = nbt.getInt("H");
-        this.hanging = nbt.getBoolean("Hanging");
-        this.door = Direction.fromHorizontal(nbt.getInt("Door"));
+        this.kind = nbt.getInt("Kind");
+        this.doors = nbt.getInt("Doors");
         this.chest = nbt.getBoolean("Chest");
         this.tier = nbt.getInt("Tier");
         this.seed = nbt.getLong("Seed");
@@ -76,32 +82,53 @@ public final class BurnholdBuildingPiece extends StructurePiece {
         nbt.putInt("W", width);
         nbt.putInt("L", length);
         nbt.putInt("H", height);
-        nbt.putBoolean("Hanging", hanging);
-        nbt.putInt("Door", door.getHorizontal());
+        nbt.putInt("Kind", kind);
+        nbt.putInt("Doors", doors);
         nbt.putBoolean("Chest", chest);
         nbt.putInt("Tier", tier);
         nbt.putLong("Seed", seed);
     }
 
-    /** Where its loot chest stands (null: none). */
-    public BlockPos chestPos() {
-        if (!this.chest) return null;
-        Direction back = this.door.getOpposite();
-        int cx = this.x0 + this.width / 2, cz = this.z0 + this.length / 2;
-        return new BlockPos(cx + back.getOffsetX() * (this.width / 2 - 1), this.floor + 1, cz + back.getOffsetZ() * (this.length / 2 - 1));
+    int midX() {
+        return this.x0 + this.width / 2;
     }
 
-    /** Just outside its doorway, at floor level + 0 (where a bridge meets it). */
-    public BlockPos doorstep() {
-        int cx = this.x0 + this.width / 2, cz = this.z0 + this.length / 2;
-        int ox = this.door.getOffsetX() * (this.width / 2 + 1), oz = this.door.getOffsetZ() * (this.length / 2 + 1);
-        return new BlockPos(cx + ox, this.floor, cz + oz);
+    int midZ() {
+        return this.z0 + this.length / 2;
     }
 
-    private BlockState brick(int x, int y, int z) {
-        double h = BurnNoise.hash(x, y, z, this.seed);
-        return h < 0.2 ? Blocks.CRACKED_STONE_BRICKS.getDefaultState() : h < 0.3 ? Blocks.MOSSY_STONE_BRICKS.getDefaultState()
-                : Blocks.STONE_BRICKS.getDefaultState();
+    boolean door(Direction side) {
+        return (this.doors & 1 << side.getHorizontal()) != 0;
+    }
+
+    /** A side with no doorway if there is one: the chest stands against it. */
+    private Direction back() {
+        int first = (int) (BurnNoise.hash(0, 3, 0, this.seed) * 4);
+        for (int i = 0; i < 4; i++) {
+            Direction d = Direction.fromHorizontal(first + i);
+            if (!this.door(d)) return d;
+        }
+        return Direction.fromHorizontal(first);
+    }
+
+    /** Its loot chests: against a wall, beside the middle (so never in a doorway's way). */
+    public List<BlockPos> chests() {
+        List<BlockPos> out = new ArrayList<>();
+        if (!this.chest) return out;
+        Direction back = this.back(), along = back.rotateYClockwise();
+        BlockPos wall = new BlockPos(this.midX() + back.getOffsetX() * (this.width / 2 - 1), this.floor + 1, this.midZ() + back.getOffsetZ() * (this.length / 2 - 1));
+        out.add(wall.offset(along));
+        if (this.tier >= 2 && BurnNoise.hash(0, 4, 0, this.seed) < 0.4) out.add(wall.offset(along, -1));
+        return out;
+    }
+
+    /** Just outside the doorway on this side, at the floor's own height (where a walkway meets it). */
+    BlockPos doorstep(Direction side) {
+        return new BlockPos(this.midX() + side.getOffsetX() * (this.width / 2 + 1), this.floor, this.midZ() + side.getOffsetZ() * (this.length / 2 + 1));
+    }
+
+    private boolean ruined(int x, int y, int z) {
+        return BurnNoise.hash(x, y, z, this.seed + 6) < BurnholdBridgePiece.RUIN;
     }
 
     @Override
@@ -109,78 +136,68 @@ public final class BurnholdBuildingPiece extends StructurePiece {
                          Random random, BlockBox chunkBox, ChunkPos chunkPos, BlockPos pivot) {
         BlockPos.Mutable p = new BlockPos.Mutable();
         int x1 = this.x0 + this.width - 1, z1 = this.z0 + this.length - 1, roof = this.floor + this.height;
-        int cx = this.x0 + this.width / 2, cz = this.z0 + this.length / 2;
-        for (int x = this.x0; x <= x1; x++) {
-            for (int z = this.z0; z <= z1; z++) {
+        int cx = this.midX(), cz = this.midZ();
+        List<BlockPos> chests = this.chests();
+        for (int x = Math.max(this.x0, chunkBox.getMinX()); x <= Math.min(x1, chunkBox.getMaxX()); x++) {
+            for (int z = Math.max(this.z0, chunkBox.getMinZ()); z <= Math.min(z1, chunkBox.getMaxZ()); z++) {
                 boolean wall = x == this.x0 || x == x1 || z == this.z0 || z == z1;
                 boolean corner = (x == this.x0 || x == x1) && (z == this.z0 || z == z1);
+                // Bigger rooms have posts inside, holding up the roof.
+                boolean post = this.width >= 9 && this.length >= 9 && Math.abs(x - cx) == this.width / 2 - 2 && Math.abs(z - cz) == this.length / 2 - 2;
+                Direction side = x == this.x0 ? Direction.WEST : x == x1 ? Direction.EAST : z == this.z0 ? Direction.NORTH : Direction.SOUTH;
+                boolean doorway = wall && !corner && this.door(side) && (side.getAxis() == Direction.Axis.X ? z == cz : x == cx);
                 for (int y = this.floor; y <= roof; y++) {
                     if (!chunkBox.contains(p.set(x, y, z))) continue;
                     BlockState state;
-                    if (y == this.floor) state = this.brick(x, y, z);
-                    else if (y == roof) state = corner ? this.brick(x, y, z)
-                            : Blocks.STONE_BRICK_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM);
-                    else if (wall) {
-                        boolean window = !corner && y == this.floor + 2 && BurnNoise.hash(x, 0, z, this.seed + 1) < 0.35;
-                        state = window ? BARS : this.brick(x, y, z);
-                    } else state = AIR;
+                    // Rock and lava stay out: only what's in the open crumbles.
+                    boolean gone = this.kind != DUG && this.ruined(x, y, z);
+                    if (y == this.floor) {
+                        boolean kept = this.kind == STANDING || corner || doorway || chests.contains(new BlockPos(x, y + 1, z)) || x == cx || z == cz;
+                        state = gone && !kept ? AIR : BurnholdBridgePiece.masonry(x, y, z, this.seed);
+                    } else if (y == roof) {
+                        state = gone && !corner ? AIR : corner || wall && this.kind == DUG ? BurnholdBridgePiece.masonry(x, y, z, this.seed)
+                                : this.kind == DUG ? BurnholdBridgePiece.masonry(x, y, z, this.seed) : BurnholdBridgePiece.slab(x, y, z, this.seed, SlabType.BOTTOM);
+                    } else if (doorway && y <= this.floor + 3) {
+                        state = AIR;
+                    } else if (wall) {
+                        boolean window = this.kind != DUG && !corner && y == this.floor + 2 && BurnNoise.hash(x, 0, z, this.seed + 1) < 0.35;
+                        state = window ? BARS : gone && !corner ? AIR : BurnholdBridgePiece.masonry(x, y, z, this.seed);
+                    } else {
+                        state = post ? BurnholdBridgePiece.masonry(x, y, z, this.seed) : AIR;
+                    }
                     world.setBlockState(p, state, 2);
+                    if (state == BARS) world.getChunk(p).markBlockForPostProcessing(p);
                 }
-            }
-        }
-        // Standing in an island's lava lake: brick footings down to the lake's floor.
-        if (!this.hanging) {
-            for (int x = this.x0; x <= x1; x++) {
-                for (int z = this.z0; z <= z1; z++) {
-                    for (int y = this.floor - 1; y >= this.floor - 4; y--) {
-                        if (chunkBox.contains(p.set(x, y, z)) && !world.getFluidState(p).isEmpty()) world.setBlockState(p, this.brick(x, y, z), 2);
+                if (this.kind == STANDING) {
+                    // In an island's lava lake: footings down to the lake's floor.
+                    for (int y = this.floor - 1; y >= this.floor - 5; y--) {
+                        if (chunkBox.contains(p.set(x, y, z)) && !world.getFluidState(p).isEmpty()) world.setBlockState(p, BurnholdBridgePiece.masonry(x, y, z, this.seed), 2);
+                    }
+                } else if (this.kind == PILLAR && x == cx && z == cz || this.kind == BARRED && corner) {
+                    // What it hangs by, up to whatever is over it.
+                    for (int y = roof + 1; y <= this.boundingBox.getMaxY(); y++) {
+                        if (!chunkBox.contains(p.set(x, y, z)) || !world.getBlockState(p).isAir()) break;
+                        world.setBlockState(p, this.kind == PILLAR ? BurnholdBridgePiece.masonry(x, y, z, this.seed) : BARS, 2);
                     }
                 }
             }
         }
-        // The doorway (2 high), facing its bridge.
-        int dx = cx + this.door.getOffsetX() * (this.width / 2), dz = cz + this.door.getOffsetZ() * (this.length / 2);
-        for (int y = this.floor + 1; y <= this.floor + 2; y++) {
-            if (chunkBox.contains(p.set(dx, y, dz))) world.setBlockState(p, AIR, 2);
-        }
-        // Hanging: a brick pillar up to the island above.
-        if (this.hanging) {
-            for (int y = roof + 1; y <= this.boundingBox.getMaxY(); y++) {
-                if (!chunkBox.contains(p.set(cx, y, cz))) continue;
-                if (!world.getBlockState(p).isAir()) break;
-                world.setBlockState(p, this.brick(cx, y, cz), 2);
+        // Dug into the wall: no rock left hanging in front of its doorways.
+        for (Direction d : Direction.Type.HORIZONTAL) {
+            if (this.kind != DUG || !this.door(d)) continue;
+            for (int out = 0; out < 2; out++) for (int side = -1; side <= 1; side++) for (int y = 1; y <= 3; y++) {
+                BlockPos q = this.doorstep(d).offset(d, out).offset(d.rotateYClockwise(), side).up(y);
+                if (chunkBox.contains(q) && world.getFluidState(q).isEmpty()) world.setBlockState(q, AIR, 2);
             }
         }
-        // A step out of the door, for whoever arrives without a bridge.
-        BlockPos step = this.doorstep();
-        if (chunkBox.contains(step) && world.getBlockState(step).isAir()) world.setBlockState(step, this.brick(step.getX(), step.getY(), step.getZ()), 2);
-        // The chest, against the back wall, facing the door.
-        BlockPos chestAt = this.chestPos();
-        if (chestAt != null && chunkBox.contains(chestAt)) {
-            Identifier loot = this.tier >= 1 ? LootTables.STRONGHOLD_CORRIDOR_CHEST : LootTables.STRONGHOLD_CROSSING_CHEST;
-            BlockState state = Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, this.door);
-            this.addChest(world, chunkBox, random, chestAt, loot, state);
-            if (this.tier >= 2) {
-                // The best: a second chest beside it.
-                BlockPos second = chestAt.offset(this.door.rotateYClockwise());
-                if (chunkBox.contains(second) && world.getBlockState(second).isAir()) {
-                    this.addChest(world, chunkBox, random, second, LootTables.STRONGHOLD_CORRIDOR_CHEST, state);
-                }
-            }
+        // The loot: placed here rather than by addChest, which could make a mimic of it. Never one in a burnhold.
+        for (BlockPos at : chests) {
+            if (!chunkBox.contains(at)) continue;
+            world.setBlockState(at, Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, this.back().getOpposite()), 2);
+            Identifier loot = this.tier >= 2 ? LootTables.STRONGHOLD_CORRIDOR_CHEST : this.tier == 1 ? LootTables.STRONGHOLD_CROSSING_CHEST : SMALL_LOOT;
+            // Straight into the chest: the static setLootTable is where features' chests turn into mimics (LootChestMimicMixin).
+            if (world.getBlockEntity(at) instanceof LootableContainerBlockEntity c) c.setLootTable(loot, random.nextLong());
+            StrongholdVault.onChestPlaced(world, at, random);
         }
-        if (this.tier >= 2 && chunkBox.contains(p.set(cx, this.floor + 1, cz)) && world.getBlockState(p).isAir()) {
-            world.setBlockState(p, Blocks.STONE_BRICK_STAIRS.getDefaultState().with(StairsBlock.FACING, this.door).with(StairsBlock.HALF, BlockHalf.BOTTOM), 2);
-        }
-    }
-
-    /** All its chest positions (for the vault's key). */
-    public java.util.List<BlockPos> chests() {
-        java.util.List<BlockPos> out = new java.util.ArrayList<>();
-        BlockPos c = this.chestPos();
-        if (c != null) {
-            out.add(c);
-            if (this.tier >= 2) out.add(c.offset(this.door.rotateYClockwise()));
-        }
-        return out;
     }
 }

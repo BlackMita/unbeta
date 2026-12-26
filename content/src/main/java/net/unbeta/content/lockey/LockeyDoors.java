@@ -196,13 +196,13 @@ public final class LockeyDoors {
     private static Text whereIsKey(ServerWorld world, UUID owner) {
         BlockPos keyPos = LockeyLocator.find(world, owner);
         if (keyPos != null) {
-            return Text.literal("Key is at " + keyPos.getX() + ", " + keyPos.getY() + ", " + keyPos.getZ())
+            return net.unbeta.content.cube.CubeCoords.line("Key is at ", world, keyPos)
                     .formatted(Formatting.GOLD);
         }
         if (LockeyState.isRevoked(world, owner)) return Text.literal("Will never unlock.").formatted(Formatting.RED);
         BlockPos seen = LockeyState.lastSeen(world, owner);
         if (seen != null) {
-            return Text.literal("Key last seen at " + seen.getX() + ", " + seen.getY() + ", " + seen.getZ())
+            return net.unbeta.content.cube.CubeCoords.line("Key last seen at ", world, seen)
                     .formatted(Formatting.GOLD);
         }
         return Text.literal("Key location unknown.").formatted(Formatting.GOLD);

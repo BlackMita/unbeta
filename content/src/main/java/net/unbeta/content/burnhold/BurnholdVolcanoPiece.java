@@ -26,7 +26,7 @@ public final class BurnholdVolcanoPiece extends StructurePiece {
     private static final BlockState STONE = Blocks.STONE.getDefaultState();
     private static final BlockState COBBLE = Blocks.COBBLESTONE.getDefaultState();
     private static final BlockState GRAVEL = Blocks.GRAVEL.getDefaultState();
-    private static final BlockState OBSIDIAN = Blocks.OBSIDIAN.getDefaultState();
+    private static final BlockState BLACKSTONE = Blocks.BLACKSTONE.getDefaultState();
     private static final BlockState MAGMA = Blocks.MAGMA_BLOCK.getDefaultState();
 
     final int cx, cz, baseY, baseR, height, holeR, holeBottom;
@@ -113,7 +113,7 @@ public final class BurnholdVolcanoPiece extends StructurePiece {
                         if (y <= ground - 3 && !inCrater) continue;   // the old ground stays as it is, deep down
                         double h = BurnNoise.hash(x, y, z, this.seed + 2);
                         boolean surface = y == fillTop;
-                        if (inCrater || d < crater + 1.5) state = h < 0.65 ? OBSIDIAN : MAGMA;
+                        if (inCrater || d < crater + 1.5) state = h < 0.65 ? BLACKSTONE : MAGMA;
                         else if (surface) state = h < 0.45 ? GRAVEL : h < 0.75 ? COBBLE : STONE;
                         else state = h < 0.12 ? COBBLE : STONE;
                     } else if (inCrater && y <= lavaTop) {

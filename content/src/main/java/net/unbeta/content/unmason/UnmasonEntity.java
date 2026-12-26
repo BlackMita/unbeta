@@ -25,6 +25,35 @@ public class UnmasonEntity extends ZombieEntity {
         this.setPersistent();
     }
 
+    /** One of a burnhold's own: fire and lava don't hurt it, and it comes and goes as other mobs do. */
+    private boolean burnhold;
+
+    public void liveInBurnhold() {
+        this.burnhold = true;
+    }
+
+    @Override
+    public boolean isPersistent() {
+        return super.isPersistent() && !this.burnhold || this.hasCustomName();
+    }
+
+    @Override
+    public boolean isFireImmune() {
+        return this.burnhold || super.isFireImmune();
+    }
+
+    @Override
+    public void writeCustomDataToNbt(net.minecraft.nbt.NbtCompound nbt) {
+        super.writeCustomDataToNbt(nbt);
+        if (this.burnhold) nbt.putBoolean("Burnhold", true);
+    }
+
+    @Override
+    public void readCustomDataFromNbt(net.minecraft.nbt.NbtCompound nbt) {
+        super.readCustomDataFromNbt(nbt);
+        this.burnhold = nbt.getBoolean("Burnhold");
+    }
+
     public static DefaultAttributeContainer.Builder createAttributes() {
         return ZombieEntity.createZombieAttributes()
                 .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.23); // gentle wander speed
@@ -55,6 +84,9 @@ public class UnmasonEntity extends ZombieEntity {
     public void tick() {
         super.tick();
         if (this.getWorld().isClient) return;
+        // One that has come into a burnhold (or been summoned to mend one) is proof against its fire too.
+        if (!this.burnhold && this.age % 20 == 1 && net.unbeta.content.burnhold.Burnholds.cavernAt(
+                (net.minecraft.server.world.ServerWorld) this.getWorld(), this.getBlockPos()) != null) this.burnhold = true;
 
         // --- Mining Fatigue aura ---
         // Every 3 seconds, refresh a 5-second Mining Fatigue on every player within 16
