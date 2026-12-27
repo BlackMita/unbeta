@@ -13,7 +13,8 @@ out vec4 fragColor;
 void main() {
     vec3 c = texture(DiffuseSampler, texCoord).rgb;
     float l = pow(dot(c, vec3(0.299, 0.587, 0.114)), 0.85);
-    vec3 mono = min(Tint * l * 1.35, vec3(1.0));
+    // White stays white (so the white beyond, in third person, is pure white).
+    vec3 mono = mix(min(Tint * l * 1.35, vec3(1.0)), vec3(1.0), smoothstep(0.88, 0.99, l));
     // Glare: bright parts go first, then everything.
     float g = clamp(Glare * (1.0 + l) , 0.0, 1.0);
     vec3 seen = mix(mono, vec3(1.0), g * g * (3.0 - 2.0 * g));

@@ -288,6 +288,8 @@
     "ShapeMenuSizeMixin",
     "ActionBarBackingMixin",
     "PostPassesAccess",
-    "SignNoOutlineMixin"
+    "SignNoOutlineMixin",
+    "EnderspecsFogMixin",
+    "EnderspecsSkyMixin"
   ]
 }

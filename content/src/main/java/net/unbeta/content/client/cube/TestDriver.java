@@ -117,6 +117,7 @@ final class TestDriver {
                         org.slf4j.LoggerFactory.getLogger("unbeta-test").error("alt", e);
                     }
                 }
+                case "view" -> c.options.setPerspective(net.minecraft.client.option.Perspective.values()[Integer.parseInt(arg.trim())]);
                 case "tabs" -> tabs(c);
                 case "trace" -> tracing = Integer.parseInt(arg.trim());
                 case "quit" -> {

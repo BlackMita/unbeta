@@ -22,7 +22,8 @@ import java.util.List;
 /**
  * Through Enderspecs: everything in one colour, the green of an Ender eye; and white glare over it, the more light there
  * is. Out under the noon sun, or looking at a torch from closer than about six blocks, the screen is white; at dusk,
- * or with a torch to one side, part way; in the dark, none at all. Your eyes take a moment to adjust either way.
+ * or with a torch to one side, part way; in the dark, none at all. Your eyes take a moment to adjust either way. In
+ * third person: the same colour, but you see only round yourself, white beyond (EnderspecsFogMixin).
  */
 public final class EnderspecsView {
 
@@ -45,9 +46,9 @@ public final class EnderspecsView {
     private static void tick(MinecraftClient mc) {
         lastOn = on;
         lastGlare = glare;
-        boolean worn = mc.player != null && mc.world != null && Enderspecs.worn(mc.player) && mc.options.getPerspective().isFirstPerson();
+        boolean worn = mc.player != null && mc.world != null && Enderspecs.worn(mc.player);
         on = MathHelper.clamp(on + (worn ? 0.25F : -0.25F), 0, 1);
-        if (!worn) {
+        if (!worn || !mc.options.getPerspective().isFirstPerson()) {
             glare = Math.max(0, glare - 0.1F);
             return;
         }
@@ -86,6 +87,12 @@ public final class EnderspecsView {
         target = MathHelper.clamp(target + looking * 1.1F + sunLook, 0, 1);
         // Eyes adjust: dazzled at once, used to the dark again a little slower.
         glare += (target - glare) * (target > glare ? 0.35F : 0.15F);
+    }
+
+    /** Wearing them, seen from behind or in front: the white blindness. */
+    public static boolean thirdPerson() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return mc.player != null && !mc.options.getPerspective().isFirstPerson() && mc.getCameraEntity() == mc.player && Enderspecs.worn(mc.player);
     }
 
     private static void scan(MinecraftClient mc, BlockPos at) {
