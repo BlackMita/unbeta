@@ -32,6 +32,7 @@ public final class CubeHolds {
         BURNHOLD("burnhold", 0, 130, 0, 0),
         DARKHOLD("darkhold", 0, 72, 0, 0),
         SKYHOLD("skyhold", 0, 114, 0, 0),
+        HAUNTED("haunted_village", 0, 105, 0, 0),
         /** About 3 on a Small planet (half a face each), at least 2. */
         VILLAGE("village", 0.5, 105, 0x3A1F99, 2);
 
@@ -244,7 +245,7 @@ public final class CubeHolds {
                 if (kind == Kind.STRONGHOLD || kind == Kind.BURNHOLD) return HoldPlan.asKind(kind, () -> this.laysOut(Kind.STRONGHOLD, pos));
                 if (kind == Kind.VILLAGE) {
                     CubeLayout layout = Cube.layout();
-                    if (layout != null && HoldPlan.onSurfaceNear(calculator.getStructureSeed(), layout, pos, Math.min(120, layout.radius * 9 / 20))) return false;
+                    if (layout != null && HoldPlan.onSurfaceNear(calculator.getStructureSeed(), layout, pos)) return false;
                 }
                 return this.laysOut(kind, pos);
             }

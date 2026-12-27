@@ -20,13 +20,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 
 /**
- * Where every stronghold stands ("strongholds" means all kinds: normal strongholds, burnholds, skyholds, darkholds, and
- * later iceholds and haunted villages). Nothing here is the game's own way of placing them.
+ * Where every stronghold stands ("strongholds" means all kinds: normal strongholds, burnholds, skyholds, darkholds,
+ * haunted villages, and later iceholds). Nothing here is the game's own way of placing them.
  *
  * <p>The land is a chessboard of cells with one stronghold in each. Going from cell to cell, an underground kind (normal
  * stronghold, burnhold) always alternates with one above it (skyhold, darkhold), so two caverns never run into each
- * other; and each colour of the board alternates its own two kinds, now and then the other one instead, so the same kind
- * is hardly ever next to itself. Where a kind can't stand (a darkhold at sea, a volcano by a village), the other of its
+ * other; and each colour of the board alternates its own kinds, now and then another one instead, so the same kind
+ * is hardly ever next to itself (one in three of those above ground is a haunted village). Where a kind can't stand (a darkhold at sea, a volcano by a village), the other of its
  * pair takes the cell.
  *
  * <p>The measure is an eight-minute walk ({@link #WALK}, about 1,400 blocks) from one stronghold to the next. In a flat
@@ -43,10 +43,10 @@ public final class HoldPlan {
 
     public record Place(CubeHolds.Kind kind, ChunkPos pos) {}
 
-    /** The two halves of the board. */
+    /** The two halves of the board (haunted villages take their own share of the second: {@link #haunted}). */
     static final CubeHolds.Kind[] UNDER = {CubeHolds.Kind.STRONGHOLD, CubeHolds.Kind.BURNHOLD};
     static final CubeHolds.Kind[] OVER = {CubeHolds.Kind.SKYHOLD, CubeHolds.Kind.DARKHOLD};
-    public static final List<CubeHolds.Kind> KINDS = List.of(CubeHolds.Kind.STRONGHOLD, CubeHolds.Kind.BURNHOLD, CubeHolds.Kind.DARKHOLD, CubeHolds.Kind.SKYHOLD);
+    public static final List<CubeHolds.Kind> KINDS = List.of(CubeHolds.Kind.STRONGHOLD, CubeHolds.Kind.BURNHOLD, CubeHolds.Kind.DARKHOLD, CubeHolds.Kind.HAUNTED, CubeHolds.Kind.SKYHOLD);
 
     /** Flat world: blocks across a cell. */
     /**
@@ -81,11 +81,19 @@ public final class HoldPlan {
         CubeHolds.Kind[] pair = (i + j & 1) == (int) (turn & 1) ? UNDER : OVER;
         boolean second = (i & 1) == (int) (turn >> 1 & 1);
         if (swaps && random.nextDouble() < swap(pair[second ? 1 : 0])) second = !second;
-        return second ? new CubeHolds.Kind[] {pair[1], pair[0]} : pair.clone();
+        CubeHolds.Kind[] two = second ? new CubeHolds.Kind[] {pair[1], pair[0]} : pair;
+        if (pair == UNDER) return two.clone();
+        return haunted(turn, i, j) ? new CubeHolds.Kind[] {CubeHolds.Kind.HAUNTED, two[0], two[1]} : new CubeHolds.Kind[] {two[0], two[1], CubeHolds.Kind.HAUNTED};
+    }
+
+    /** One in three of the cells for kinds above ground, never two of them side by side or corner to corner. */
+    private static boolean haunted(long turn, int i, int j) {
+        int a = Math.floorDiv(i + j, 2), b = Math.floorDiv(i - j, 2);
+        return Math.floorMod(a + 2 * b + (int) (turn >> 2 & 3), 3) == 0;
     }
 
     private static int triesFor(CubeHolds.Kind kind) {
-        return kind == CubeHolds.Kind.DARKHOLD ? 12 : 4;
+        return kind == CubeHolds.Kind.DARKHOLD ? 12 : kind == CubeHolds.Kind.HAUNTED ? 8 : 4;
     }
 
     // ------------------------------------------------------------------ flat worlds
@@ -114,6 +122,7 @@ public final class HoldPlan {
                 if (!tried.add(p)) continue;
                 // No volcano on top of the middle of the world, where a new game starts.
                 if (kind == CubeHolds.Kind.BURNHOLD && Math.hypot(x, z) < 220) continue;
+                // (Villages keep well off a haunted one themselves: see nearHaunted.)
                 if ((kind == CubeHolds.Kind.BURNHOLD || kind == CubeHolds.Kind.DARKHOLD) && tester.byVillage(p)) continue;
                 if (tester.builds(kind, p)) return new Place(kind, p);
             }
@@ -158,6 +167,7 @@ public final class HoldPlan {
             case STRONGHOLD -> r - 100;
             case SKYHOLD -> r - 108;
             case DARKHOLD -> r - 50;
+            case HAUNTED -> r - 105;
             default -> -1;
         };
     }
@@ -238,6 +248,18 @@ public final class HoldPlan {
                 break;
             }
         }
+        // A haunted village (after the others, so that planets keep theirs where they were); beside another if need be.
+        kinds.add(CubeHolds.Kind.HAUNTED);
+        List<Integer> anywhere = new ArrayList<>(free);
+        for (int f = 0; f < CubeLayout.FACES.length; f++) if (!anywhere.contains(f)) anywhere.add(f);
+        for (int face : anywhere) {
+            List<Place> here = out.stream().filter(p -> layout.faceIndexAt(p.pos.getCenterX()) == face).toList();
+            Place p = somewhere(CubeHolds.Kind.HAUNTED, layout, face, random, here, tester);
+            if (p == null) continue;
+            out.add(p);
+            free.remove((Integer) face);
+            break;
+        }
         // The rest: a second one of some kind, a different kind each time while there are any.
         Collections.shuffle(kinds, random);
         for (int face : List.copyOf(free)) {
@@ -313,14 +335,6 @@ public final class HoldPlan {
             where.add(c);
         }
         return out;
-    }
-
-    private static CubeHolds.Kind other(CubeHolds.Kind kind) {
-        for (CubeHolds.Kind[] pair : new CubeHolds.Kind[][] {UNDER, OVER}) {
-            if (pair[0] == kind) return pair[1];
-            if (pair[1] == kind) return pair[0];
-        }
-        return kind;
     }
 
     /** A cell of a very big planet, on its own. */
@@ -415,15 +429,41 @@ public final class HoldPlan {
         return out;
     }
 
-    /** True if a darkhold or a volcano stands within this many blocks (villages keep off them). */
-    static boolean onSurfaceNear(long seed, CubeLayout layout, ChunkPos p, int blocks) {
+    /** True if a darkhold or a volcano stands close by, or a haunted village not well away (villages keep off them). */
+    static boolean onSurfaceNear(long seed, CubeLayout layout, ChunkPos p) {
         CubeHolds.Tester tester = tester();
         if (tester == null || board(layout.diameterChunks) > WHOLE_FACE || !layout.inRegion(p.getCenterX(), p.getCenterZ())) return false;
         for (Place q : wholeFace(seed, layout, layout.faceIndexAt(p.getCenterX()), tester)) {
-            if (q.kind != CubeHolds.Kind.DARKHOLD && q.kind != CubeHolds.Kind.BURNHOLD) continue;
+            if (q.kind != CubeHolds.Kind.DARKHOLD && q.kind != CubeHolds.Kind.BURNHOLD && q.kind != CubeHolds.Kind.HAUNTED) continue;
+            int blocks = q.kind == CubeHolds.Kind.HAUNTED ? OFF_HAUNTED : Math.min(120, layout.radius * 9 / 20);
             if (Math.hypot(q.pos.getCenterX() - p.getCenterX(), q.pos.getCenterZ() - p.getCenterZ()) < blocks) return true;
         }
         return false;
+    }
+
+    /** Blocks between a village and a haunted one, middle to middle: its red sky never reaches the other. */
+    private static final int OFF_HAUNTED = 256;
+
+    /** Flat world: true where a village would be too near a haunted one. */
+    public static boolean nearHaunted(long seed, ChunkPos p) {
+        if (Island.active()) {
+            for (Place h : Island.holds()) if (h.kind == CubeHolds.Kind.HAUNTED && far(h.pos, p) < OFF_HAUNTED) return true;
+            return false;
+        }
+        CubeHolds.Tester tester = tester();
+        int i0 = Math.floorDiv(p.getCenterX() - OFF_HAUNTED, CELL), i1 = Math.floorDiv(p.getCenterX() + OFF_HAUNTED, CELL);
+        int j0 = Math.floorDiv(p.getCenterZ() - OFF_HAUNTED, CELL), j1 = Math.floorDiv(p.getCenterZ() + OFF_HAUNTED, CELL);
+        for (int i = i0; i <= i1; i++) {
+            for (int j = j0; j <= j1; j++) {
+                Place h = flatCell(seed, i, j, tester);
+                if (h != null && h.kind == CubeHolds.Kind.HAUNTED && far(h.pos, p) < OFF_HAUNTED) return true;
+            }
+        }
+        return false;
+    }
+
+    private static double far(ChunkPos a, ChunkPos b) {
+        return Math.hypot(a.getCenterX() - b.getCenterX(), a.getCenterZ() - b.getCenterZ());
     }
 
     /** The nearest stronghold of these kinds to a column of the overworld, within about so many chunks; or null. */

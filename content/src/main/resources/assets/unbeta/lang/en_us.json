@@ -378,7 +378,7 @@
   "unbeta.planet.structures": "Structures",
   "unbeta.planet.structures.note": "White: this planet has some (how many). Grey: none.",
   "unbeta.planet.idle": "Click: ✔ must have, again: ✘ must not have. Then Start",
-  "unbeta.planet.holds": "Where this seed's strongholds are",
+  "unbeta.planet.holds": "Strongholds by face",
   "unbeta.planet.waiting": "Looking...",
   "unbeta.planet.mapping": "Mapping the planet... %s%%",
   "unbeta.planet.mapping_structures": "Looking for structures...",
@@ -480,5 +480,10 @@
   "unbeta.planet.holds.face.south": "South",
   "unbeta.planet.holds.face.north": "North",
   "unbeta.cube.size.giant": "Giant",
-  "item.unbeta.enderspecs": "Enderspecs"
+  "item.unbeta.enderspecs": "Enderspecs",
+  "item.unbeta.blood_totem": "Blood Totem",
+  "entity.unbeta.stalker": "Stalker",
+  "unbeta.follows": "It follows.",
+  "unbeta.planet.structure.unbeta.haunted_villages": "Haunted Villages",
+  "unbeta.planet.holds.kind.haunted_village": "Haunted Villages"
 }

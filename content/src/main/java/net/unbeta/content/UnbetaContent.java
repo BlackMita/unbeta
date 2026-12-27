@@ -271,6 +271,10 @@ public final class UnbetaContent implements ModInitializer {
         net.unbeta.content.endersnail.Endersnails.register();
         net.unbeta.content.magnet.Magnets.register();
         net.unbeta.content.specs.Enderspecs.register();
+        // Haunted Villages: the stronghold that is an abandoned village, its Stalkers and its Blood Totem.
+        net.unbeta.content.haunted.BloodTotem.register();
+        net.unbeta.content.haunted.StalkerEntity.register();
+        net.unbeta.content.haunted.HauntedVillages.register();
         net.unbeta.content.worldgen.WorldScrub.register();
         net.unbeta.content.serpent.BoneSerpents.register();
         net.unbeta.content.burnhold.Burnholds.register();

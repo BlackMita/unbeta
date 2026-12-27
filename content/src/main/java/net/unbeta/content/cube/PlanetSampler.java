@@ -179,6 +179,7 @@ public final class PlanetSampler {
     static int marginFor(RegistryKey<StructureSet> key) {
         return switch (key.getValue().toString()) {
             case "minecraft:villages" -> 105;            // reach ~95, down to ~y 51
+            case "unbeta:haunted_villages" -> 105;
             case "unbeta:darkholds" -> 72;       // reach ~38, down to ~y 30
             case "unbeta:skyholds" -> 114;       // reach ~112, in the sky
             case "minecraft:strongholds" -> 130;         // reach ~70, deep underground
@@ -260,7 +261,7 @@ public final class PlanetSampler {
         }
         // Tries spots as the world will (or, with no pieces to build with, by the usual size of things).
         CubeHolds.Tester tester = (kind, pos) -> {
-            if (kind == CubeHolds.Kind.VILLAGE && HoldPlan.onSurfaceNear(this.seed, this.layout, pos, Math.min(120, this.layout.radius * 9 / 20))) return false;
+            if (kind == CubeHolds.Kind.VILLAGE && HoldPlan.onSurfaceNear(this.seed, this.layout, pos)) return false;
             if (this.templates == null) return this.fitsOnFace(pos.getCenterX(), pos.getCenterZ(), kind.margin);
             StructureSet set = kinds.get(kind == CubeHolds.Kind.BURNHOLD ? CubeHolds.Kind.STRONGHOLD : kind);
             if (set == null) return false;

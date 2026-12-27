@@ -50,7 +50,7 @@ public final class StrongholdDebugCommand {
                     return 1;
                 }))
                 .then(CommandManager.literal("goto").requires(src -> src.hasPermissionLevel(2))
-                        .then(go("stronghold")).then(go("burnhold")).then(go("darkhold")).then(go("skyhold")))
+                        .then(go("stronghold")).then(go("burnhold")).then(go("darkhold")).then(go("skyhold")).then(go("haunted_village")))
                 .then(CommandManager.literal("station").requires(src -> src.hasPermissionLevel(2))
                         .executes(ctx -> station(ctx.getSource(), 0, false))
                         .then(CommandManager.literal("next").executes(ctx -> station(ctx.getSource(), 1, false)))

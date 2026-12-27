@@ -236,7 +236,13 @@
     "MobMagnetMixin",
     "PlayerMagnetMixin",
     "DroppedItemLightMixin",
-    "DroppedLightBurnoutMixin"
+    "DroppedLightBurnoutMixin",
+    "PoolPieceTemplatesAccess",
+    "SinglePoolElementInvoker",
+    "HauntedMobOriginMixin",
+    "HauntedNoSpawnMixin",
+    "HauntedNoAnimalsMixin",
+    "BloodTotemMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -289,6 +295,11 @@
     "ActionBarBackingMixin",
     "PostPassesAccess",
     "SignNoOutlineMixin",
+    "HauntedFogMixin",
+    "HauntedSkyColorMixin",
+    "HauntedSkyMixin",
+    "HauntedColorsMixin",
+    "HauntedWaterMixin",
     "EnderspecsFogMixin",
     "EnderspecsSkyMixin"
   ]

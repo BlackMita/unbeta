@@ -68,7 +68,7 @@ public final class HoldSurvey {
                 CubeLayout l = sampler.layout;
                 if (type != CubePresets.Preset.NORMAL) ground.append(sampler.survey());
                 var found = sampler.structures(() -> false, k -> k.equals(PlanetSampler.BURNHOLDS)
-                        || k.equals(PlanetSampler.STATIONS) || List.of("strongholds", "darkholds", "skyholds", "villages").contains(k.getValue().getPath()));
+                        || k.equals(PlanetSampler.STATIONS) || List.of("strongholds", "darkholds", "haunted_villages", "skyholds", "villages").contains(k.getValue().getPath()));
                 int[] on = new int[6];
                 for (var f : found.values()) {
                     String name = f.key().getValue().getPath();
@@ -120,7 +120,7 @@ public final class HoldSurvey {
             PlanetSampler sampler = PlanetSampler.create(world.getChunkManager().getChunkGenerator(), world.getRegistryManager(), seed, l.diameterChunks,
                     server.getStructureTemplateManager(), world);
             HoldPlan.clear();
-            var found = sampler.structures(() -> false, k -> k.equals(PlanetSampler.BURNHOLDS) || List.of("strongholds", "darkholds", "skyholds").contains(k.getValue().getPath()));
+            var found = sampler.structures(() -> false, k -> k.equals(PlanetSampler.BURNHOLDS) || List.of("strongholds", "darkholds", "haunted_villages", "skyholds").contains(k.getValue().getPath()));
             HoldPlan.clear();   // so the world works its own out afresh
             for (var f : found.values()) for (ChunkPos p : f.places()) {
                 String n = f.key().getValue().getPath();
@@ -162,7 +162,7 @@ public final class HoldSurvey {
             for (int cx = Math.floorDiv(-half >> 4, sp); cx <= Math.floorDiv(half >> 4, sp); cx++) {
                 for (int cz = Math.floorDiv(-half >> 4, sp); cz <= Math.floorDiv(half >> 4, sp); cz++) {
                     ChunkPos p = spread.getStartChunk(seed, cx * sp, cz * sp);
-                    if (Math.abs(p.getCenterX()) < half && Math.abs(p.getCenterZ()) < half && tester.builds(CubeHolds.Kind.VILLAGE, p)) villages++;
+                    if (Math.abs(p.getCenterX()) < half && Math.abs(p.getCenterZ()) < half && !HoldPlan.nearHaunted(seed, p) && tester.builds(CubeHolds.Kind.VILLAGE, p)) villages++;
                 }
             }
         }

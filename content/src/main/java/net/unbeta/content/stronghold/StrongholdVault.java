@@ -69,6 +69,7 @@ public final class StrongholdVault {
 
     /** Every chest this stronghold will contain, in layout order, plus the vault. Null if not a stronghold. */
     private static Plan plan(StructureStart start) {
+        if (haunted(start)) return net.unbeta.content.haunted.HauntedVault.plan(start);
         StructurePiece portal = null;
         List<BlockPos> chests = new ArrayList<>();
         for (StructurePiece p : start.getChildren()) {
@@ -95,6 +96,10 @@ public final class StrongholdVault {
         BlockPos keyChest = chests.get((int) Math.floorMod(mix ^ (mix >>> 31), (long) chests.size()));
         UUID keyId = UUID.nameUUIDFromBytes(("unbeta:stronghold_vault:" + vault.asLong()).getBytes(StandardCharsets.UTF_8));
         return new Plan(vault, keyChest, keyId, prize(vault));
+    }
+
+    private static boolean haunted(StructureStart start) {
+        return start != null && start.getStructure() instanceof net.unbeta.content.haunted.HauntedVillageStructure;
     }
 
     public static final Identifier MAGNET = new Identifier("unbeta", "magnet");
@@ -157,6 +162,10 @@ public final class StrongholdVault {
         for (int i = 0; i < loot.size(); i++) chest.setStack(slots.get(i), loot.get(i));
 
         Item prize = Registries.ITEM.get(prizeId);
-        if (prize != Items.AIR) chest.setStack(CENTRE, new ItemStack(prize));
+        if (prize == Items.AIR) return;
+        ItemStack stack = new ItemStack(prize);
+        // One from a Haunted Village remembers where it's from.
+        if (stack.isOf(net.unbeta.content.haunted.BloodTotem.ITEM) && haunted(CURRENT.get())) net.unbeta.content.haunted.BloodTotem.haunt(stack);
+        chest.setStack(CENTRE, stack);
     }
 }

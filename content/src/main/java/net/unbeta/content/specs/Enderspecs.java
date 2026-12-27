@@ -19,8 +19,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.Rarity;
 
 /**
- * Enderspecs: legendary dark green glasses, worn in the head slot. Not craftable: a Darkhold's prize (later, half the
- * time, with haunted villages' too). Night vision for as long as they're on, the world seen in the green of an Ender
+ * Enderspecs: legendary dark green glasses, worn in the head slot. Not craftable: the prize of half the vaults
+ * of Darkholds and Haunted Villages. Night vision for as long as they're on, the world seen in the green of an Ender
  * eye; but anything bright is blinding through them (EnderspecsView): a torch close by, or daylight outdoors.
  */
 public final class Enderspecs {

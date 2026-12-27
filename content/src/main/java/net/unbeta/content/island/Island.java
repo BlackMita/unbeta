@@ -180,7 +180,7 @@ public final class Island {
         return out;
     }
 
-    /** Every stronghold on the island: a normal one, a burnhold and another normal one under it, a darkhold and a skyhold. */
+    /** Every stronghold on the island: a normal one, a burnhold and another normal one under it, a darkhold, a haunted village and a skyhold. */
     public static List<net.unbeta.content.cube.HoldPlan.Place> holds() {
         List<net.unbeta.content.cube.HoldPlan.Place> out = new ArrayList<>();
         List<ChunkPos> under = strongholds();
@@ -188,6 +188,18 @@ public final class Island {
                 i == 1 ? net.unbeta.content.cube.CubeHolds.Kind.BURNHOLD : net.unbeta.content.cube.CubeHolds.Kind.STRONGHOLD, under.get(i)));
         out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.DARKHOLD, spotFor(640217943)));
         out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.SKYHOLD, spotFor(1873462913)));
+        // The haunted village: of a dozen spots, the one farthest from the darkhold and the volcano.
+        ChunkPos dark = spotFor(640217943), fire = under.get(1), best = null;
+        double far = -1;
+        for (int i = 0; i < 12; i++) {
+            ChunkPos p = spotFor(917340265 + i);
+            double d = Math.min(Math.hypot(p.x - dark.x, p.z - dark.z), Math.hypot(p.x - fire.x, p.z - fire.z));
+            if (d > far) {
+                far = d;
+                best = p;
+            }
+        }
+        out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.HAUNTED, best));
         return out;
     }
 

@@ -26,8 +26,7 @@ import net.unbeta.content.stronghold.StrongholdVault;
  * Mimics, Unbeta's way (built on Better Mimic):
  * <ul>
  *   <li>They never spawn naturally - Better Mimic's biome spawns are removed.</li>
- *   <li>In an abandoned village (the ones with cobwebs), 1 loot chest in 3 is a mimic, so most
- *       have at least one. Ordinary villages never have mimics.</li>
+ *   <li>In a Haunted Village half the chests are mimics (HauntedVault). Ordinary villages never have any.</li>
  *   <li>1 in 8 generated loot chests (dungeons and the like) becomes a disguised mimic instead, facing the same
  *       way. Fixed per position and seed. Double chests, underwater chests and the
  *       stronghold's Burnt Chest vault are never replaced.</li>
@@ -98,24 +97,14 @@ public final class MimicChests {
         return mob;
     }
 
-    /** Abandoned villages: 1 chest in 3 is a mimic (so most such villages have one). */
-    private static final int ABANDONED_ODDS = 3;
-
-    /**
-     * A chest in an abandoned village's building, about to be placed: maybe it's a mimic instead.
-     * If so the mimic is spawned there now, and true says the chest itself must be left out.
-     */
-    public static boolean abandonedChest(ServerWorldAccess world, BlockPos pos, BlockState chest) {
+    /** A disguised mimic instead of a chest here, as the world is made (it swallows the vault's key if this chest had it); false: none can be. */
+    public static boolean place(ServerWorldAccess world, BlockPos pos, net.minecraft.util.math.Direction facing) {
         if (!(world instanceof ChunkRegion region)) return false;
-        if (!(chest.getBlock() instanceof ChestBlock) || chest.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE
-                || chest.get(ChestBlock.WATERLOGGED)) return false;
-        long mix = region.getSeed() ^ (pos.asLong() * 0xD1B54A32D192ED03L);
-        mix ^= mix >>> 31;
-        mix *= 0x94D049BB133111EBL;
-        mix ^= mix >>> 29;
-        if (Math.floorMod(mix, (long) ABANDONED_ODDS) != 0) return false;
-        MobEntity mob = makeMimic(region, pos, chest.get(ChestBlock.FACING).asRotation());
+        MobEntity mob = makeMimic(region, pos, facing.asRotation());
         if (mob == null) return false;
+        world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+        ItemStack key = StrongholdVault.keyFor(pos);
+        if (!key.isEmpty()) ((MimicAccess) mob).unbeta_contents().add(key);
         world.spawnEntity(mob);
         return true;
     }

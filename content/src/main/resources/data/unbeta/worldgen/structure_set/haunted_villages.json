@@ -1,0 +1,13 @@
+{
+  "structures": [
+    {
+      "structure": "unbeta:haunted_village",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "unbeta:per_face",
+    "kind": "haunted_village",
+    "salt": 917340265
+  }
+}

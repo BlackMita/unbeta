@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "type": "paletted_permutations",
+      "textures": [
+        "item/totem_of_undying"
+      ],
+      "palette_key": "unbeta:palettes/totem",
+      "permutations": {
+        "blood": "unbeta:palettes/totem_blood"
+      }
+    }
+  ]
+}

@@ -17,8 +17,16 @@ public abstract class CubeVillagePlacementMixin {
     @Inject(method = "isStartChunk", at = @At("HEAD"), cancellable = true)
     private void unbeta_cubeVillages(StructurePlacementCalculator calculator, int chunkX, int chunkZ, CallbackInfoReturnable<Boolean> cir) {
         CubeLayout layout = Cube.layout();
-        if (layout == null || ((StructurePlacementSaltAccess) this).unbeta$salt() != CubeHolds.VILLAGE_SALT) return;
+        if (((StructurePlacementSaltAccess) this).unbeta$salt() != CubeHolds.VILLAGE_SALT) return;
+        if (layout == null) return;
         cir.setReturnValue(CubeHolds.isStart(CubeHolds.Kind.VILLAGE, layout, calculator.getStructureSeed(), chunkX, chunkZ,
                 CubeHolds.tester(CubeHolds.Kind.VILLAGE)));
+    }
+
+    /** Flat world: no village within reach of a haunted one's red sky. */
+    @Inject(method = "isStartChunk", at = @At("RETURN"), cancellable = true)
+    private void unbeta_offHaunted(StructurePlacementCalculator calculator, int chunkX, int chunkZ, CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.getReturnValueZ() || Cube.layout() != null || ((StructurePlacementSaltAccess) this).unbeta$salt() != CubeHolds.VILLAGE_SALT) return;
+        if (net.unbeta.content.cube.HoldPlan.nearHaunted(calculator.getStructureSeed(), new net.minecraft.util.math.ChunkPos(chunkX, chunkZ))) cir.setReturnValue(false);
     }
 }
