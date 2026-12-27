@@ -20,7 +20,7 @@ public final class BlockMemory extends PersistentState {
         BlockMemory m = new BlockMemory();
         for (long p : nbt.getLongArray("Gold")) m.gold.add(p);
         long[] dp = nbt.getLongArray("DiamondPos");
-        int[] du = nbt.getIntArray("DiamondUses");
+        int[] du = nbt.getIntArray("DiamondClicks");
         for (int i = 0; i < Math.min(dp.length, du.length); i++) m.diamondUses.put(dp[i], du[i]);
         return m;
     }
@@ -29,7 +29,7 @@ public final class BlockMemory extends PersistentState {
     public NbtCompound writeNbt(NbtCompound nbt) {
         nbt.putLongArray("Gold", gold.toLongArray());
         nbt.putLongArray("DiamondPos", diamondUses.keySet().toLongArray());
-        nbt.putIntArray("DiamondUses", diamondUses.values().toIntArray());
+        nbt.putIntArray("DiamondClicks", diamondUses.values().toIntArray());
         return nbt;
     }
 }
