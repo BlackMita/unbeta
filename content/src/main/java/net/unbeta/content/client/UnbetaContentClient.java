@@ -24,6 +24,7 @@ public final class UnbetaContentClient implements ClientModInitializer {
                 net.minecraft.client.render.RenderLayer.getCutout());
         net.unbeta.content.client.critter.CritterRenderers.register();
         net.unbeta.content.client.burnhold.HeatHaze.register();
+        net.unbeta.content.client.specs.EnderspecsView.register();
         net.unbeta.content.client.serpent.BoneSerpentRenderers.register();
         net.minecraft.client.gui.screen.ingame.HandledScreens.register(net.unbeta.content.cart.Carts.ENGINE_SCREEN, net.unbeta.content.client.cart.EngineScreen::new);
         net.unbeta.content.client.cube.CubeLoadProbeClient.register();

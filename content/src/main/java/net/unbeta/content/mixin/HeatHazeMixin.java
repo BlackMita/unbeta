@@ -15,5 +15,6 @@ public class HeatHazeMixin {
             target = "Lnet/minecraft/client/render/WorldRenderer;drawEntityOutlinesFramebuffer()V", shift = At.Shift.AFTER))
     private void unbeta_heatWaves(float tickDelta, long startTime, boolean tick, CallbackInfo ci) {
         HeatHaze.draw(tickDelta);
+        net.unbeta.content.client.specs.EnderspecsView.draw(tickDelta);
     }
 }

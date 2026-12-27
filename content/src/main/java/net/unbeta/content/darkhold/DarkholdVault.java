@@ -14,8 +14,8 @@ import java.util.UUID;
 /** A Darkhold's vault plan, in the same shape as a stone stronghold's (see StrongholdVault). */
 public final class DarkholdVault {
 
-    /** The Darkhold vault's centre-slot prize (a placeholder until the real one is decided). */
-    public static final Identifier PRIZE = new Identifier("minecraft", "diamond_block");
+    /** The Darkhold vault's prize: Enderspecs (half the time, once the other surface legendary is made). */
+    public static final Identifier PRIZE = new Identifier("unbeta", "enderspecs");
 
     private DarkholdVault() {}
 

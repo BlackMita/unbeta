@@ -479,5 +479,6 @@
   "unbeta.planet.holds.face.west": "West",
   "unbeta.planet.holds.face.south": "South",
   "unbeta.planet.holds.face.north": "North",
-  "unbeta.cube.size.giant": "Giant"
+  "unbeta.cube.size.giant": "Giant",
+  "item.unbeta.enderspecs": "Enderspecs"
 }
