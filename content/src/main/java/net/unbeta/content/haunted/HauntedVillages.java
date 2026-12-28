@@ -62,16 +62,20 @@ public final class HauntedVillages {
         HauntedArea area;
         boolean inside;
         long follows = -1;
+        final StalkerAmbush.Watch ambush = new StalkerAmbush.Watch();
     }
 
     private static final Map<UUID, Visit> VISITS = new HashMap<>();
 
     public static void register() {
+        StalkerGrip.register();
+        StalkerAmbush.register();
         TYPE = Registry.register(Registries.STRUCTURE_TYPE, ID, () -> HauntedVillageStructure.CODEC);
         ServerTickEvents.END_WORLD_TICK.register(world -> {
             for (ServerPlayerEntity player : world.getPlayers()) {
                 Visit visit = VISITS.computeIfAbsent(player.getUuid(), u -> new Visit());
                 if ((world.getTime() + player.getId()) % 10 == 0) look(world, player, visit);
+                if (visit.inside && world.getTime() % 2 == 0) StalkerAmbush.watch(world, player, visit.near, visit.area, visit.ambush);
                 if (visit.follows >= 0 && world.getTime() >= visit.follows) follows(player, visit);
             }
         });
@@ -80,11 +84,15 @@ public final class HauntedVillages {
 
     private static void look(ServerWorld world, ServerPlayerEntity player, Visit visit) {
         StructureStart start = nearest(world, player.getBlockPos(), visit.near == null ? TELL : FORGET);
-        HauntedArea area = start == null ? null : HauntedArea.of(start.getBoundingBox());
+        HauntedArea area = start == null ? null : HauntedArea.of(start);
         if (!Objects.equals(area, visit.area)) {
             PacketByteBuf buf = PacketByteBufs.create();
             buf.writeBoolean(area != null);
-            if (area != null) for (int v : new int[] {area.minX(), area.minY(), area.minZ(), area.maxX(), area.maxY(), area.maxZ()}) buf.writeInt(v);
+            if (area != null) {
+                buf.writeInt(area.minY());
+                buf.writeInt(area.maxY());
+                buf.writeIntArray(area.edge());
+            }
             if (ServerPlayNetworking.canSend(player, NEARBY)) ServerPlayNetworking.send(player, NEARBY, buf);
         }
         boolean was = visit.inside;
@@ -93,7 +101,10 @@ public final class HauntedVillages {
         boolean in = area != null && player.isAlive() && area.contains(player.getX(), player.getY(), player.getZ());
         if (in) {
             visit.inside = true;
-            if (!player.isSpectator()) StalkerSpawns.tick(world, player, start, area);
+            if (!player.isSpectator()) {
+                StalkerAmbush.present(world, start.getPos());
+                StalkerSpawns.tick(world, player, start, area);
+            }
         } else if (area == null || area.outside(player.getX(), player.getZ()) > LEFT || area.height(player.getY()) < 0.5F) {
             visit.inside = false;
             if (was && player.isAlive() && carried(player) != null) visit.follows = world.getTime() + FOLLOWS_AFTER;
@@ -147,7 +158,7 @@ public final class HauntedVillages {
             Chunk chunk = world.getChunk(ChunkPos.getPackedX(s), ChunkPos.getPackedZ(s), ChunkStatus.STRUCTURE_STARTS);
             StructureStart start = chunk.getStructureStart(structure);
             if (start == null || !start.hasChildren()) continue;
-            double d = HauntedArea.of(start.getBoundingBox()).outside(pos.getX() + 0.5, pos.getZ() + 0.5);
+            double d = HauntedArea.of(start).outside(pos.getX() + 0.5, pos.getZ() + 0.5);
             if (d <= far) {
                 far = d;
                 best = start;
@@ -179,7 +190,7 @@ public final class HauntedVillages {
         WorldChunk chunk = world.getChunkManager().getWorldChunk(e.getBlockX() >> 4, e.getBlockZ() >> 4);
         if (chunk == null || chunk.getStructureReferences(structure).isEmpty()) return false;
         StructureStart start = nearest(world, e.getBlockPos(), 0);
-        return start != null && HauntedArea.of(start.getBoundingBox()).contains(e.getX(), e.getY(), e.getZ());
+        return start != null && HauntedArea.of(start).contains(e.getX(), e.getY(), e.getZ());
     }
 
     /** The same while the world is being made: the animals each new chunk starts with. */

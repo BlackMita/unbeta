@@ -88,6 +88,8 @@ public final class SkeletonGrip {
         Long blocked = NO_GRIP_UNTIL.get(skeleton);
         if (blocked != null && now < blocked) return;
         if (inUnlikeLike(p)) return;
+        // Not someone in a vehicle or a bed; nor someone a Stalker has: it stands by.
+        if (p.hasVehicle() || p.isSleeping() || net.unbeta.content.haunted.StalkerGrip.held(p)) return;
         // A raised shield facing it turns the grab aside like any melee blow: a clang, the
         // skeleton knocked back, any hold it had broken, and a second before it can try again.
         if (shieldBlocks(p, skeleton)) {
@@ -119,7 +121,7 @@ public final class SkeletonGrip {
     }
 
     /** Shield up and facing the skeleton (the same test vanilla uses for blocking a blow). */
-    private static boolean shieldBlocks(ServerPlayerEntity p, SkeletonEntity skeleton) {
+    public static boolean shieldBlocks(ServerPlayerEntity p, LivingEntity skeleton) {
         if (!p.isBlocking()) return false;
         Vec3d look = p.getRotationVec(1.0F);
         Vec3d to = skeleton.getPos().relativize(p.getPos()).normalize();
@@ -127,8 +129,8 @@ public final class SkeletonGrip {
         return to.dotProduct(look) < 0.0;
     }
 
-    /** Is an Unlike-like chewing on this player? Then no skeleton can get hold of them. */
-    private static boolean inUnlikeLike(ServerPlayerEntity p) {
+    /** Is an Unlike-like chewing on this player? Then nothing else can get hold of them. */
+    public static boolean inUnlikeLike(ServerPlayerEntity p) {
         return !p.getWorld().getEntitiesByClass(net.unbeta.content.unlikelike.UnlikeLikeEntity.class,
                 p.getBoundingBox().expand(10), u -> u.grabbedPlayer == p).isEmpty();
     }
@@ -163,7 +165,7 @@ public final class SkeletonGrip {
             ServerPlayerEntity p = e.getKey();
             Grip g = e.getValue();
             SkeletonEntity s = g.skeleton;
-            boolean gone = p.isRemoved() || !p.isAlive() || p.isCreative() || p.isSpectator()
+            boolean gone = p.isRemoved() || !p.isAlive() || p.isCreative() || p.isSpectator() || p.hasVehicle() || p.isSleeping()
                     || s.isRemoved() || !s.isAlive() || !grabs(s) || s.getWorld() != p.getWorld()
                     || s.squaredDistanceTo(p) > REACH * REACH || s.getWorld().getTime() > g.until;
             if (gone) {

@@ -1,5 +1,7 @@
 package net.unbeta.content.haunted;
 
+import net.minecraft.block.BedBlock;
+import net.minecraft.block.enums.BedPart;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -23,14 +25,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Stalkers appear while a player is in a Haunted Village: two at most, near the player but where nobody can see it
+ * Stalkers appear while a player is in a Haunted Village: three at most, near the player but where nobody can see it
  * happen, most often inside one of the houses.
  */
 public final class StalkerSpawns {
 
     private StalkerSpawns() {}
 
-    static final int MOST = 2;
+    static final int MOST = 3;
     /** One chance in this many, twice a second. */
     private static final int ODDS = Integer.getInteger("unbeta.stalker.odds", 24);
     private static final double NEAREST = 7, FARTHEST = 36;
@@ -48,19 +50,43 @@ public final class StalkerSpawns {
             if (at == null) continue;
             double d = Math.sqrt(player.squaredDistanceTo(Vec3d.ofBottomCenter(at)));
             if (d < NEAREST || d > FARTHEST || seen(world, at)) continue;
-            StalkerEntity stalker = StalkerEntity.TYPE.create(world);
-            if (stalker == null) return;
-            stalker.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, world.random.nextFloat() * 360, 0);
-            stalker.setHeadYaw(stalker.getYaw());
-            stalker.setBodyYaw(stalker.getYaw());
-            stalker.home(start);
-            world.spawnEntity(stalker);
+            put(world, start, Vec3d.ofBottomCenter(at), world.random.nextFloat() * 360);
+            return;
+        }
+    }
+
+    static StalkerEntity put(ServerWorld world, StructureStart start, Vec3d at, float yaw) {
+        StalkerEntity stalker = StalkerEntity.TYPE.create(world);
+        if (stalker == null) return null;
+        stalker.refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0);
+        stalker.setHeadYaw(yaw);
+        stalker.setBodyYaw(yaw);
+        stalker.home(start);
+        world.spawnEntity(stalker);
+        return stalker;
+    }
+
+    /** Whoever broke free is somewhere inside one of the houses now (not the one beside them, if it can be). */
+    static void dragOff(ServerWorld world, StructureStart start, ServerPlayerEntity p) {
+        HauntedArea area = HauntedArea.of(start);
+        for (int i = 0; i < 80; i++) {
+            BlockPos at = inHouse(world, start, world.random, p.getBlockPos(), 1000);
+            if (at == null || i < 50 && at.isWithinDistance(p.getPos(), 20) || area.outside(at.getX() + 0.5, at.getZ() + 0.5) > 0) continue;
+            p.stopRiding();
+            p.fallDistance = 0;
+            p.teleport(world, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, world.random.nextFloat() * 360 - 180, 0);
             return;
         }
     }
 
     static int count(ServerWorld world, HauntedArea a) {
-        return world.getEntitiesByType(StalkerEntity.TYPE, new Box(a.minX() - 48, a.minY() - 32, a.minZ() - 48, a.maxX() + 48, a.maxY() + 32, a.maxZ() + 48), Entity::isAlive).size();
+        return in(world, a).size();
+    }
+
+    /** The village's Stalkers. */
+    static List<StalkerEntity> in(ServerWorld world, HauntedArea a) {
+        int[] b = a.bounds();
+        return new ArrayList<>(world.getEntitiesByType(StalkerEntity.TYPE, new Box(b[0] - 16, a.minY() - 48, b[1] - 16, b[2] + 16, a.maxY() + 48, b[3] + 16), Entity::isAlive));
     }
 
     /** One was struck: none for a minute or two. */
@@ -101,6 +127,32 @@ public final class StalkerSpawns {
             BlockPos at = new BlockPos(b.getMinX() + 1 + random.nextInt(Math.max(1, b.getBlockCountX() - 2)), b.getMinY() + 1 + random.nextInt(4),
                     b.getMinZ() + 1 + random.nextInt(Math.max(1, b.getBlockCountZ() - 2)));
             if (stands(world, at) && !world.isSkyVisible(at)) return at;
+        }
+        return null;
+    }
+
+    /** The head of a free bed in one of the houses round about; or null. */
+    static BlockPos bed(ServerWorld world, StructureStart start, Random random, BlockPos near) {
+        List<BlockPos> beds = new ArrayList<>();
+        for (BlockBox b : houses(start)) {
+            if (!b.getCenter().isWithinDistance(near, 48)) continue;
+            for (BlockPos p : BlockPos.iterate(b.getMinX(), b.getMinY(), b.getMinZ(), b.getMaxX(), Math.min(b.getMaxY(), b.getMinY() + 12), b.getMaxZ())) {
+                if (freeBed(world, p)) beds.add(p.toImmutable());
+            }
+        }
+        return beds.isEmpty() ? null : beds.get(random.nextInt(beds.size()));
+    }
+
+    static boolean freeBed(World world, BlockPos p) {
+        if (!world.isChunkLoaded(p.getX() >> 4, p.getZ() >> 4)) return false;
+        var state = world.getBlockState(p);
+        return state.getBlock() instanceof BedBlock && state.get(BedBlock.PART) == BedPart.HEAD && !state.get(BedBlock.OCCUPIED) && inBed(world, p) == null;
+    }
+
+    /** The Stalker lying in the bed whose head is here; or null. */
+    static StalkerEntity inBed(World world, BlockPos head) {
+        for (StalkerEntity s : world.getEntitiesByClass(StalkerEntity.class, new Box(head).expand(1), StalkerEntity::isSleeping)) {
+            if (s.getSleepingPosition().filter(head::equals).isPresent()) return s;
         }
         return null;
     }

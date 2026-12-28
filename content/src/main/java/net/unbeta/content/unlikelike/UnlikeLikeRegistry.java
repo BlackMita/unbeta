@@ -19,6 +19,13 @@ public final class UnlikeLikeRegistry {
     private UnlikeLikeRegistry() {}
 
     public static void register() {
+        // Logging out in its grab: they come back free, and seeing.
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            var p = handler.player;
+            if (!p.getWorld().getEntitiesByClass(UnlikeLikeEntity.class, p.getBoundingBox().expand(10), u -> u.grabbedPlayer == p).isEmpty()) {
+                p.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS);
+            }
+        });
         UNLIKE_LIKE = Registry.register(Registries.ENTITY_TYPE, ID,
                 FabricEntityTypeBuilder.<UnlikeLikeEntity>create(SpawnGroup.WATER_CREATURE,
                         UnlikeLikeEntity::new)

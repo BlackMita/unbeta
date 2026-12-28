@@ -38,7 +38,7 @@ public final class HauntedSky {
         EntityRendererRegistry.register(StalkerEntity.TYPE, StalkerRenderer::new);
         ParticleFactoryRegistry.getInstance().register(BloodTotem.PARTICLE, BloodTotemParticle.Factory::new);
         ClientPlayNetworking.registerGlobalReceiver(HauntedVillages.NEARBY, (client, handler, buf, sender) -> {
-            HauntedArea told = buf.readBoolean() ? new HauntedArea(buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt()) : null;
+            HauntedArea told = buf.readBoolean() ? new HauntedArea(buf.readInt(), buf.readInt(), buf.readIntArray()) : null;
             client.execute(() -> {
                 if (told != null && !told.equals(area)) {
                     turn(client, 0);
@@ -79,8 +79,8 @@ public final class HauntedSky {
         Vec3d at = client.gameRenderer.getCamera().getPos();
         float want = near ? a.strength(at.x, at.y, at.z) : 0;
         now += MathHelper.clamp(want - now, -0.02F, 0.02F);
-        // The ground turns ahead of the sky, a step at a time, and only back once well clear.
-        float ground = near ? MathHelper.clamp(1 - (float) a.outside(at.x, at.z) / 64, 0, 1) * (a.height(at.y) > 0 ? 1 : 0) : 0;
+        // The ground turns with the sky, a step at a time, and only back once well clear.
+        float ground = near ? MathHelper.clamp(1.15F - (float) a.outside(at.x, at.z) / (HauntedArea.FADE + 4), 0, 1) * (a.height(at.y) > 0 ? 1 : 0) : 0;
         int to = MathHelper.ceil(ground * STEPS);
         if (to > step || to < step && ground * STEPS < step - 1.3F || ground == 0 && step > 0) turn(client, to);
         if (!near && now <= 0 && step == 0) area = null;
@@ -91,8 +91,9 @@ public final class HauntedSky {
         if (step == to) return;
         step = to;
         if (a == null || client.worldRenderer == null) return;
-        int f = HauntedArea.FADE;
-        client.worldRenderer.scheduleBlockRenders(a.minX() - f, a.minY() - LOWER, a.minZ() - f, a.maxX() + f, a.maxY() + UPPER, a.maxZ() + f);
+        int f = SPREAD;
+        int[] b = a.bounds();
+        client.worldRenderer.scheduleBlockRenders(b[0] - f, a.minY() - LOWER, b[1] - f, b[2] + f, a.maxY() + UPPER, b[3] + f);
     }
 
     /** 0..1: how strongly the sky is the village's. */
@@ -121,6 +122,8 @@ public final class HauntedSky {
 
     private static final int GRASS = 0xBE942A, WATER = 0x6E0620;
     private static final int LOWER = 24, UPPER = 24;
+    /** Blocks past the village the dead grass reaches, thinning out. */
+    private static final int SPREAD = 24;
 
     /** The colour of the grass or the water of this block (asked while drawing the ground, on any thread). */
     public static int tint(int colour, BlockPos pos, boolean water) {
@@ -128,7 +131,7 @@ public final class HauntedSky {
         int s = step;
         if (a == null || s == 0) return colour;
         if (pos.getY() < a.minY() - LOWER || pos.getY() > a.maxY() + UPPER) return colour;
-        float t = (float) (1 - a.outside(pos.getX() + 0.5, pos.getZ() + 0.5) / (HauntedArea.FADE - 8)) * 1.25F;
+        float t = (float) (1 - a.outside(pos.getX() + 0.5, pos.getZ() + 0.5) / SPREAD) * 1.25F;
         t = MathHelper.clamp(t, 0, 1) * s / STEPS;
         if (t <= 0) return colour;
         int to = water ? WATER : GRASS, out = 0;

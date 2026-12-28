@@ -30,7 +30,7 @@ public class UnlikeLikeGrabGoal extends Goal {
 
     @Override
     public boolean shouldContinue() {
-        return grabTimer > 0 && target != null && !target.isDead();
+        return grabTimer > 0 && target != null && !target.isDead() && !target.isRemoved();
     }
 
     @Override
@@ -38,6 +38,8 @@ public class UnlikeLikeGrabGoal extends Goal {
         target = (PlayerEntity) unlikeLike.getTarget();
         if (target == null) return;
 
+        // Out of bed.
+        if (target.isSleeping()) target.wakeUp(true, true);
         // If the player is in a vehicle, deal with it before grabbing
         if (target.hasVehicle()) {
             net.minecraft.entity.Entity vehicle = target.getVehicle();
@@ -64,6 +66,7 @@ public class UnlikeLikeGrabGoal extends Goal {
         // Out of any skeleton's grip: the Unlike-like has them now.
         if (target instanceof net.minecraft.server.network.ServerPlayerEntity sp) {
             net.unbeta.content.skeleton.SkeletonGrip.snatched(sp);
+            net.unbeta.content.haunted.StalkerGrip.snatched(sp);
             say(sp);
         }
         unlikeLike.getNavigation().stop();
@@ -71,7 +74,8 @@ public class UnlikeLikeGrabGoal extends Goal {
 
     @Override
     public void tick() {
-        if (target == null) return;
+        // (Gone, too, if they logged out: nothing is taken from someone who isn't there.)
+        if (target == null || target.isRemoved()) return;
         // Freeze the Unlike-Like in place during grab
         unlikeLike.getNavigation().stop();
         unlikeLike.setVelocity(0, 0, 0);
@@ -103,7 +107,7 @@ public class UnlikeLikeGrabGoal extends Goal {
     }
 
     private void spitOut() {
-        if (target == null) return;
+        if (target == null || target.isRemoved()) return;
 
         // Blindness fades naturally while player is mid-air
 
