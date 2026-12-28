@@ -54,6 +54,7 @@
     "unbeta:heavy_core",
     "minecraft:bedrock",
     "unbeta:slimy_piston",
-    "unbeta:magnet"
+    "unbeta:magnet",
+    "unbeta:obsidian_door"
   ]
 }

@@ -117,6 +117,7 @@ final class TestDriver {
                         org.slf4j.LoggerFactory.getLogger("unbeta-test").error("alt", e);
                     }
                 }
+                case "mine" -> mine(c, arg.trim());
                 case "view" -> c.options.setPerspective(net.minecraft.client.option.Perspective.values()[Integer.parseInt(arg.trim())]);
                 case "tabs" -> tabs(c);
                 case "trace" -> tracing = Integer.parseInt(arg.trim());
@@ -138,5 +139,22 @@ final class TestDriver {
             for (net.minecraft.item.ItemStack st : g.getDisplayStacks()) sb.append(' ').append(net.minecraft.registry.Registries.ITEM.getId(st.getItem()));
             org.slf4j.LoggerFactory.getLogger("Unbeta Test").info(sb.toString());
         }
+    }
+
+    /** Seconds to mine each of these blocks (names, spaces between) with each tool, as the game reckons it now. */
+    private static void mine(MinecraftClient c, String blocks) {
+        var inv = c.player.getInventory();
+        var was = inv.getMainHandStack();
+        for (String b : blocks.split(" +")) {
+            var state = net.minecraft.registry.Registries.BLOCK.get(new net.minecraft.util.Identifier(b)).getDefaultState();
+            StringBuilder out = new StringBuilder("MINE " + b + ":");
+            for (String t : "air wooden_pickaxe stone_pickaxe iron_pickaxe golden_pickaxe diamond_pickaxe wooden_axe stone_axe iron_axe golden_axe diamond_axe".split(" ")) {
+                inv.setStack(inv.selectedSlot, new net.minecraft.item.ItemStack(net.minecraft.registry.Registries.ITEM.get(new net.minecraft.util.Identifier(t))));
+                float d = state.calcBlockBreakingDelta(c.player, c.world, c.player.getBlockPos());
+                out.append(String.format(" %s %.2f%s", t, Math.ceil(1 / d) / 20, c.player.canHarvest(state) ? "" : "x"));
+            }
+            System.out.println(out);
+        }
+        inv.setStack(inv.selectedSlot, was);
     }
 }

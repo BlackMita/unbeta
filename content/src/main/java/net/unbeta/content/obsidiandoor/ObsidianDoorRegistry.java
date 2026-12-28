@@ -49,7 +49,8 @@ public final class ObsidianDoorRegistry {
                 new ObsidianDoorBlock(
                         AbstractBlock.Settings.create()
                                 .mapColor(MapColor.BLACK)
-                                .strength(25.0F, 1200.0F) // half obsidian's 50 hardness; full blast resist
+                                .requiresTool()            // a diamond pickaxe, as obsidian (see the block tags)
+                                .strength(50.0F, 1200.0F)  // just obsidian's
                                 .sounds(BlockSoundGroup.STONE)
                                 .luminance(state -> 7)     // redstone-torch light, always
                                 .nonOpaque()

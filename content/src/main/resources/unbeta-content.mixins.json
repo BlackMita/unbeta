@@ -242,7 +242,8 @@
     "HauntedMobOriginMixin",
     "HauntedNoSpawnMixin",
     "HauntedNoAnimalsMixin",
-    "BloodTotemMixin"
+    "BloodTotemMixin",
+    "DoorTopHalfMixin"
   ],
   "injectors": {
     "defaultRequire": 1
