@@ -68,7 +68,7 @@ public final class HoldSurvey {
                 CubeLayout l = sampler.layout;
                 if (type != CubePresets.Preset.NORMAL) ground.append(sampler.survey());
                 var found = sampler.structures(() -> false, k -> k.equals(PlanetSampler.BURNHOLDS)
-                        || k.equals(PlanetSampler.STATIONS) || List.of("strongholds", "darkholds", "haunted_villages", "skyholds", "villages").contains(k.getValue().getPath()));
+                        || k.equals(PlanetSampler.STATIONS) || List.of("strongholds", "darkholds", "haunted_villages", "skyholds", "iceholds", "villages").contains(k.getValue().getPath()));
                 int[] on = new int[6];
                 for (var f : found.values()) {
                     String name = f.key().getValue().getPath();
@@ -120,7 +120,7 @@ public final class HoldSurvey {
             PlanetSampler sampler = PlanetSampler.create(world.getChunkManager().getChunkGenerator(), world.getRegistryManager(), seed, l.diameterChunks,
                     server.getStructureTemplateManager(), world);
             HoldPlan.clear();
-            var found = sampler.structures(() -> false, k -> k.equals(PlanetSampler.BURNHOLDS) || List.of("strongholds", "darkholds", "haunted_villages", "skyholds").contains(k.getValue().getPath()));
+            var found = sampler.structures(() -> false, k -> k.equals(PlanetSampler.BURNHOLDS) || List.of("strongholds", "darkholds", "haunted_villages", "skyholds", "iceholds").contains(k.getValue().getPath()));
             HoldPlan.clear();   // so the world works its own out afresh
             for (var f : found.values()) for (ChunkPos p : f.places()) {
                 String n = f.key().getValue().getPath();

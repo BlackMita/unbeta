@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** A Skyhold's vault plan, in the same shape as a stone stronghold's (see StrongholdVault). */
+/** A Skyhold's (or an Icehold's) vault plan, in the same shape as a stone stronghold's (see StrongholdVault). */
 public final class SkyholdVault {
 
     public static final net.minecraft.util.Identifier PRIZE = new net.minecraft.util.Identifier("cloudboots", "cloud_boots");
@@ -32,6 +32,7 @@ public final class SkyholdVault {
         List<BlockPos> chests = new ArrayList<>();
         for (StructurePiece p : start.getChildren()) {
             if (p instanceof SkyholdVaultPiece v) vault = v.vaultPos();
+            else if (p instanceof net.unbeta.content.icehold.IceholdPiece ice) vault = ice.vaultPos();
             else if (p instanceof SkyholdChestPiece c) chests.add(c.pos());
         }
         if (vault == null) return null;

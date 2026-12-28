@@ -1,0 +1,13 @@
+{
+  "structures": [
+    {
+      "structure": "unbeta:icehold",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "unbeta:per_face",
+    "kind": "icehold",
+    "salt": 1240983517
+  }
+}

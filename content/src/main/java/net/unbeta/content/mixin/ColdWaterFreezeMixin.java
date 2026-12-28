@@ -27,6 +27,8 @@ public abstract class ColdWaterFreezeMixin {
     @Unique private int unbeta_frozenBefore;
     /** Ticks spent in freezing water, for pacing the slower freezing under leather. */
     @Unique private int unbeta_coldTicks;
+    /** At an Icehold: ticks its cold still holds on, and until it hurts again. */
+    @Unique private int unbeta_iceHold, unbeta_iceWait;
 
     @Inject(method = "tickMovement", at = @At("HEAD"))
     private void unbeta_rememberFrost(CallbackInfo ci) {
@@ -36,6 +38,7 @@ public abstract class ColdWaterFreezeMixin {
     @Inject(method = "tickMovement", at = @At("TAIL"))
     private void unbeta_coldWater(CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
+        if (unbeta_icehold(self)) return;
         if (self.getWorld().isClient || self.isDead() || !unbeta_inFreezingWater(self)) {
             unbeta_coldTicks = 0;
             return;
@@ -58,15 +61,39 @@ public abstract class ColdWaterFreezeMixin {
         }
     }
 
+    /**
+     * At an Icehold the water freezes you through the moment any of you touches it: hurt at once and every second after,
+     * until a whole second out of it. Only a full set of leather keeps it out.
+     */
+    @Unique
+    private boolean unbeta_icehold(LivingEntity self) {
+        if (unbeta_iceWait > 0) unbeta_iceWait--;
+        if (self.getWorld().isClient || self.isDead()) return false;
+        if (self.isTouchingWater() && unbeta_canFreezeInWater(self) && net.unbeta.content.icehold.IceholdSpace.isInside(self)) unbeta_iceHold = 20;
+        else if (unbeta_iceHold > 0) unbeta_iceHold--;
+        if (unbeta_iceHold <= 0 || net.unbeta.content.icehold.Frost.leather(self) >= 4) return false;
+        self.setFrozenTicks(Math.max(self.getFrozenTicks(), self.getMinFreezeDamageTicks()));
+        if (unbeta_iceWait <= 0) {
+            unbeta_iceWait = 20;
+            self.damage(self.getDamageSources().freeze(), self.getType().isIn(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES) ? 5 : 1);
+        }
+        return true;
+    }
+
     @Unique
     private static boolean unbeta_inFreezingWater(LivingEntity self) {
-        if (!self.isTouchingWater() || self.canBreatheInWater()) return false;
+        return self.isTouchingWater() && unbeta_canFreezeInWater(self) && unbeta_snowsAt(self.getWorld(), self.getBlockPos());
+    }
+
+    /** Not things that live or breathe under water, wolves, or anyone in creative. */
+    @Unique
+    private static boolean unbeta_canFreezeInWater(LivingEntity self) {
+        if (self.canBreatheInWater()) return false;
         if (self.getType().isIn(EntityTypeTags.FREEZE_IMMUNE_ENTITY_TYPES)) return false;
         if (self instanceof net.minecraft.entity.mob.WaterCreatureEntity) return false;
         if (self instanceof net.minecraft.entity.passive.WolfEntity) return false; // thick winter coats
         if (self instanceof PlayerEntity p && (p.isCreative() || p.isSpectator())) return false;
-        BlockPos at = self.getBlockPos();
-        return unbeta_snowsAt(self.getWorld(), at);
+        return true;
     }
 
     /** Moderner Beta's world method that says where it snows by its beta climate (null if not found). */

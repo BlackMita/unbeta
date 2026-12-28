@@ -21,12 +21,12 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Where every stronghold stands ("strongholds" means all kinds: normal strongholds, burnholds, skyholds, darkholds,
- * haunted villages, and later iceholds). Nothing here is the game's own way of placing them.
+ * haunted villages, iceholds). Nothing here is the game's own way of placing them.
  *
  * <p>The land is a chessboard of cells with one stronghold in each. Going from cell to cell, an underground kind (normal
  * stronghold, burnhold) always alternates with one above it (skyhold, darkhold), so two caverns never run into each
  * other; and each colour of the board alternates its own kinds, now and then another one instead, so the same kind
- * is hardly ever next to itself (one in three of those above ground is a haunted village). Where a kind can't stand (a darkhold at sea, a volcano by a village), the other of its
+ * is hardly ever next to itself. Where a kind can't stand (a darkhold at sea, a volcano by a village), the other of its
  * pair takes the cell.
  *
  * <p>The measure is an eight-minute walk ({@link #WALK}, about 1,400 blocks) from one stronghold to the next. In a flat
@@ -43,10 +43,10 @@ public final class HoldPlan {
 
     public record Place(CubeHolds.Kind kind, ChunkPos pos) {}
 
-    /** The two halves of the board (haunted villages take their own share of the second: {@link #haunted}). */
+    /** The two halves of the board: the kinds underground, and those above (on it, then over it). */
     static final CubeHolds.Kind[] UNDER = {CubeHolds.Kind.STRONGHOLD, CubeHolds.Kind.BURNHOLD};
-    static final CubeHolds.Kind[] OVER = {CubeHolds.Kind.SKYHOLD, CubeHolds.Kind.DARKHOLD};
-    public static final List<CubeHolds.Kind> KINDS = List.of(CubeHolds.Kind.STRONGHOLD, CubeHolds.Kind.BURNHOLD, CubeHolds.Kind.DARKHOLD, CubeHolds.Kind.HAUNTED, CubeHolds.Kind.SKYHOLD);
+    static final CubeHolds.Kind[] OVER = {CubeHolds.Kind.SKYHOLD, CubeHolds.Kind.DARKHOLD, CubeHolds.Kind.ICEHOLD, CubeHolds.Kind.HAUNTED};
+    public static final List<CubeHolds.Kind> KINDS = List.of(CubeHolds.Kind.STRONGHOLD, CubeHolds.Kind.BURNHOLD, CubeHolds.Kind.DARKHOLD, CubeHolds.Kind.HAUNTED, CubeHolds.Kind.SKYHOLD, CubeHolds.Kind.ICEHOLD);
 
     /** Flat world: blocks across a cell. */
     /**
@@ -78,18 +78,23 @@ public final class HoldPlan {
     /** The kinds to try in a cell, in order. board: which board (a face, or -1 for the flat world). */
     private static CubeHolds.Kind[] kindsFor(long seed, int board, int i, int j, boolean swaps, Random random) {
         long turn = mix(seed, board, 77, 1);
-        CubeHolds.Kind[] pair = (i + j & 1) == (int) (turn & 1) ? UNDER : OVER;
-        boolean second = (i & 1) == (int) (turn >> 1 & 1);
-        if (swaps && random.nextDouble() < swap(pair[second ? 1 : 0])) second = !second;
-        CubeHolds.Kind[] two = second ? new CubeHolds.Kind[] {pair[1], pair[0]} : pair;
-        if (pair == UNDER) return two.clone();
-        return haunted(turn, i, j) ? new CubeHolds.Kind[] {CubeHolds.Kind.HAUNTED, two[0], two[1]} : new CubeHolds.Kind[] {two[0], two[1], CubeHolds.Kind.HAUNTED};
-    }
-
-    /** One in three of the cells for kinds above ground, never two of them side by side or corner to corner. */
-    private static boolean haunted(long turn, int i, int j) {
-        int a = Math.floorDiv(i + j, 2), b = Math.floorDiv(i - j, 2);
-        return Math.floorMod(a + 2 * b + (int) (turn >> 2 & 3), 3) == 0;
+        boolean under = (i + j & 1) == (int) (turn & 1);
+        if (under) {
+            boolean second = (i & 1) == (int) (turn >> 1 & 1);
+            if (swaps && random.nextDouble() < swap(UNDER[second ? 1 : 0])) second = !second;
+            return second ? new CubeHolds.Kind[] {UNDER[1], UNDER[0]} : UNDER.clone();
+        }
+        // Four kinds above ground: going corner to corner over the board, each neighbour is another one.
+        int a = Math.floorDiv(i + j, 2) + (int) (turn >> 1 & 1), b = Math.floorDiv(i - j, 2) + (int) (turn >> 2 & 1);
+        int which = (a & 1) + 2 * (b & 1);
+        if (swaps && random.nextDouble() < swap(OVER[which])) which = random.nextInt(4);
+        CubeHolds.Kind[] out = new CubeHolds.Kind[4];
+        // If it can't stand here: one overhead (they always can), then the rest.
+        int n = 0;
+        out[n++] = OVER[which];
+        for (CubeHolds.Kind k : OVER) if (k.sky() && k != OVER[which]) out[n++] = k;
+        for (CubeHolds.Kind k : OVER) if (!k.sky() && k != OVER[which]) out[n++] = k;
+        return out;
     }
 
     private static int triesFor(CubeHolds.Kind kind) {
@@ -166,6 +171,7 @@ public final class HoldPlan {
             case BURNHOLD -> Math.min(r, r - layout.coreDepth + 3) - Burnholds.span(layout) - 6;
             case STRONGHOLD -> r - 100;
             case SKYHOLD -> r - 108;
+            case ICEHOLD -> r - 88;
             case DARKHOLD -> r - 50;
             case HAUNTED -> r - 105;
             default -> -1;
@@ -207,7 +213,7 @@ public final class HoldPlan {
     private static boolean crowds(ChunkPos p, CubeHolds.Kind kind, List<Place> others, int apart) {
         for (Place o : others) {
             double d = Math.hypot(o.pos.getCenterX() - p.getCenterX(), o.pos.getCenterZ() - p.getCenterZ());
-            boolean over = (o.kind == CubeHolds.Kind.SKYHOLD) != (kind == CubeHolds.Kind.SKYHOLD);
+            boolean over = o.kind.sky() != kind.sky();
             if (d < (over ? apart * 0.6 : apart)) return true;
         }
         return false;
@@ -255,6 +261,18 @@ public final class HoldPlan {
         for (int face : anywhere) {
             List<Place> here = out.stream().filter(p -> layout.faceIndexAt(p.pos.getCenterX()) == face).toList();
             Place p = somewhere(CubeHolds.Kind.HAUNTED, layout, face, random, here, tester);
+            if (p == null) continue;
+            out.add(p);
+            free.remove((Integer) face);
+            break;
+        }
+        // And an icehold, likewise.
+        kinds.add(CubeHolds.Kind.ICEHOLD);
+        anywhere = new ArrayList<>(free);
+        for (int f = 0; f < CubeLayout.FACES.length; f++) if (!anywhere.contains(f)) anywhere.add(f);
+        for (int face : anywhere) {
+            List<Place> here = out.stream().filter(p -> layout.faceIndexAt(p.pos.getCenterX()) == face).toList();
+            Place p = somewhere(CubeHolds.Kind.ICEHOLD, layout, face, random, here, tester);
             if (p == null) continue;
             out.add(p);
             free.remove((Integer) face);

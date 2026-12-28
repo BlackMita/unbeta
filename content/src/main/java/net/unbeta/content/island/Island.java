@@ -180,7 +180,7 @@ public final class Island {
         return out;
     }
 
-    /** Every stronghold on the island: a normal one, a burnhold and another normal one under it, a darkhold, a haunted village and a skyhold. */
+    /** Every stronghold on the island: a normal one, a burnhold and another normal one under it, a darkhold, a haunted village, a skyhold and an icehold. */
     public static List<net.unbeta.content.cube.HoldPlan.Place> holds() {
         List<net.unbeta.content.cube.HoldPlan.Place> out = new ArrayList<>();
         List<ChunkPos> under = strongholds();
@@ -200,6 +200,9 @@ public final class Island {
             }
         }
         out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.HAUNTED, best));
+        // The icehold: across the island from the skyhold.
+        ChunkPos sky = spotFor(1873462913);
+        out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.ICEHOLD, new ChunkPos(-sky.x - 1, -sky.z - 1)));
         return out;
     }
 

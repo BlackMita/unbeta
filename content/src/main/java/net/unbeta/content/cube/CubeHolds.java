@@ -32,6 +32,7 @@ public final class CubeHolds {
         BURNHOLD("burnhold", 0, 130, 0, 0),
         DARKHOLD("darkhold", 0, 72, 0, 0),
         SKYHOLD("skyhold", 0, 114, 0, 0),
+        ICEHOLD("icehold", 0, 92, 0, 0),
         HAUNTED("haunted_village", 0, 105, 0, 0),
         /** About 3 on a Small planet (half a face each), at least 2. */
         VILLAGE("village", 0.5, 105, 0x3A1F99, 2);
@@ -51,6 +52,11 @@ public final class CubeHolds {
             this.margin = margin;
             this.salt = salt;
             this.least = least;
+        }
+
+        /** Far overhead, on an island of its own. */
+        public boolean sky() {
+            return this == SKYHOLD || this == ICEHOLD;
         }
 
         public boolean hold() {

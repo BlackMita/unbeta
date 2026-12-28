@@ -485,5 +485,18 @@
   "entity.unbeta.stalker": "Stalker",
   "unbeta.follows": "It follows.",
   "unbeta.planet.structure.unbeta.haunted_villages": "Haunted Villages",
-  "unbeta.planet.holds.kind.haunted_village": "Haunted Villages"
+  "unbeta.planet.holds.kind.haunted_village": "Haunted Villages",
+  "item.unbeta.freeze_rod": "Freeze Rod",
+  "item.unbeta.freezicle": "Freezicle",
+  "item.unbeta.freeze_spawn_egg": "Freeze Spawn Egg",
+  "entity.unbeta.freeze": "Freeze",
+  "entity.unbeta.gust": "Freezing Gust",
+  "entity.unbeta.freezicle": "Freezicle",
+  "unbeta.planet.structure.unbeta.iceholds": "Iceholds",
+  "unbeta.planet.holds.kind.icehold": "Iceholds",
+  "unbeta.subtitle.freeze_gust": "Freeze breathes",
+  "unbeta.subtitle.freezicle_shatter": "Ice shatters",
+  "unbeta.subtitle.freeze_ambient": "Freeze whispers",
+  "unbeta.subtitle.freeze_hurt": "Freeze hurts",
+  "unbeta.subtitle.freeze_death": "Freeze dies"
 }

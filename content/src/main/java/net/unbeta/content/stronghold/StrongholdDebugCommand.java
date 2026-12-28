@@ -50,7 +50,7 @@ public final class StrongholdDebugCommand {
                     return 1;
                 }))
                 .then(CommandManager.literal("goto").requires(src -> src.hasPermissionLevel(2))
-                        .then(go("stronghold")).then(go("burnhold")).then(go("darkhold")).then(go("skyhold")).then(go("haunted_village")))
+                        .then(go("stronghold")).then(go("burnhold")).then(go("darkhold")).then(go("skyhold")).then(go("icehold")).then(go("haunted_village")))
                 .then(CommandManager.literal("station").requires(src -> src.hasPermissionLevel(2))
                         .executes(ctx -> station(ctx.getSource(), 0, false))
                         .then(CommandManager.literal("next").executes(ctx -> station(ctx.getSource(), 1, false)))
@@ -72,7 +72,7 @@ public final class StrongholdDebugCommand {
             return 0;
         }
         BlockPos found = p.pos().getStartPos();
-        if (src.getEntity() != null) src.getEntity().teleport(found.getX() + 8.5, kind.equals("skyhold") ? 300 : 200, found.getZ() + 8.5);
+        if (src.getEntity() != null) src.getEntity().teleport(found.getX() + 8.5, kind.equals("icehold") ? 255 : kind.equals("skyhold") ? 300 : 200, found.getZ() + 8.5);
         src.sendFeedback(() -> net.unbeta.content.cube.CubeCoords.line("Nearest " + kind + " is at ", world, found), false);
         return 1;
     }

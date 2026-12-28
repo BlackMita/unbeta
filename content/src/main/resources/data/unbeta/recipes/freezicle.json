@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "F",
+    "R",
+    "P"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:flint"
+    },
+    "R": {
+      "item": "unbeta:freeze_rod"
+    },
+    "P": {
+      "item": "minecraft:feather"
+    }
+  },
+  "result": {
+    "item": "unbeta:freezicle",
+    "count": 4
+  }
+}

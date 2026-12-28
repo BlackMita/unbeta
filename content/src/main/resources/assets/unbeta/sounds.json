@@ -146,5 +146,46 @@
         "attenuation_distance": 14
       }
     ]
+  },
+  "freeze_gust": {
+    "category": "hostile",
+    "subtitle": "unbeta.subtitle.freeze_gust",
+    "sounds": [
+      "unbeta:ice/freeze_gust1",
+      "unbeta:ice/freeze_gust2",
+      "unbeta:ice/freeze_gust3"
+    ]
+  },
+  "freezicle_shatter": {
+    "category": "neutral",
+    "subtitle": "unbeta.subtitle.freezicle_shatter",
+    "sounds": [
+      "unbeta:ice/freezicle_shatter1",
+      "unbeta:ice/freezicle_shatter2"
+    ]
+  },
+  "freeze_ambient": {
+    "category": "hostile",
+    "subtitle": "unbeta.subtitle.freeze_ambient",
+    "sounds": [
+      "unbeta:ice/freeze_ambient1",
+      "unbeta:ice/freeze_ambient2",
+      "unbeta:ice/freeze_ambient3"
+    ]
+  },
+  "freeze_hurt": {
+    "category": "hostile",
+    "subtitle": "unbeta.subtitle.freeze_hurt",
+    "sounds": [
+      "unbeta:ice/freeze_hurt1",
+      "unbeta:ice/freeze_hurt2"
+    ]
+  },
+  "freeze_death": {
+    "category": "hostile",
+    "subtitle": "unbeta.subtitle.freeze_death",
+    "sounds": [
+      "unbeta:ice/freeze_death1"
+    ]
   }
 }

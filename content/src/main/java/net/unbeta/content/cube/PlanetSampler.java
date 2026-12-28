@@ -181,6 +181,7 @@ public final class PlanetSampler {
             case "minecraft:villages" -> 105;            // reach ~95, down to ~y 51
             case "unbeta:haunted_villages" -> 105;
             case "unbeta:darkholds" -> 72;       // reach ~38, down to ~y 30
+            case "unbeta:iceholds" -> 92;
             case "unbeta:skyholds" -> 114;       // reach ~112, in the sky
             case "minecraft:strongholds" -> 130;         // reach ~70, deep underground
             default -> EDGE_MARGIN;

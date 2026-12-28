@@ -9,6 +9,26 @@
       "permutations": {
         "blood": "unbeta:palettes/totem_blood"
       }
+    },
+    {
+      "type": "paletted_permutations",
+      "textures": [
+        "item/blaze_rod"
+      ],
+      "palette_key": "unbeta:palettes/rod",
+      "permutations": {
+        "iced": "unbeta:palettes/rod_iced"
+      }
+    },
+    {
+      "type": "paletted_permutations",
+      "textures": [
+        "item/arrow"
+      ],
+      "palette_key": "unbeta:palettes/arrow",
+      "permutations": {
+        "iced": "unbeta:palettes/arrow_iced"
+      }
     }
   ]
 }

@@ -275,6 +275,8 @@ public final class UnbetaContent implements ModInitializer {
         net.unbeta.content.haunted.BloodTotem.register();
         net.unbeta.content.haunted.StalkerEntity.register();
         net.unbeta.content.haunted.HauntedVillages.register();
+        // Iceholds: the snowbound sister of the Skyhold, the Freeze, Freeze Rods and Freezicles.
+        net.unbeta.content.icehold.Icehold.register();
         net.unbeta.content.worldgen.WorldScrub.register();
         net.unbeta.content.serpent.BoneSerpents.register();
         net.unbeta.content.burnhold.Burnholds.register();

@@ -106,7 +106,7 @@ public class GoldreathEntity extends GhastEntity {
 
     /** Hostile inside a Skyhold's footprint, a silent guide everywhere else. */
     private void updateMode(ServerWorld world) {
-        boolean g = !SkyholdSpace.inFootprint(world, this.getBlockPos());
+        boolean g = !SkyholdSpace.haunted(world, this.getBlockPos());
         modeKnown = true;
         if (g == guide && this.isSilent() == g) return;
         guide = g;

@@ -20,7 +20,7 @@ public final class UnmasonOdds {
     /** True if a mob spawning at this position should be an Unmason rather than a zombie. */
     public static boolean rollUnmason(ServerWorld world, BlockPos pos) {
         // Never an Unmason inside a Skyhold - a zombie there stays a zombie.
-        if (net.unbeta.content.skyhold.SkyholdSpace.isInside(world, pos)) return false;
+        if (net.unbeta.content.skyhold.SkyholdSpace.isInside(world, pos) || net.unbeta.content.icehold.IceholdSpace.isInside(world, pos)) return false;
         // Strongholds are never far now, so only close by one does it matter much.
         var near = net.unbeta.content.cube.HoldPlan.nearest(world, net.unbeta.content.cube.HoldPlan.UNDERGROUND, pos.getX(), pos.getZ(), 30);
         double dist = near == null ? Double.MAX_VALUE : Math.hypot(near.pos().getCenterX() - pos.getX(), near.pos().getCenterZ() - pos.getZ());

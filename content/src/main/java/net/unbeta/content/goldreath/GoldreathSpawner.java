@@ -13,7 +13,7 @@ import net.unbeta.content.skyhold.SkyholdSpace;
 /**
  * Where Goldreaths appear (never in Peaceful):
  * <ul>
- *   <li>Within a Skyhold's footprint: hostile ones, at most 3 near a player, 24-48 blocks away
+ *   <li>Within a Skyhold's or an Icehold's footprint: hostile ones, at most 3 near a player, 24-48 blocks away
  *       and 10-36 above - so even a player on the ground beneath has something to ride up on.</li>
  *   <li>Anywhere else, rarely: a lone silent GUIDE. Every 30 s outdoors a 1-in-20 roll; it needs
  *       a Skyhold within ~1000 blocks and no other Goldreath nearby.</li>
@@ -35,7 +35,7 @@ public final class GoldreathSpawner {
         if (world.getDifficulty() == Difficulty.PEACEFUL || !world.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING)) return;
         for (ServerPlayerEntity player : world.getPlayers()) {
             if (player.isSpectator()) continue;
-            if (SkyholdSpace.inFootprint(world, player.getBlockPos())) spawnHostile(world, player);
+            if (SkyholdSpace.haunted(world, player.getBlockPos())) spawnHostile(world, player);
             else if (world.getTime() % 600 == 0) tryGuide(world, player);
         }
     }
@@ -50,7 +50,7 @@ public final class GoldreathSpawner {
         double z = player.getZ() + Math.sin(angle) * dist;
         double y = Math.min(300, player.getY() + 10 + world.getRandom().nextInt(27));
         BlockPos pos = BlockPos.ofFloored(x, y, z);
-        if (!world.isChunkLoaded(pos) || !SkyholdSpace.inFootprint(world, pos)) return;
+        if (!world.isChunkLoaded(pos) || !SkyholdSpace.haunted(world, pos)) return;
 
         GoldreathEntity g = GoldreathRegistry.GOLDREATH.create(world);
         if (g == null) return;

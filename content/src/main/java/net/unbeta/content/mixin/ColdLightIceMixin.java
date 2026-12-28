@@ -18,6 +18,10 @@ public abstract class ColdLightIceMixin {
 
     @Inject(method = "randomTick", at = @At("HEAD"), cancellable = true)
     private void unbeta_onlyHeatMelts(BlockState state, ServerWorld world, BlockPos pos, Random random, CallbackInfo ci) {
+        if (net.unbeta.content.icehold.IceholdSpace.isInside(world, pos)) {   // nothing melts at an Icehold
+            ci.cancel();
+            return;
+        }
         int threshold = 11 - state.getOpacity(world, pos);
         if (world.getLightLevel(LightType.BLOCK, pos) > threshold && !Heat.hotLightAbove(world, pos, threshold)) ci.cancel();
     }

@@ -33,4 +33,9 @@ public final class SkyholdSpace {
         WorldChunk chunk = world.getChunkManager().getWorldChunk(pos.getX() >> 4, pos.getZ() >> 4);
         return chunk != null && !chunk.getStructureReferences(skyhold).isEmpty();
     }
+
+    /** Where Goldreaths haunt: a Skyhold's footprint, or an Icehold's. */
+    public static boolean haunted(ServerWorld world, BlockPos pos) {
+        return inFootprint(world, pos) || net.unbeta.content.icehold.IceholdSpace.inFootprint(world, pos);
+    }
 }
