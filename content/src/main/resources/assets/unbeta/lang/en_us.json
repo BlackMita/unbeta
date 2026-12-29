@@ -505,5 +505,10 @@
   "unbeta.subtitle.taze_beep": "Taze beeps",
   "unbeta.subtitle.taze_ambient": "Taze hums",
   "unbeta.subtitle.taze_hurt": "Taze hurts",
-  "unbeta.subtitle.taze_death": "Taze shorts out"
+  "unbeta.subtitle.taze_death": "Taze shorts out",
+  "unbeta.planet.start": "Spawn",
+  "unbeta.planet.start.random": "Random",
+  "unbeta.planet.start.tooltip": "The face you first appear on (framed in gold), near its middle, on dry land if it has any. Doesn't change the planet.",
+  "unbeta.planet.start.random.tooltip": "You first appear on a face picked at random. Doesn't change the planet.",
+  "gamerule.unbetaCubeStartFace": "Cube Planet: face a new game starts on (0 Top, 1 East, 2 Bottom, 3 West, 4 South, 5 North, 6 random; only matters when the world is made)"
 }

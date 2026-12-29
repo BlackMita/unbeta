@@ -33,6 +33,7 @@ import net.unbeta.content.cube.CubeHolds;
 import net.unbeta.content.cube.CubePresets;
 import net.unbeta.content.cube.CubeLayout;
 import net.unbeta.content.cube.CubeSizes;
+import net.unbeta.content.cube.CubeSpawn;
 import net.unbeta.content.cube.PlanetSampler;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -88,6 +89,8 @@ public final class PlanetScreen extends Screen {
     private int scrollLeft, scrollRight;
     /** The planet type (changes the world; written as a game rule on Done). */
     private CubePresets.Preset preset;
+    /** The face the game starts on (CubeSpawn). Not part of what the planet is like, so changing it keeps the map. */
+    private int startFace;
     /** What the seed finder looks for: ticked biomes and structures (kept when the seed or size changes). */
     private final java.util.Set<RegistryEntry<Biome>> tickedBiomes = new java.util.LinkedHashSet<>();
     private final java.util.Set<RegistryKey<StructureSet>> tickedStructures = new java.util.LinkedHashSet<>();
@@ -109,6 +112,7 @@ public final class PlanetScreen extends Screen {
         this.chunks = this.creator.getGameRules().getInt(net.unbeta.content.cube.Cube.RULE);
         this.pieces = PlanetPieces.open(parent, registries);
         this.preset = CubePresets.Preset.byIndex(this.creator.getGameRules().getInt(Cube.TYPE_RULE));
+        this.startFace = MathHelper.clamp(this.creator.getGameRules().getInt(Cube.START_RULE), 0, CubeSpawn.RANDOM);
         var type = this.creator.getGeneratorOptionsHolder().selectedDimensions().getOrEmpty(net.minecraft.world.dimension.DimensionOptions.OVERWORLD)
                 .map(o -> o.dimensionTypeEntry().value()).orElse(null);
         this.heights = type == null ? net.minecraft.world.HeightLimitView.create(CubeLayout.STORAGE_MIN_Y, 384)
@@ -167,10 +171,35 @@ public final class PlanetScreen extends Screen {
         int y3 = y2 + 24;
         this.addDrawableChild(ButtonWidget.builder(Text.translatable("unbeta.planet.quick"), b -> {
             if (this.client != null) this.client.setScreen(new PlanetQuickScreen(this));
-        }).dimensions(left, y3, 150, 20).tooltip(Tooltip.of(Text.translatable("unbeta.planet.quick.tooltip"))).build());
-        this.addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> this.done()).dimensions(left + 160, y3, 74, 20).build());
-        this.addDrawableChild(ButtonWidget.builder(ScreenTexts.CANCEL, b -> this.close()).dimensions(left + 236, y3, 74, 20).build());
+        }).dimensions(left, y3, 84, 20).tooltip(Tooltip.of(Text.translatable("unbeta.planet.quick.tooltip"))).build());
+        List<Integer> starts = new ArrayList<>();
+        for (int f = 0; f <= CubeSpawn.RANDOM; f++) starts.add(f);
+        this.addDrawableChild(CyclingButtonWidget.<Integer>builder(f -> Text.translatable(f == CubeSpawn.RANDOM ? "unbeta.planet.start.random" : "unbeta.planet.holds.face." + CubeLayout.FACE_KEYS[f]))
+                .values(starts).initially(this.startFace)
+                .tooltip(f -> Tooltip.of(Text.translatable(f == CubeSpawn.RANDOM ? "unbeta.planet.start.random.tooltip" : "unbeta.planet.start.tooltip")))
+                .build(left + 88, y3, 122, 20, Text.translatable("unbeta.planet.start"), (b, f) -> {
+                    this.startFace = f;
+                    if (f < CubeSpawn.RANDOM) this.show(f);
+                }));
+        this.addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> this.done()).dimensions(left + 214, y3, 46, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(ScreenTexts.CANCEL, b -> this.close()).dimensions(left + 264, y3, 46, 20).build());
         if (this.map == null) this.remap();
+    }
+
+    /** Turns the planet so that this face is in front. */
+    private void show(int face) {
+        net.minecraft.util.math.Direction d = CubeLayout.FACES[face];
+        if (d.getAxis().isVertical()) {
+            this.pitch = d == net.minecraft.util.math.Direction.UP ? 55 : -55;
+        } else {
+            this.pitch = 20;
+            this.yaw = switch (d) {
+                case EAST -> -90;
+                case WEST -> 90;
+                case NORTH -> 180;
+                default -> 0;
+            } - 20;
+        }
     }
 
     private static Text sizeLabel(int chunks) {
@@ -261,6 +290,7 @@ public final class PlanetScreen extends Screen {
         CubeOption.write(this.creator, this.chunks);
         var rules = this.creator.getGameRules();
         rules.get(Cube.TYPE_RULE).set(this.preset.ordinal(), null);
+        rules.get(Cube.START_RULE).set(this.startFace, null);
         this.creator.setGameRules(rules);
         this.close();
     }
@@ -370,9 +400,31 @@ public final class PlanetScreen extends Screen {
                 }
             }
         }
+        if (this.startFace < CubeSpawn.RANDOM) this.frame(buf, mat, layout, turn, corner, cx, cy, scale);
         BufferRenderer.drawWithGlobalProgram(buf.end());
         RenderSystem.enableCull();
         RenderSystem.disableDepthTest();
+    }
+
+    /** A golden frame round the face the game starts on. */
+    private void frame(BufferBuilder buf, Matrix4f mat, CubeLayout layout, Quaternionf turn, Vector3f[] corner, float cx, float cy, float scale) {
+        Vector3f normal = new Vector3f(CubeLayout.FACES[this.startFace].getOffsetX(), CubeLayout.FACES[this.startFace].getOffsetY(), CubeLayout.FACES[this.startFace].getOffsetZ());
+        turn.transform(normal);
+        if (normal.z < 0) return;
+        int[] rot = layout.rotation(this.startFace);
+        float w = 0.07F;
+        float[][] bars = {{-1, -1, 1, -1 + w}, {-1, 1 - w, 1, 1}, {-1, -1, -1 + w, 1}, {1 - w, -1, 1, 1}};
+        for (float[] b : bars) {
+            place(rot, b[0], b[1], corner[0]);
+            place(rot, b[2], b[1], corner[1]);
+            place(rot, b[2], b[3], corner[2]);
+            place(rot, b[0], b[3], corner[3]);
+            for (Vector3f p : corner) {
+                turn.transform(p);
+                p.add(normal.x * 0.01F, normal.y * 0.01F, normal.z * 0.01F);
+                buf.vertex(mat, cx + p.x * scale, cy - p.y * scale, 200 + p.z * scale).color(255, 208, 64, 255).next();
+            }
+        }
     }
 
     /** A spot of the top face (u, v from -1 to 1), carried onto a face by its rotation, on a cube 2 across. */

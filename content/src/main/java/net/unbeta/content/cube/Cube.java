@@ -89,6 +89,8 @@ public final class Cube {
 
     /** The planet type (CubePresets.Preset, by number): set in Customize Planet when the world is made. */
     public static GameRules.Key<GameRules.IntRule> TYPE_RULE;
+    /** The face a new game starts on (CubeSpawn): one of CubeLayout.FACES by number, or CubeSpawn.RANDOM. */
+    public static GameRules.Key<GameRules.IntRule> START_RULE;
 
     public static void register() {
         RULE = GameRuleRegistry.register(RULE_NAME, GameRules.Category.MISC,
@@ -96,6 +98,8 @@ public final class Cube {
         CubeHoldPlacement.register();
         TYPE_RULE = GameRuleRegistry.register("unbetaCubePlanetType", GameRules.Category.MISC,
                 GameRuleFactory.createIntRule(Integer.getInteger("unbeta.cube.planetType", 0), 0, 64));
+        START_RULE = GameRuleRegistry.register("unbetaCubeStartFace", GameRules.Category.MISC,
+                GameRuleFactory.createIntRule(Integer.getInteger("unbeta.cube.startFace", 0), 0, CubeSpawn.RANDOM));
         PREGEN_RULE = GameRuleRegistry.register("unbetaCubePregenerate", GameRules.Category.MISC,
                 GameRuleFactory.createBooleanRule(Boolean.getBoolean("unbeta.cube.pregen")));
 

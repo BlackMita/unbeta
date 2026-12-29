@@ -5,6 +5,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.unbeta.content.cube.Cube;
 import net.unbeta.content.cube.CubeLayout;
 
+import java.util.List;
+
 /** The player's game learns the cube planet's size from the server when it joins, and forgets it when it leaves. */
 public final class CubeClient {
 
@@ -47,6 +49,18 @@ public final class CubeClient {
                 } else if (at[0] == 2900 && client.currentScreen != null && !Boolean.getBoolean("unbeta.planet.nosearch")) {
                     for (var child : client.currentScreen.children()) {
                         if (child instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().equals("Start")) b.onPress();
+                    }
+                } else if (at[0] == 3300 && Boolean.getBoolean("unbeta.planet.spawn") && client.currentScreen != null) {
+                    // The Spawn button, once; then (after the photo) Done, and what the new world will be told.
+                    for (var child : client.currentScreen.children()) {
+                        if (child instanceof net.minecraft.client.gui.widget.CyclingButtonWidget<?> b && b.getMessage().getString().startsWith("Spawn")) b.onPress();
+                    }
+                } else if (at[0] == 3500 && Boolean.getBoolean("unbeta.planet.spawn") && client.currentScreen != null) {
+                    for (var child : List.copyOf(client.currentScreen.children())) {
+                        if (child instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().equals("Done")) b.onPress();
+                    }
+                    if (client.currentScreen instanceof net.minecraft.client.gui.screen.world.CreateWorldScreen c) {
+                        org.slf4j.LoggerFactory.getLogger("Unbeta Cube").info("planet test: start face {}", c.getWorldCreator().getGameRules().getInt(Cube.START_RULE));
                     }
                 } else if (at[0] == 3960) {
                     client.scheduleStop();
