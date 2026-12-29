@@ -10,13 +10,22 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /** One of the game's own pictures turned to ice as it is loaded (so it suits any resource pack): dark to deep blue, light to white. */
-final class IcedTexture extends AbstractTexture {
+public final class IcedTexture extends AbstractTexture {
 
-    private static final int[][] SCALE = {{24, 52, 112}, {74, 128, 210}, {138, 190, 246}, {206, 232, 255}, {250, 254, 255}};
+    /** Copper's colours, for a Taze. */
+    public static final int[][] COPPER = {{58, 22, 18}, {128, 58, 38}, {193, 104, 66}, {232, 150, 108}, {255, 212, 176}};
+    private static final int[][] ICE = {{24, 52, 112}, {74, 128, 210}, {138, 190, 246}, {206, 232, 255}, {250, 254, 255}};
     private final Identifier from;
+    private final int[][] SCALE;
 
     IcedTexture(Identifier from) {
+        this(from, ICE);
+    }
+
+    /** ... or to other colours, from the darkest to the lightest. */
+    public IcedTexture(Identifier from, int[][] scale) {
         this.from = from;
+        this.SCALE = scale;
     }
 
     @Override

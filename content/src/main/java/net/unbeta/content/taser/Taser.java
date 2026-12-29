@@ -65,8 +65,8 @@ import java.util.function.Predicate;
 /**
  * Taser lines and stuns.
  *
- * <p>A line runs from a player's taser to a living thing or a copper block. While it holds (the
- * holder keeps the taser in hand, stays within 12 blocks, and the battery lasts) electricity flows:
+ * <p>A line runs from a taser (in a player's hand, or set down: TaserBlockEntity) or from a Taze to a living thing or a
+ * copper block. While it holds (the taser stays in hand, within 12 blocks, and the battery lasts) electricity flows:
  * <ul>
  *   <li>the target is stunned (a creeper hit directly becomes charged; a skeleton takes the darts
  *       and nothing happens);</li>
@@ -77,7 +77,8 @@ import java.util.function.Predicate;
  * </ul>
  * Stunned things can't move or attack, shake, buzz and glow like a redstone torch. Nothing is
  * ever hurt, and a stunned player can do nothing at all - not even let go of their own taser. Water stops it all: if the holder or the target touches water, nothing happens, and
- * anything standing in water can't be stunned. Skeletons are never stunned and don't pass it on.
+ * anything standing in water can't be stunned. Skeletons are never stunned and don't pass it on, unless they wear copper
+ * chainmail. Everyone near is told of every line, and draws it as a wire (TaserWires).
  */
 public final class Taser {
 
@@ -93,26 +94,47 @@ public final class Taser {
 
     static final double REACH = 12.0;          // the darts' range
     static final double SNAP = 12.0;           // the line breaks beyond this
-    private static final int MAX_STUNNED = 64;
-    private static final int MAX_COPPER = 512;
+    private static final int MAX_STUNNED = 256;
+    private static final int MAX_COPPER = 1024;
+    private static final int MAX_BUZZING = 6;   // of a crowd, only so many are heard
     private static final int MAX_COPPER_LIGHTS = 48;
     private static final int GLOW = 7;          // a redstone torch
 
-    private static final class Line {
+    /** Every taut line near a player: {from: a thing (and its hand) or a set-down taser, to: a thing or a block}. */
+    public static final Identifier WIRES = new Identifier("unbeta", "taser_wires");
+    /** How a line's near end is held. */
+    public static final int MAIN = 0, OFF = 1, BODY = 2;
+
+    static final class Line {
         final ServerWorld world;
         final Entity target;      // or null
         final BlockPos block;     // or null
-        final Hand hand;
+        final Hand hand;          // or null: not held in a hand
+        final Entity from;        // or null: a taser set down at
+        final BlockPos at;
 
-        Line(ServerWorld world, Entity target, BlockPos block, Hand hand) {
+        Line(ServerWorld world, Entity target, BlockPos block, Hand hand, Entity from, BlockPos at) {
             this.world = world;
             this.target = target;
             this.block = block;
             this.hand = hand;
+            this.from = from;
+            this.at = at;
         }
 
         Vec3d end() {
             return target != null ? target.getPos().add(0, target.getHeight() * 0.6, 0) : Vec3d.ofCenter(block);
+        }
+
+        void write(net.minecraft.network.PacketByteBuf buf) {
+            buf.writeBoolean(from != null);
+            if (from != null) {
+                buf.writeVarInt(from.getId());
+                buf.writeByte(hand == null ? BODY : hand == Hand.MAIN_HAND ? MAIN : OFF);
+            } else buf.writeBlockPos(at);
+            buf.writeBoolean(target != null);
+            if (target != null) buf.writeVarInt(target.getId());
+            else buf.writeBlockPos(block);
         }
     }
 
@@ -128,6 +150,10 @@ public final class Taser {
     }
 
     private static final Map<UUID, Line> LINES = new HashMap<>();
+    /** Lines of tasers set down and of Tazes: each says so again every tick that its line holds. */
+    private static final List<Line> OTHERS = new ArrayList<>();
+    /** What each player was last told of the lines about them. */
+    private static final Map<UUID, Integer> TOLD = new HashMap<>();
     private static final Map<Entity, Stun> STUNNED = new WeakHashMap<>();
     private static final Map<BlockPos, ServerWorld> LIGHTS = new HashMap<>();
 
@@ -137,8 +163,10 @@ public final class Taser {
 
     public static void register() {
         BUZZ = Registry.register(Registries.SOUND_EVENT, BUZZ_ID, SoundEvent.of(BUZZ_ID));
+        TaserBlock.register();
         TASER = Registry.register(Registries.ITEM, new Identifier("unbeta", "taser"),
-                new TaserItem(new Item.Settings().maxDamage(TaserItem.BATTERY_TICKS)));
+                new TaserItem(TaserBlock.BLOCK, new Item.Settings().maxDamage(TaserItem.BATTERY_TICKS)));
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> TOLD.remove(h.player.getUuid()));
         net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(net.minecraft.item.ItemGroups.TOOLS)
                 .register(entries -> entries.add(TASER));
         ServerTickEvents.END_SERVER_TICK.register(Taser::tick);
@@ -148,6 +176,8 @@ public final class Taser {
             for (Entity e : new ArrayList<>(STUNNED.keySet())) release(e);
             STUNNED.clear();
             LINES.clear();
+            OTHERS.clear();
+            TOLD.clear();
         });
         // A stunned player can't attack, mine, build or use anything - their own taser included.
         AttackEntityCallback.EVENT.register((p, w, h, e, hit) -> isStunned(p) ? ActionResult.FAIL : ActionResult.PASS);
@@ -188,20 +218,37 @@ public final class Taser {
         world.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_FISHING_BOBBER_THROW, SoundCategory.PLAYERS, 0.6F, 1.6F);
         Line line = null;
         if (entityHit != null) {
-            line = new Line(world, entityHit.getEntity(), null, hand);
+            line = new Line(world, entityHit.getEntity(), null, hand, p, null);
             if (entityHit.getEntity() instanceof CreeperEntity creeper && !(entityHit.getEntity() instanceof AbstractSkeletonEntity)) charge(creeper);
         } else if (blockHit instanceof BlockHitResult bh && blockHit.getType() == HitResult.Type.BLOCK
                 && world.getBlockState(bh.getBlockPos()).isIn(CONDUCTS)) {
-            line = new Line(world, null, bh.getBlockPos().toImmutable(), hand);
+            line = new Line(world, null, bh.getBlockPos().toImmutable(), hand, p, null);
         }
         Vec3d end = line != null ? line.end() : (blockHit.getType() == HitResult.Type.MISS ? far : blockHit.getPos());
-        sparks(world, handPos(p, hand), end, 10);
         if (line == null) {
+            sparks(world, handPos(p, hand), end, 10);
             p.sendMessage(Text.literal("The darts didn't catch on anything.").formatted(Formatting.GRAY), true);
             return;
         }
         LINES.put(p.getUuid(), line);
         world.playSound(null, end.x, end.y, end.z, SoundEvents.BLOCK_CHAIN_PLACE, SoundCategory.PLAYERS, 0.8F, 1.4F);
+    }
+
+    /** A taser is being set down out of this hand: its line, if it has one, is let go here and returned. */
+    static Line handOver(PlayerEntity p, ItemStack stack) {
+        Line line = LINES.get(p.getUuid());
+        if (line == null || p.getStackInHand(line.hand) != stack) return null;
+        return LINES.remove(p.getUuid());
+    }
+
+    /** A set-down taser's or a Taze's line, for this tick. */
+    static void hold(ServerWorld world, Entity from, BlockPos at, Entity target, BlockPos block) {
+        OTHERS.add(new Line(world, target, block, null, from, at));
+    }
+
+    static String battery(ItemStack stack) {
+        int left = (stack.getMaxDamage() - stack.getDamage()) / 20;
+        return "Taser battery: " + left / 60 + ":" + String.format("%02d", left % 60);
     }
 
     /** A creeper hit by the darts becomes charged, like a lightning strike. */
@@ -222,7 +269,7 @@ public final class Taser {
     // ------------------------------------------------------------------ every tick
 
     private static void tick(MinecraftServer server) {
-        if (LINES.isEmpty() && STUNNED.isEmpty() && LIGHTS.isEmpty()) return;
+        if (LINES.isEmpty() && OTHERS.isEmpty() && STUNNED.isEmpty() && LIGHTS.isEmpty() && TOLD.isEmpty()) return;
         Set<Entity> stunnedNow = new LinkedHashSet<>();
         Map<BlockPos, ServerWorld> copperNow = new HashMap<>();
         for (Iterator<Map.Entry<UUID, Line>> it = LINES.entrySet().iterator(); it.hasNext(); ) {
@@ -241,16 +288,20 @@ public final class Taser {
             ItemStack stack = p.getStackInHand(line.hand);
             stack.setDamage(Math.min(stack.getMaxDamage(), stack.getDamage() + 1));   // the battery drains while the line is on
             long now = line.world.getTime();
-            if (now % 2 == 0) sparks(line.world, handPos(p, line.hand), line.end(), 5);
             if (now % 20 == 0) {
-                int left = (stack.getMaxDamage() - stack.getDamage()) / 20;
-                p.sendMessage(Text.literal("Taser battery: " + left / 60 + ":" + String.format("%02d", left % 60)).formatted(Formatting.YELLOW), true);
+                p.sendMessage(Text.literal(battery(stack)).formatted(Formatting.YELLOW), true);
             }
             // Water shorts it out: nothing happens while the holder or the target is wet.
             if (p.isTouchingWater() || (line.target != null && line.target.isTouchingWater())) continue;
             flow(line, stunnedNow, copperNow);
         }
-        long now = server.getOverworld().getTime();
+        for (Line line : OTHERS) {
+            if (line.target != null && (line.target.isTouchingWater() || !line.target.isAlive())) continue;
+            flow(line, stunnedNow, copperNow);
+        }
+        tell(server);
+        OTHERS.clear();
+        buzzing = 0;
         for (Entity e : stunnedNow) stun(e);
         // Release whatever wasn't stunned this tick.
         for (Iterator<Map.Entry<Entity, Stun>> it = STUNNED.entrySet().iterator(); it.hasNext(); ) {
@@ -262,6 +313,31 @@ public final class Taser {
         }
         glow(stunnedNow, copperNow);
     }
+
+    /** Tells each player of the lines near them, whenever those change. */
+    private static void tell(MinecraftServer server) {
+        for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
+            List<Line> near = new ArrayList<>();
+            for (Line l : LINES.values()) if (sees(p, l)) near.add(l);
+            for (Line l : OTHERS) if (sees(p, l)) near.add(l);
+            Integer told = TOLD.get(p.getUuid());
+            if (near.isEmpty() && told == null) continue;
+            net.minecraft.network.PacketByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+            buf.writeVarInt(near.size());
+            for (Line l : near) l.write(buf);
+            int is = buf.hashCode();
+            if (told != null && told == is) continue;
+            if (near.isEmpty()) TOLD.remove(p.getUuid());
+            else TOLD.put(p.getUuid(), is);
+            if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(p, WIRES)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, WIRES, buf);
+        }
+    }
+
+    private static boolean sees(ServerPlayerEntity p, Line l) {
+        return p.getWorld() == l.world && l.end().squaredDistanceTo(p.getPos()) < 96 * 96;
+    }
+
+    private static int buzzing;
 
     private static String broken(ServerPlayerEntity p, Line line) {
         if (p == null || !p.isAlive() || p.getServerWorld() != line.world) return "The taser line broke.";
@@ -283,7 +359,7 @@ public final class Taser {
         // A skeleton has nothing to carry the charge, unless it wears copper chainmail.
         if (e instanceof AbstractSkeletonEntity && !net.unbeta.content.chainmail.CopperChainmail.wearsCopper(living)) return false;
         if (e instanceof PlayerEntity pl && (pl.isCreative() || pl.isSpectator())) return false;
-        if (e.isTouchingWater()) return false;
+        if (e.isTouchingWater() || e instanceof TazeEntity) return false;
         return !IMMUNE.test(e);
     }
 
@@ -295,7 +371,7 @@ public final class Taser {
         if (line.target != null) {
             if (stunnable(line.target) && stunned.add(line.target)) things.add(line.target);
         } else {
-            energize(w, line.block, copper, blocks);
+            if (!copper.containsKey(line.block)) energize(w, line.block, copper, blocks);
         }
         int guard = 0;
         while ((!things.isEmpty() || !blocks.isEmpty()) && guard++ < 4096) {
@@ -326,14 +402,35 @@ public final class Taser {
                     }
                 }
             } else {
-                BlockPos pos = blocks.poll();
-                if (stunned.size() >= MAX_STUNNED) continue;
-                for (Entity o : w.getOtherEntities(null, new Box(pos).expand(0.05), Taser::stunnable)) {
+                // All the copper just reached, together: whoever is about it and touches any of it.
+                Set<BlockPos> live = new HashSet<>(blocks);
+                blocks.clear();
+                int x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0, x1 = Integer.MIN_VALUE, y1 = x1, z1 = x1;
+                for (BlockPos p : live) {
+                    x0 = Math.min(x0, p.getX());
+                    y0 = Math.min(y0, p.getY());
+                    z0 = Math.min(z0, p.getZ());
+                    x1 = Math.max(x1, p.getX());
+                    y1 = Math.max(y1, p.getY());
+                    z1 = Math.max(z1, p.getZ());
+                }
+                for (Entity o : w.getOtherEntities(null, new Box(x0, y0, z0, x1 + 1, y1 + 1, z1 + 1).expand(0.05), Taser::stunnable)) {
                     if (stunned.size() >= MAX_STUNNED) break;
-                    if (stunned.add(o)) things.add(o);
+                    if (!stunned.contains(o) && touches(o, live)) {
+                        stunned.add(o);
+                        things.add(o);
+                    }
                 }
             }
         }
+    }
+
+    private static boolean touches(Entity e, Set<BlockPos> live) {
+        Box box = e.getBoundingBox().expand(0.05);
+        for (BlockPos p : BlockPos.iterate(BlockPos.ofFloored(box.minX, box.minY, box.minZ), BlockPos.ofFloored(box.maxX, box.maxY, box.maxZ))) {
+            if (live.contains(p)) return true;
+        }
+        return false;
     }
 
     /** A charged minecart (or body) with copper in it, and every minecart joined to it by copper chains. */
@@ -420,7 +517,7 @@ public final class Taser {
         }
         if (s.sound-- <= 0) {
             s.sound = 10;   // the buzz is half a second long: keep it going
-            w.playSound(null, e.getX(), e.getY(), e.getZ(), BUZZ, SoundCategory.NEUTRAL, 0.6F, 0.9F + w.random.nextFloat() * 0.2F);
+            if (buzzing++ < MAX_BUZZING) w.playSound(null, e.getX(), e.getY(), e.getZ(), BUZZ, SoundCategory.NEUTRAL, 0.6F, 0.9F + w.random.nextFloat() * 0.2F);
         }
     }
 
@@ -432,7 +529,7 @@ public final class Taser {
         if (e instanceof ServerPlayerEntity p) p.sendMessage(Text.empty(), true);
     }
 
-    private static void sparks(ServerWorld w, Vec3d from, Vec3d to, int n) {
+    static void sparks(ServerWorld w, Vec3d from, Vec3d to, int n) {
         for (int i = 1; i <= n; i++) {
             Vec3d p = from.lerp(to, i / (double) (n + 1));
             w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);

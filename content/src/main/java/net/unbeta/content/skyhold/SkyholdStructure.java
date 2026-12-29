@@ -44,6 +44,7 @@ public final class SkyholdStructure extends Structure {
     private static final int ANNEX_REACH = 22;
     private static final int ANNEX_OFFSET = 20;        // blocks from the island centre, away from the main workshop
     private static final int HUB_BELOW_GRASS = 16;
+    private static final int TASER_ODDS = Integer.getInteger("unbeta.skyhold.tasers", 20);   // one room in so many has a taser on its wall or floor
     private static final int MAIN_ATTEMPTS = 4;        // main workshop growths tried; the fullest, best-surrounded one is kept
 
     public SkyholdStructure(Structure.Config config) {
@@ -108,6 +109,14 @@ public final class SkyholdStructure extends Structure {
             extras.add(new SkyholdVaultPiece(hb.getCenter().getX(), hb.getCenter().getZ(), hb.getMinY()));
             SkyholdUndercroftPiece undercroft = SkyholdUndercroftPiece.plan(rooms, hub, seed);
             if (undercroft != null) extras.add(undercroft);   // after the vault room: it opens doorways in it
+        }
+        Random tasers = new Random(seed ^ 0x7A5E2L);
+        for (StructurePiece p : rooms) {
+            if (p == hub || !(p instanceof PoolStructurePiece pool)) continue;
+            String name = pool.getPoolElement().toString();
+            BlockBox b = p.getBoundingBox();
+            if (name.contains("shaft") || name.contains("hall") || b.getBlockCountX() < 7 || b.getBlockCountZ() < 7) continue;
+            if (tasers.nextInt(TASER_ODDS) == 0) extras.add(new SkyholdTaserPiece(b, tasers.nextLong()));
         }
 
         // The biome check reads this position; the islands themselves float far above it.

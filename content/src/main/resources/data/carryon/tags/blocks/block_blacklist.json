@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "unbeta:torch",
-    "unbeta:wall_torch"
+    "unbeta:wall_torch",
+    "unbeta:taser"
   ]
 }

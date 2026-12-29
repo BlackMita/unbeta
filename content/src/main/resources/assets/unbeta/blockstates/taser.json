@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "facing=up,powered=false": {
+      "model": "unbeta:block/taser"
+    },
+    "facing=up,powered=true": {
+      "model": "unbeta:block/taser_on"
+    },
+    "facing=east,powered=false": {
+      "model": "unbeta:block/taser_wall"
+    },
+    "facing=east,powered=true": {
+      "model": "unbeta:block/taser_wall_on"
+    },
+    "facing=south,powered=false": {
+      "model": "unbeta:block/taser_wall",
+      "y": 90
+    },
+    "facing=south,powered=true": {
+      "model": "unbeta:block/taser_wall_on",
+      "y": 90
+    },
+    "facing=west,powered=false": {
+      "model": "unbeta:block/taser_wall",
+      "y": 180
+    },
+    "facing=west,powered=true": {
+      "model": "unbeta:block/taser_wall_on",
+      "y": 180
+    },
+    "facing=north,powered=false": {
+      "model": "unbeta:block/taser_wall",
+      "y": 270
+    },
+    "facing=north,powered=true": {
+      "model": "unbeta:block/taser_wall_on",
+      "y": 270
+    }
+  }
+}

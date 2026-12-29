@@ -498,5 +498,12 @@
   "unbeta.subtitle.freezicle_shatter": "Ice shatters",
   "unbeta.subtitle.freeze_ambient": "Freeze whispers",
   "unbeta.subtitle.freeze_hurt": "Freeze hurts",
-  "unbeta.subtitle.freeze_death": "Freeze dies"
+  "unbeta.subtitle.freeze_death": "Freeze dies",
+  "block.unbeta.taser": "Taser",
+  "item.unbeta.taze_spawn_egg": "Taze Spawn Egg",
+  "entity.unbeta.taze": "Taze",
+  "unbeta.subtitle.taze_beep": "Taze beeps",
+  "unbeta.subtitle.taze_ambient": "Taze hums",
+  "unbeta.subtitle.taze_hurt": "Taze hurts",
+  "unbeta.subtitle.taze_death": "Taze shorts out"
 }

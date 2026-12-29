@@ -8116,12 +8116,7 @@
     {
       "id": "minecraft:redstone_block",
       "kind": "block",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
+      "action": "keep",
       "verified": false
     },
     {
@@ -21292,12 +21287,7 @@
     {
       "id": "minecraft:redstone_block",
       "kind": "item",
-      "action": "remove",
-      "mechanisms": [
-        "recipe_gate",
-        "loot_filter",
-        "creative_hide"
-      ],
+      "action": "keep",
       "verified": false
     },
     {

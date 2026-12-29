@@ -187,5 +187,37 @@
     "sounds": [
       "unbeta:ice/freeze_death1"
     ]
+  },
+  "taze_beep": {
+    "category": "hostile",
+    "subtitle": "unbeta.subtitle.taze_beep",
+    "sounds": [
+      "unbeta:taze/taze_beep1",
+      "unbeta:taze/taze_beep2"
+    ]
+  },
+  "taze_ambient": {
+    "category": "hostile",
+    "subtitle": "unbeta.subtitle.taze_ambient",
+    "sounds": [
+      "unbeta:taze/taze_ambient1",
+      "unbeta:taze/taze_ambient2",
+      "unbeta:taze/taze_ambient3"
+    ]
+  },
+  "taze_hurt": {
+    "category": "hostile",
+    "subtitle": "unbeta.subtitle.taze_hurt",
+    "sounds": [
+      "unbeta:taze/taze_hurt1",
+      "unbeta:taze/taze_hurt2"
+    ]
+  },
+  "taze_death": {
+    "category": "hostile",
+    "subtitle": "unbeta.subtitle.taze_death",
+    "sounds": [
+      "unbeta:taze/taze_death1"
+    ]
   }
 }

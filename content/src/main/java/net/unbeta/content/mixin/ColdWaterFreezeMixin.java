@@ -18,7 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Freezing water: in any water where it would snow rather than rain, a creature freezes twice as
  * fast as in powder snow (frost over the screen, then freezing damage). Each piece of leather
  * armour slows the freezing (1 piece twice as slow, 2 three times, 3 four times), and a full
- * leather set stops it. Creatures that live or breathe under water, and wolves, never freeze this way.
+ * leather set stops it. An Icehold's water does all this four times as fast, and its cold holds on a whole second once
+ * you are out. Creatures that live or breathe under water, and wolves, never freeze this way.
  */
 @Mixin(LivingEntity.class)
 public abstract class ColdWaterFreezeMixin {
@@ -27,8 +28,8 @@ public abstract class ColdWaterFreezeMixin {
     @Unique private int unbeta_frozenBefore;
     /** Ticks spent in freezing water, for pacing the slower freezing under leather. */
     @Unique private int unbeta_coldTicks;
-    /** At an Icehold: ticks its cold still holds on, and until it hurts again. */
-    @Unique private int unbeta_iceHold, unbeta_iceWait;
+    /** Frozen through by an Icehold's water: ticks that cold still holds on once out of it. */
+    @Unique private int unbeta_iceHold;
 
     @Inject(method = "tickMovement", at = @At("HEAD"))
     private void unbeta_rememberFrost(CallbackInfo ci) {
@@ -38,19 +39,25 @@ public abstract class ColdWaterFreezeMixin {
     @Inject(method = "tickMovement", at = @At("TAIL"))
     private void unbeta_coldWater(CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (unbeta_icehold(self)) return;
-        if (self.getWorld().isClient || self.isDead() || !unbeta_inFreezingWater(self)) {
+        if (self.getWorld().isClient || self.isDead()) return;
+        boolean ice = self.isTouchingWater() && unbeta_canFreezeInWater(self) && net.unbeta.content.icehold.IceholdSpace.isInside(self);
+        boolean wet = ice || unbeta_inFreezingWater(self);
+        if (!wet) {
             unbeta_coldTicks = 0;
-            return;
+            if (unbeta_iceHold <= 0) return;
+            unbeta_iceHold--;
         }
         int leather = 0;
         for (ItemStack s : self.getArmorItems()) if (s.isIn(ItemTags.FREEZE_IMMUNE_WEARABLES)) leather++;
-        if (leather >= 4) return; // a full leather set keeps the cold out
+        if (leather >= 4) {
+            unbeta_iceHold = 0;
+            return;
+        } // a full leather set keeps the cold out
 
-        unbeta_coldTicks++;
         int max = self.getMinFreezeDamageTicks();
         int frost = unbeta_frozenBefore;
-        if (unbeta_coldTicks % (leather + 1) == 0) frost += 2;
+        if (wet && ++unbeta_coldTicks % (leather + 1) == 0) frost += ice ? 8 : 2;
+        if (ice) unbeta_iceHold = frost >= max ? 20 : 0;
         self.setFrozenTicks(Math.max(self.getFrozenTicks(), Math.min(max, frost)));
 
         // Vanilla's freezing damage never fires here (it checks before this sets the frost back up,
@@ -59,25 +66,6 @@ public abstract class ColdWaterFreezeMixin {
             int dmg = self.getType().isIn(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES) ? 5 : 1;
             self.damage(self.getDamageSources().freeze(), dmg);
         }
-    }
-
-    /**
-     * At an Icehold the water freezes you through the moment any of you touches it: hurt at once and every second after,
-     * until a whole second out of it. Only a full set of leather keeps it out.
-     */
-    @Unique
-    private boolean unbeta_icehold(LivingEntity self) {
-        if (unbeta_iceWait > 0) unbeta_iceWait--;
-        if (self.getWorld().isClient || self.isDead()) return false;
-        if (self.isTouchingWater() && unbeta_canFreezeInWater(self) && net.unbeta.content.icehold.IceholdSpace.isInside(self)) unbeta_iceHold = 20;
-        else if (unbeta_iceHold > 0) unbeta_iceHold--;
-        if (unbeta_iceHold <= 0 || net.unbeta.content.icehold.Frost.leather(self) >= 4) return false;
-        self.setFrozenTicks(Math.max(self.getFrozenTicks(), self.getMinFreezeDamageTicks()));
-        if (unbeta_iceWait <= 0) {
-            unbeta_iceWait = 20;
-            self.damage(self.getDamageSources().freeze(), self.getType().isIn(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES) ? 5 : 1);
-        }
-        return true;
     }
 
     @Unique

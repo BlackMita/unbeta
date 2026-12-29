@@ -20,6 +20,7 @@ public final class Skyhold {
     public static StructurePieceType CHEST;
     public static StructurePieceType VAULT;
     public static StructurePieceType UNDERCROFT;
+    public static StructurePieceType TASER;
 
     private Skyhold() {}
 
@@ -34,6 +35,8 @@ public final class Skyhold {
         VAULT = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta", "skyhold_vault"), vault);
         StructurePieceType.Simple undercroft = SkyholdUndercroftPiece::new;
         UNDERCROFT = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta", "skyhold_undercroft"), undercroft);
+        StructurePieceType.Simple taser = SkyholdTaserPiece::new;
+        TASER = Registry.register(Registries.STRUCTURE_PIECE, new Identifier("unbeta", "skyhold_taser"), taser);
         SkyholdSpawnGuard.register();
     }
 }

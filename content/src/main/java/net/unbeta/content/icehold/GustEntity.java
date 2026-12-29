@@ -27,7 +27,8 @@ public class GustEntity extends ThrownEntity {
 
     public static EntityType<GustEntity> TYPE;
     private static final DustParticleEffect PALE = new DustParticleEffect(new Vector3f(0.72F, 0.88F, 1.0F), 1.3F);
-    private static final float DAMAGE = 3;
+    private static final float DAMAGE = 3;          // thrown from a Freeze Rod
+    private static final float BREATHED = 1;        // a Freeze's own: the freezing is what hurts
 
     public GustEntity(EntityType<? extends GustEntity> type, World world) {
         super(type, world);
@@ -87,7 +88,7 @@ public class GustEntity extends ThrownEntity {
     protected void onEntityHit(EntityHitResult hit) {
         super.onEntityHit(hit);
         Entity e = hit.getEntity();
-        e.damage(this.getDamageSources().mobProjectile(this, this.getOwner() instanceof LivingEntity l ? l : null), DAMAGE);
+        e.damage(this.getDamageSources().mobProjectile(this, this.getOwner() instanceof LivingEntity l ? l : null), this.getOwner() instanceof FreezeEntity ? BREATHED : DAMAGE);
         if (e instanceof LivingEntity living) {
             Frost.chill(living);
             Vec3d v = this.getVelocity().multiply(1, 0, 1).normalize();
