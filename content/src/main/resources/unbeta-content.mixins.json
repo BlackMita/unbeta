@@ -243,7 +243,8 @@
     "HauntedNoSpawnMixin",
     "HauntedNoAnimalsMixin",
     "BloodTotemMixin",
-    "DoorTopHalfMixin"
+    "DoorTopHalfMixin",
+    "DoorFloatMixin"
   ],
   "injectors": {
     "defaultRequire": 1
