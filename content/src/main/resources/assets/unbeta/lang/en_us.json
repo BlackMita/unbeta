@@ -510,5 +510,9 @@
   "unbeta.planet.start.random": "Random",
   "unbeta.planet.start.tooltip": "The face you first appear on (framed in gold), near its middle, on dry land if it has any. Doesn't change the planet.",
   "unbeta.planet.start.random.tooltip": "You first appear on a face picked at random. Doesn't change the planet.",
-  "gamerule.unbetaCubeStartFace": "Cube Planet: face a new game starts on (0 Top, 1 East, 2 Bottom, 3 West, 4 South, 5 North, 6 random; only matters when the world is made)"
+  "gamerule.unbetaCubeStartFace": "Cube Planet: face a new game starts on (0 Top, 1 East, 2 Bottom, 3 West, 4 South, 5 North, 6 random; only matters when the world is made)",
+  "unbeta.continents": "Continents",
+  "unbeta.continents.tooltip": "Great lands with wide oceans between them, by the Continents datapack (Stardust Labs). Turning it on or off takes a few seconds.",
+  "unbeta.continents.tooltip.cube": "Not for cube planets: pick the other world type to use it.",
+  "unbeta.continents.tooltip.island": "Not for a single island: turn Island Size off to use it."
 }

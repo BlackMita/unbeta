@@ -1,6 +1,7 @@
 package net.unbeta.content.client.island;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.world.CreateWorldScreen;
 import net.minecraft.client.gui.screen.world.WorldCreator;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.CyclingButtonWidget;
@@ -13,15 +14,16 @@ import net.unbeta.content.island.Island;
 import java.util.ArrayList;
 import java.util.List;
 
-/** "Island Size: Off / 12 / 24 / 48 / 96 / 192", laid out like the Generate Structures row. */
+/** "Island Size: Off / 12 / 24 / 48 / 96 / 192", laid out like the Generate Structures row; and Continents beside it. */
 public final class IslandOption {
 
     private IslandOption() {}
 
     private static final List<Integer> SIZES = List.of(0, 12, 24, 48, 96, 192);
-    private static final int WIDTH = 310, BUTTON = 44;
+    private static final int LABEL = 105, BUTTON = 44;
 
-    public static GridWidget row(WorldCreator creator) {
+    public static GridWidget row(CreateWorldScreen screen) {
+        WorldCreator creator = screen.getWorldCreator();
         int current = read(creator);
         List<Integer> values = new ArrayList<>(SIZES);
         if (!values.contains(current)) {          // a size typed into the game rule by hand
@@ -38,10 +40,11 @@ public final class IslandOption {
             int now = read(c);
             if (button.getValue() != now && values.contains(now)) button.setValue(now);
         });
-        TextWidget label = new TextWidget(WIDTH - BUTTON, 20, Text.translatable("unbeta.island"), MinecraftClient.getInstance().textRenderer).alignLeft();
+        TextWidget label = new TextWidget(LABEL, 20, Text.translatable("unbeta.island"), MinecraftClient.getInstance().textRenderer).alignLeft();
         GridWidget row = new GridWidget();
         row.add(label, 0, 0, row.copyPositioner().marginLeft(1));
         row.add(button, 0, 1);
+        ContinentsOption.add(screen, row, 2);
         return row;
     }
 

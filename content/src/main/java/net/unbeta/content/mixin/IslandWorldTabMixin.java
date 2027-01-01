@@ -36,7 +36,7 @@ public abstract class IslandWorldTabMixin {
         if (unbeta_rows != null) {
             unbeta_rows.add(net.unbeta.content.client.island.CubeOption.row(screen.getWorldCreator()));
             unbeta_rows.add(net.unbeta.content.client.island.CubeOption.pregenRow(screen.getWorldCreator()));
-            unbeta_rows.add(IslandOption.row(screen.getWorldCreator()));
+            unbeta_rows.add(IslandOption.row(screen));
         }
     }
 }

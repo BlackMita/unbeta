@@ -250,6 +250,8 @@
     "defaultRequire": 1
   },
   "client": [
+    "CreateWorldPacksMixin",
+    "ContinentsNoWarningMixin",
     "JumpReleaseMixin",
     "CubeWorldIconMixin",
     "CubeClientChunksMixin",

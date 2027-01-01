@@ -17,7 +17,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Island mode, inside Moderner Beta's terrain maker: its own island shaping, driven by the
- * island size, and the deep sea floor flattened once a chunk's terrain is made.
+ * island size (or the Continents datapack's map), and the deep sea floor flattened once a chunk's terrain is made.
  */
 @Pseudo
 @Mixin(targets = "mod.bluestaggo.modernerbeta.api.world.chunk.ChunkProviderNoise", remap = false)
@@ -30,6 +30,11 @@ public abstract class IslandTerrainMixin {
         if (net.unbeta.content.cube.CubePresets.current() == net.unbeta.content.cube.CubePresets.Preset.OCEAN) {
             double cell = 16.0 / Math.max(1, noiseSizeX);
             cir.setReturnValue(net.unbeta.content.cube.OceanWorld.densityOffset(noiseX * cell, noiseZ * cell));
+            return;
+        }
+        if (net.unbeta.content.island.Continents.active()) {
+            double cell = 16.0 / Math.max(1, noiseSizeX);
+            cir.setReturnValue(net.unbeta.content.island.Continents.densityOffset(noiseX * cell, noiseZ * cell));
             return;
         }
         if (!Island.active()) return;

@@ -132,6 +132,7 @@ public final class UnbetaContent implements ModInitializer {
         net.fabricmc.fabric.api.registry.FlammableBlockRegistry.getDefaultInstance().add(net.minecraft.block.Blocks.COAL_BLOCK, 0, 0);
         net.unbeta.content.glow.Glow.register();
         net.unbeta.content.island.Island.register();
+        net.unbeta.content.island.Continents.register();
         net.unbeta.content.cube.Cube.register();
         net.unbeta.content.cube.CubeLoadProbe.register();
         net.unbeta.content.gravity.HeavyCore.register();
