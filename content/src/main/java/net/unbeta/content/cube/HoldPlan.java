@@ -161,6 +161,7 @@ public final class HoldPlan {
         FLAT.clear();
         FACES.clear();
         FACE_CELLS.clear();
+        net.unbeta.content.island.IslandHolds.clear();
     }
 
     /** How far from the middle of a face this kind can stand on this planet, at most; negative: nowhere. */
@@ -389,7 +390,7 @@ public final class HoldPlan {
         CubeLayout layout = Cube.layout();
         Place p;
         if (layout == null) {
-            if (Island.active()) return Island.holdAt(chunk);
+            if (Island.active()) return Island.holdAt(chunk, tester);
             p = flatCell(seed, Math.floorDiv(chunk.getCenterX(), CELL), Math.floorDiv(chunk.getCenterZ(), CELL), tester);
             return p != null && p.pos.equals(chunk) ? p : null;
         }
@@ -465,7 +466,7 @@ public final class HoldPlan {
     /** Flat world: true where a village would be too near a haunted one. */
     public static boolean nearHaunted(long seed, ChunkPos p) {
         if (Island.active()) {
-            for (Place h : Island.holds()) if (h.kind == CubeHolds.Kind.HAUNTED && far(h.pos, p) < OFF_HAUNTED) return true;
+            for (Place h : Island.holds(tester())) if (h.kind == CubeHolds.Kind.HAUNTED && far(h.pos, p) < OFF_HAUNTED) return true;
             return false;
         }
         CubeHolds.Tester tester = tester();
@@ -495,7 +496,7 @@ public final class HoldPlan {
         double far = Double.MAX_VALUE;
         if (layout == null) {
             if (Island.active()) {
-                for (Place p : Island.holds()) {
+                for (Place p : Island.holds(tester)) {
                     double d = Math.hypot(p.pos.getCenterX() - x, p.pos.getCenterZ() - z);
                     if (kinds.contains(p.kind) && d < far) {
                         far = d;

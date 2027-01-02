@@ -35,7 +35,7 @@ public final class Island {
     public static final String RULE_NAME = "unbetaIslandChunks";
     public static GameRules.Key<GameRules.IntRule> RULE;
     /** Hunger Games sets this: every brand-new world is an island this wide. */
-    public static int forcedChunks = 0;
+    public static int forcedChunks = Integer.getInteger("unbeta.island.chunks", 0);   // (a property for testing)
 
     /** Width in chunks (0 = off), and the world seed, as last read from the overworld. */
     private static volatile int chunks = 0;
@@ -169,53 +169,14 @@ public final class Island {
 
     // ------------------------------------------------------------------ strongholds on the island
 
-    /** Three strongholds, spread around under the island. */
-    public static List<ChunkPos> strongholds() {
-        List<ChunkPos> out = new ArrayList<>();
-        double r = radius() * 0.45;
-        for (int i = 0; i < 3; i++) {
-            double a = phase(10) + i * Math.PI * 2 / 3;
-            out.add(new ChunkPos((int) Math.floor(Math.cos(a) * r) >> 4, (int) Math.floor(Math.sin(a) * r) >> 4));
-        }
-        return out;
+    /** Every stronghold on the island ({@link IslandHolds}). */
+    public static List<net.unbeta.content.cube.HoldPlan.Place> holds(net.unbeta.content.cube.CubeHolds.@org.jetbrains.annotations.Nullable Tester tester) {
+        return IslandHolds.all(seed, chunks, tester);
     }
 
-    /** Every stronghold on the island: a normal one, a burnhold and another normal one under it, a darkhold, a haunted village, a skyhold and an icehold. */
-    public static List<net.unbeta.content.cube.HoldPlan.Place> holds() {
-        List<net.unbeta.content.cube.HoldPlan.Place> out = new ArrayList<>();
-        List<ChunkPos> under = strongholds();
-        for (int i = 0; i < under.size(); i++) out.add(new net.unbeta.content.cube.HoldPlan.Place(
-                i == 1 ? net.unbeta.content.cube.CubeHolds.Kind.BURNHOLD : net.unbeta.content.cube.CubeHolds.Kind.STRONGHOLD, under.get(i)));
-        out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.DARKHOLD, spotFor(640217943)));
-        out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.SKYHOLD, spotFor(1873462913)));
-        // The haunted village: of a dozen spots, the one farthest from the darkhold and the volcano.
-        ChunkPos dark = spotFor(640217943), fire = under.get(1), best = null;
-        double far = -1;
-        for (int i = 0; i < 12; i++) {
-            ChunkPos p = spotFor(917340265 + i);
-            double d = Math.min(Math.hypot(p.x - dark.x, p.z - dark.z), Math.hypot(p.x - fire.x, p.z - fire.z));
-            if (d > far) {
-                far = d;
-                best = p;
-            }
-        }
-        out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.HAUNTED, best));
-        // The icehold: across the island from the skyhold.
-        ChunkPos sky = spotFor(1873462913);
-        out.add(new net.unbeta.content.cube.HoldPlan.Place(net.unbeta.content.cube.CubeHolds.Kind.ICEHOLD, new ChunkPos(-sky.x - 1, -sky.z - 1)));
-        return out;
-    }
-
-    public static net.unbeta.content.cube.HoldPlan.@org.jetbrains.annotations.Nullable Place holdAt(ChunkPos chunk) {
-        for (var p : holds()) if (p.pos().equals(chunk)) return p;
+    public static net.unbeta.content.cube.HoldPlan.@org.jetbrains.annotations.Nullable Place holdAt(ChunkPos chunk, net.unbeta.content.cube.CubeHolds.@org.jetbrains.annotations.Nullable Tester tester) {
+        for (var p : holds(tester)) if (p.pos().equals(chunk)) return p;
         return null;
-    }
-
-    /** One spot on the island for a structure that would otherwise be too rare to land on it. */
-    public static ChunkPos spotFor(int salt) {
-        double a = phase(20 + (salt & 0xFF));
-        double r = radius() * (0.25 + 0.3 * ((phase(40 + (salt & 0xFF)) / (Math.PI * 2))));
-        return new ChunkPos((int) Math.floor(Math.cos(a) * r) >> 4, (int) Math.floor(Math.sin(a) * r) >> 4);
     }
 
     // ------------------------------------------------------------------ setting up
