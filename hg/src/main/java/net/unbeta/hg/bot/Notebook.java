@@ -29,6 +29,8 @@ public final class Notebook {
         CLAMBOX("clambox", -1, 8), DOOR("obsidian door", -1, 8), PLACED("someone's handiwork", 6000, 24),
         // Ways down: cave openings it has seen into, and rails (Unbeta's old minecart tracks run past ore)
         CAVE("cave", -1, 24), RAIL("rail", -1, 16),
+        // Signs of a stronghold: stone bricks, obsidian walls, a Stalker
+        HOLD("stronghold", -1, 48),
         // Flames to light a torch from: lit furnaces and torches go out, so these fade
         FLAME("flame", 6000, 12),
         // Danger: 10 minutes; its own death spots never
@@ -96,6 +98,11 @@ public final class Notebook {
     public final Map<net.minecraft.item.Item, Integer> handsSeen = new HashMap<>();
     /** Piles left where someone it fought died: position and when. */
     public final Map<BlockPos, Long> piles = new HashMap<>();
+    /** Parts of strongholds it has looked over, and a locked chest it has found, if any. */
+    public final java.util.List<BlockPos> searched = new ArrayList<>();
+    public BlockPos vault;
+    /** Where its last trips underground took it: it doesn't go back to look at the same spot. */
+    public final java.util.ArrayDeque<BlockPos> delved = new java.util.ArrayDeque<>();
     /** Its stash chest (Tortoise), if it has one. */
     public BlockPos stash;
     /** Who killed it, for the whole round. */

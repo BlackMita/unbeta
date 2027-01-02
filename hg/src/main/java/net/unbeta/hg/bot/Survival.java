@@ -211,6 +211,12 @@ final class Survival {
         }
     }
 
+    /** Has it food, or has it seen where some might be had? */
+    private static boolean canEat(Brain br) {
+        return Moves.bestFoodSlot(br.body) >= 0 || br.senses.visible().stream().anyMatch(Moves::prey)
+                || br.notebook.nearest(Notebook.Kind.LEAVES, br.bot().getBlockPos(), 24) != null;
+    }
+
     static final class Heal extends Reaction {
         Heal() { super("S6", "Heal up", SURVIVAL, 30, false, GATHERING); }
         public Reaction fresh() { return new Heal(); }
@@ -223,6 +229,7 @@ final class Survival {
             if (bot.getHealth() >= bot.getMaxHealth() * 0.6F) return false;
             if (br.now() - br.lastFoeSeen < 200) return false;
             if (bot.getHungerManager().getFoodLevel() >= 20) return false;
+            if (!canEat(br)) return false;
             because = "hurt, and nobody about: eat to heal";
             return true;
         }
@@ -245,6 +252,7 @@ final class Survival {
             int food = br.bot().getHungerManager().getFoodLevel();
             int at = br.traits().keep() == Traits.Keep.SURVIVOR ? 14 : 6;   // Survivors eat early
             if (food > at || (food > 6 && Moves.bestFoodSlot(br.body) < 0)) return false;
+            if (!canEat(br)) return false;
             because = "hunger at " + food;
             return true;
         }
@@ -315,6 +323,12 @@ final class Survival {
         private boolean craftFailed;
         private LivingEntity victim;
         private boolean hideFailed;
+        private boolean hidden;
+
+        public boolean lyingLow() {
+            return hidden && !hideFailed;
+        }
+
         private final Errands.Explore roam = new Errands.Explore("Roaming", Float.NaN, 0);
 
         static boolean infected(LivingEntity e) {
@@ -323,7 +337,13 @@ final class Survival {
         }
 
         public boolean trigger(Brain br) {
-            if (!infected(br.bot())) return false;
+            if (!infected(br.bot())) {
+                br.stashedSick = false;
+                return false;
+            }
+            // Higher puts its things away once, then gets on with the minutes it has left (a cure still comes first).
+            if (br.win() == Traits.Win.HIGHER && !br.body.has(s -> s.isOf(Items.GOLDEN_APPLE))
+                    && (br.stashedSick || !br.body.has(s -> s.isOf(Items.CHEST)))) return false;
             because = "I've got Inevitable Zombification";
             return true;
         }
@@ -365,6 +385,7 @@ final class Survival {
                     return RUNNING;
                 }
                 case MIDDLING -> {
+                    hidden = true;
                     if (!hideFailed && hide.tick(br, true) != FAILED) return RUNNING;
                     // Couldn't dig in: it keeps well away from everyone instead.
                     hideFailed = true;
@@ -374,7 +395,9 @@ final class Survival {
                     return RUNNING;
                 }
                 default -> {
-                    return HigherStash.tick(br) ? DONE : RUNNING;
+                    if (!HigherStash.tick(br)) return RUNNING;
+                    br.stashedSick = true;
+                    return DONE;
                 }
             }
         }
@@ -416,7 +439,7 @@ final class Survival {
             DummyPlayer bot = br.bot();
             if (bot.hurtTime < 5 || br.handledHurt == bot.getLastAttackedTime()) return false;
             LivingEntity a = bot.getAttacker();
-            if (a == null) return false;
+            if (a == null || a instanceof net.unbeta.content.bee.BeeSwarmEntity) return false;     // (bees: W3)
             Vec3d to = a.getPos().subtract(bot.getPos()).normalize();
             if (to.dotProduct(bot.getRotationVector()) > 0) return false;
             br.handledHurt = bot.getLastAttackedTime();

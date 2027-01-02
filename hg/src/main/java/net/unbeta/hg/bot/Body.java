@@ -327,8 +327,7 @@ public final class Body {
             target = new BlockPos(x, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z);
         }
         if (guide == null || guide.getWorld() != world) {
-            guide = EntityType.ZOMBIE.create(world);
-            if (guide == null) return false;
+            guide = new Guide(world);
             guide.getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(leg + 32);
             guide.getNavigation().setCanSwim(true);
         }
@@ -936,7 +935,7 @@ public final class Body {
         for (int i = 0; i < 36; i++) {
             ItemStack s = inv.getStack(i);
             if (!net.unbeta.content.light.HeldLight.isUnlit(s) && !net.unbeta.content.light.HeldLight.isIgniter(s)
-                    && !(s.getItem() instanceof net.minecraft.item.RangedWeaponItem)) {
+                    && !(s.getItem() instanceof net.minecraft.item.RangedWeaponItem) && !net.unbeta.content.lockey.LockeyItem.isLockey(s)) {
                 holdSlot(i);
                 return;
             }

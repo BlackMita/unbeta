@@ -38,6 +38,10 @@ final class Errands {
             };
         }
         if (phase == Round.Phase.GAME) {
+            // Hares and Hogs go prospecting now and then too, while they've a use for iron and none yet.
+            if (play != Traits.Play.TORTOISE && br.prospecting()) {
+                return have instanceof Explore e && e.label().contains("iron") ? have : new Explore("Looking for iron", Float.NaN, 0);
+            }
             return switch (play) {
                 case HARE -> have instanceof Stalk ? have : new Stalk();
                 case HOG -> have instanceof Rounds ? have : new Rounds();
@@ -113,17 +117,15 @@ final class Errands {
 
     /**
      * Boxed in (down a hole, or up on a perch with no way off): it gets itself out as a person
-     * would. In a hole: up on a little pillar if it has the blocks and open sky, else it digs
-     * steps up and out. On a perch: it steps off the lowest side, if the drop won't hurt much.
+     * would. In a hole: it digs steps up and out (nobody can pillar up in Unbeta). On a perch: it steps off the lowest side, if the drop won't hurt much.
      */
     static final class BreakOut extends Reaction {
         BreakOut() { super("X2", "Getting out", Tier.NEED, 30, false); }
         public Reaction fresh() { return new BreakOut(); }
         public boolean trigger(Brain br) { return false; }
 
-        /** 0 not yet decided, 1 pillar up, 2 dig steps up, 3 step off. */
+        /** 0 not yet decided, 2 dig steps up, 3 step off. */
         private int mode;
-        private Moves.Pillar pillar;
         private Direction dir;
         private BlockPos from, lastFeet, off;
         private int turns, stall;
@@ -146,16 +148,8 @@ final class Errands {
                     if (!open(world, feet.offset(d)) || !open(world, feet.offset(d).up())) walls++;
                 }
                 if (walls < 3) mode = 3;
-                else mode = world.isSkyVisible(feet.up()) && b.count(Moves::buildingBlock) >= 2 ? 1 : 2;
+                else mode = 2;
                 dir = bot.getHorizontalFacing();
-            }
-            if (mode == 1) {
-                if (pillar == null) pillar = new Moves.Pillar(2);
-                Outcome o = pillar.tick(br);
-                if (o == RUNNING) return RUNNING;
-                if (o == Outcome.DONE) return Outcome.DONE;
-                mode = 2;                                                       // couldn't build: dig instead
-                return RUNNING;
             }
             if (mode == 2) {
                 if (turns > 4) return Outcome.FAILED;
@@ -330,6 +324,19 @@ final class Errands {
         public Reaction fresh() { return new Explore(name, Float.NaN, avoidSpawn); }
         public boolean trigger(Brain br) { return true; }
 
+        /** The floor nearest its own level there, as far as it can make out. */
+        private static int roomLevel(Brain br, int x, int z) {
+            int at = br.bot().getBlockY();
+            for (int d = 0; d <= 4; d++) {
+                for (int y : new int[]{at - d, at + d}) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (br.world().getBlockState(p).getCollisionShape(br.world(), p).isEmpty()
+                            && !br.world().getBlockState(p.down()).getCollisionShape(br.world(), p.down()).isEmpty()) return y;
+                }
+            }
+            return at;
+        }
+
         /** Tortoise, grace minute: a heading at least 90 degrees off the way to spawn, walked, never sprinted. */
         static Explore tortoise(Brain br) {
             Vec3d toSpawn = br.spawn().subtract(br.bot().getPos());
@@ -352,7 +359,10 @@ final class Errands {
             }
             if (to == null) {
                 double rad = Math.toRadians(heading + 90);
-                int x = MathHelper.floor(b.bot.getX() + Math.cos(rad) * 24), z = MathHelper.floor(b.bot.getZ() + Math.sin(rad) * 24);
+                // Deep in a cave or a stronghold it goes from room to room, on its own level, not for the surface overhead.
+                boolean deep = Know.underground(br);
+                double leg = deep ? 7 + br.random.nextInt(8) : 24;
+                int x = MathHelper.floor(b.bot.getX() + Math.cos(rad) * leg), z = MathHelper.floor(b.bot.getZ() + Math.sin(rad) * leg);
                 if (br.world().getWorldBorder().getDistanceInsideBorder(x, z) < 32) {
                     heading += 180F;
                     return RUNNING;
@@ -362,7 +372,8 @@ final class Errands {
                     heading += 120F + br.random.nextFloat() * 120F;
                     return RUNNING;
                 }
-                to = new BlockPos(x, br.world().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                int y = br.world().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+                to = new BlockPos(x, deep ? roomLevel(br, x, z) : y, z);
             }
             Body.Walk w = b.walkTo(to, 2.0);
             if (w == Body.Walk.WALKING) return RUNNING;

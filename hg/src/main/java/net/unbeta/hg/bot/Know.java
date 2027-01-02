@@ -547,13 +547,16 @@ final class Know {
             Body b = br.body;
             if (b.has(s -> s.getItem() instanceof BoatItem) || !b.has(Moves::pick)) return false;
             if (b.count(Moves::planks) + b.count(Moves::log) * 4 < 9 || !Moves.tableAt(br, 8)) return false;
-            if (br.notebook.all(Notebook.Kind.WATER).size() < 4 && br.swimTicks == 0) return false;
-            because = "plenty of water about: a boat beats swimming";
+            // Only once it has had a long swim, and not straight after losing one.
+            if (br.now() - br.longSwimAt > 1200 || br.now() - br.boatMadeAt < 4800) return false;
+            because = "that was a long swim: a boat beats swimming";
             return true;
         }
 
         public Outcome tick(Brain br) {
-            return Needs.craft(br, craft);
+            Outcome o = Needs.craft(br, craft);
+            if (o == DONE) br.boatMadeAt = br.now();
+            return o;
         }
     }
 
@@ -624,7 +627,8 @@ final class Know {
                     return RUNNING;
                 }
                 default -> {  // take the boat back
-                    if (boat == null || boat.isRemoved()) return DONE;
+                    if (boat == null) return DONE;
+                    if (boat.isRemoved()) return b.has(s -> s.getItem() instanceof BoatItem) ? DONE : Needs.collect(br, boat.getBlockPos());
                     if (++t > 100) {
                         boat.discard();
                         bot.getInventory().offerOrDrop(new ItemStack(Items.OAK_BOAT));
@@ -662,12 +666,14 @@ final class Know {
         static boolean wantsOre(Brain br) {
             Body b = br.body;
             if (!b.has(Moves::pick)) return false;
-            if (ironPick(b)) return b.count(Items.IRON_INGOT) + b.count(Items.RAW_IRON) < 6 || b.count(Items.DIAMOND) < 3;
-            return true;
+            Kit.Iron use = Kit.nextIron(br);
+            if (use != null && Kit.iron(b) < Math.max(8, use.cost)) return true;
+            // Past that, only for a diamond sword.
+            return Kit.wantsDiamonds(br);
         }
 
         static boolean usefulOreNear(Brain br, int r) {
-            return br.notebook.nearest(Notebook.Kind.ORE, br.bot().getBlockPos(), r, m -> Needs.Ore.worth(m) <= 2) != null;
+            return br.notebook.nearest(Notebook.Kind.ORE, br.bot().getBlockPos(), r, m -> Needs.Ore.worth(br, m) <= 2) != null;
         }
 
         public boolean trigger(Brain br) {
@@ -679,6 +685,9 @@ final class Know {
                 for (Notebook.Mark m : br.notebook.all(k)) {
                     double d = Math.sqrt(m.pos.getSquaredDistance(me));
                     if (d > 64 || d < 3) continue;
+                    // The old railway in the open leads to no ore: only a line that runs underground does.
+                    if (k == Notebook.Kind.RAIL && m.pos.getY() > 56) continue;
+                    if (br.notebook.delved.stream().anyMatch(p -> p.getSquaredDistance(m.pos) < 64)) continue;
                     double score = m.pos.getY() * 1.5 + d * 0.5 - (k == Notebook.Kind.RAIL ? 24 : 0);
                     if (score < bestScore) {
                         bestScore = score;
@@ -688,7 +697,8 @@ final class Know {
             }
             if (best == null) return false;
             way = best;
-            because = "no ore in sight: down to the " + best.kind.label + " at " + best.pos.toShortString();
+            Kit.Iron use = Kit.nextIron(br);
+            because = "after " + (use == null ? "diamonds for a sword" : "iron for " + use.label) + ": down to the " + best.kind.label + " at " + best.pos.toShortString();
             return true;
         }
 
@@ -702,6 +712,8 @@ final class Know {
             Body.Walk w = b.walkTo(way.pos, 2.0);
             if (w == Body.Walk.WALKING) return RUNNING;
             br.notebook.forget(way.kind, way.pos);
+            br.notebook.delved.addLast(way.pos);
+            if (br.notebook.delved.size() > 24) br.notebook.delved.pollFirst();
             if (w == Body.Walk.FAILED) return FAILED;
             scan = 40;
             return RUNNING;

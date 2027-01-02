@@ -64,28 +64,38 @@ final class Keeping {
     /** Its keep list, in order. Empty for the wild cards, who choose differently. */
     static List<Entry> list(Traits.Keep k) {
         return switch (k) {
-            case WOODSMAN -> List.of(of(Items.WOODEN_SWORD), of(Items.WOODEN_AXE), of("unbeta:wood_bucket"), best("planks", Moves::planks, Items.OAK_PLANKS));
+            case WOODSMAN -> List.of(of(Items.WOODEN_SWORD), of(Items.WOODEN_AXE), of(Items.SHIELD), best("planks", Moves::planks, Items.OAK_PLANKS));
             case FLETCHER -> List.of(of(Items.ARROW), of("unbeta:heavens_arrow"), of(Items.BOW));
-            case IRONCLAD -> List.of(of(Items.IRON_SWORD), of(Items.IRON_CHESTPLATE), of(Items.IRON_PICKAXE), of(Items.BUCKET));
-            case COPPERHEAD -> List.of(of("unbeta:copper_bucket"), of(Items.ARROW), of("unbeta:copper_wire"));
+            case IRONCLAD -> List.of(of(Items.IRON_CHESTPLATE), of(Items.IRON_SWORD), of(Items.SHIELD), of(Items.IRON_LEGGINGS));
+            case COPPERHEAD -> List.of(of("unbeta:copper_chainmail_chestplate"), of("unbeta:copper_bucket"), of("unbeta:copper_chainmail_leggings"), of(Items.ARROW));
             case GILDED -> List.of(of(Items.GOLDEN_SWORD), of(Items.GOLDEN_PICKAXE), of(Items.GOLDEN_APPLE), of(Items.GOLDEN_CHESTPLATE));
             case SURVIVOR -> List.of(best("a wood tool", s -> Moves.id(s).getPath().startsWith("wooden_"), Items.WOODEN_PICKAXE),
                     best("planks", Moves::planks, Items.OAK_PLANKS), best("food", Moves::food, Items.BREAD));
             case LIGHTENER -> List.of(of("unbeta:torch"), of("unbeta:jack_o_lantern"), of("unbeta:glowsand"), of(Items.FLINT_AND_STEEL));
-            case MEDIC -> List.of(of(Items.GOLDEN_APPLE), of(Items.MILK_BUCKET), best("cooked food", Keeping::cookedFood, Items.COOKED_BEEF));
+            case MEDIC -> List.of(of(Items.GOLDEN_APPLE), of("unbeta:blood_totem"), of(Items.MILK_BUCKET), best("cooked food", Keeping::cookedFood, Items.COOKED_BEEF));
             case GLUTTON -> List.of(best("cooked food", Keeping::cookedFood, Items.COOKED_BEEF), best("food", Moves::food, Items.BREAD));
-            case BULWARK -> List.of(best("a chestplate", s -> Moves.id(s).getPath().endsWith("_chestplate"), Items.LEATHER_CHESTPLATE),
+            case BULWARK -> List.of(of(Items.SHIELD), best("a chestplate", s -> Moves.id(s).getPath().endsWith("_chestplate"), Items.LEATHER_CHESTPLATE),
                     best("leggings", s -> Moves.id(s).getPath().endsWith("_leggings"), Items.LEATHER_LEGGINGS),
                     best("a helmet", s -> Moves.id(s).getPath().endsWith("_helmet"), Items.LEATHER_HELMET),
                     best("boots", s -> Moves.id(s).getPath().endsWith("_boots"), Items.LEATHER_BOOTS));
             case DUELIST -> List.of(best("its best sword", s -> s.getItem() instanceof net.minecraft.item.SwordItem, Items.WOODEN_SWORD), of(Items.BOW), of(Items.ARROW));
             case BUILDER -> List.of(of(Items.COBBLESTONE), best("planks", Moves::planks, Items.OAK_PLANKS), of(Items.LADDER), of(Items.OAK_DOOR));
             case HOMESTEADER -> List.of(best("a bed", s -> s.getItem() instanceof BedItem, Items.RED_BED), of(Items.CHEST), of(Items.CRAFTING_TABLE));
-            case BUCKETEER -> List.of(best("a water bucket", Moves::waterBucket, Items.WATER_BUCKET), best("a lava bucket", Moves::lavaBucket, Items.LAVA_BUCKET));
-            case SPELUNKER -> List.of(best("its best pick", Moves::pick, Items.WOODEN_PICKAXE), of("unbeta:torch"));
+            case BUCKETEER -> List.of(best("a water bucket", Moves::waterBucket, Items.WATER_BUCKET), best("a lava bucket", Moves::lavaBucket, Items.LAVA_BUCKET), of(Items.BUCKET));
+            case SPELUNKER -> List.of(best("a legendary", Keeping::legendary, Items.WOODEN_PICKAXE), best("its best pick", Moves::pick, Items.WOODEN_PICKAXE), of("unbeta:torch"));
             case PEARL_DIVER -> List.of(of("unbeta:unbeta_pearl"));
-            case BOMBER -> List.of(of(Items.TNT), of(Items.FLINT_AND_STEEL));
+            case BOMBER -> List.of(of(Items.TNT), of(Items.FLINT_AND_STEEL), of(Items.GUNPOWDER));
+            case ELECTRICIAN -> List.of(of("unbeta:taser"), of(Items.REDSTONE), of("unbeta:copper_wire"), best("a sword", s -> s.getItem() instanceof net.minecraft.item.SwordItem, Items.WOODEN_SWORD));
             default -> List.of();
+        };
+    }
+
+    /** The prize of a stronghold's vault. */
+    static boolean legendary(ItemStack s) {
+        Identifier id = Moves.id(s);
+        return switch (id.getPath()) {
+            case "magnet", "enderspecs", "blood_totem", "cloud_boots", "hang_glider" -> true;
+            default -> id.getNamespace().equals("hookshot") || id.getPath().contains("hookshot") || id.getPath().contains("hang_glider") || id.getPath().contains("cloud_in");
         };
     }
 
@@ -98,7 +108,11 @@ final class Keeping {
 
     /** Material rank: wood 1, copper 2, iron 3, gold 3, diamond 5; other things 1; junk 0. */
     static double material(ItemStack s) {
+        if (s.isEmpty()) return 0;
+        if (legendary(s)) return 8;
         String p = Moves.id(s).getPath();
+        if (p.equals("taser") || p.equals("shield") || p.equals("lockey")) return 3;
+        if (p.startsWith("chainmail_")) return 2.5;
         if (p.startsWith("wooden_") || p.startsWith("wood_")) return 1;
         if (p.contains("copper")) return 2;
         if (p.startsWith("iron_") || p.equals("bucket")) return 3;
@@ -233,18 +247,20 @@ final class Keeping {
     /** What its Keep Method wants made next, in order (the gathering it steers toward). */
     static List<Entry> goals(Traits.Keep k) {
         return switch (k) {
-            case WOODSMAN -> List.of(of(Items.WOODEN_AXE), of(Items.WOODEN_SWORD), of("unbeta:wood_bucket"));
-            case FLETCHER, DUELIST -> List.of(of(Items.BOW), of(Items.ARROW));
-            case IRONCLAD -> List.of(of(Items.IRON_PICKAXE), of(Items.IRON_SWORD), of(Items.IRON_CHESTPLATE), of(Items.BUCKET));
-            case COPPERHEAD -> List.of(of("unbeta:copper_bucket"), of(Items.ARROW));
+            case WOODSMAN -> List.of(of(Items.WOODEN_AXE), of(Items.WOODEN_SWORD), of(Items.SHIELD));
+            case FLETCHER -> List.of(of(Items.BOW), of(Items.ARROW));
+            case DUELIST -> List.of(best("an iron sword", s -> s.isOf(Items.IRON_SWORD) || s.isOf(Items.DIAMOND_SWORD), Items.IRON_SWORD), of(Items.DIAMOND_SWORD));
+            case IRONCLAD -> List.of(of(Items.IRON_CHESTPLATE), of(Items.IRON_SWORD), of(Items.IRON_LEGGINGS), of(Items.IRON_HELMET), of(Items.IRON_BOOTS));
+            case COPPERHEAD -> List.of(of("unbeta:copper_chainmail_chestplate"), of("unbeta:copper_bucket"), of("unbeta:copper_chainmail_leggings"));
             case GILDED -> List.of(of(Items.GOLDEN_SWORD), of(Items.GOLDEN_PICKAXE), of(Items.GOLDEN_APPLE), of(Items.GOLDEN_CHESTPLATE));
             case LIGHTENER -> List.of(of("unbeta:torch"), of(Items.FLINT_AND_STEEL));
             case MEDIC -> List.of(of(Items.GOLDEN_APPLE), of(Items.BUCKET));
-            case BULWARK -> List.of(of(Items.IRON_CHESTPLATE), of(Items.IRON_LEGGINGS), of(Items.IRON_HELMET), of(Items.IRON_BOOTS));
+            case BULWARK -> List.of(of(Items.SHIELD), of(Items.IRON_CHESTPLATE), of(Items.IRON_LEGGINGS), of(Items.IRON_HELMET), of(Items.IRON_BOOTS));
             case BUILDER -> List.of(of(Items.LADDER), of(Items.OAK_DOOR));
             case HOMESTEADER -> List.of(best("a bed", s -> s.getItem() instanceof BedItem, Items.RED_BED), of(Items.CHEST));
-            case BUCKETEER -> List.of(of(Items.BUCKET), of("unbeta:copper_bucket"));
-            case SPELUNKER -> List.of(of(Items.IRON_PICKAXE), of("unbeta:torch"));
+            case BUCKETEER -> List.of(best("bucket", s -> s.isOf(Items.BUCKET) || s.isOf(Items.LAVA_BUCKET) || s.isOf(Items.WATER_BUCKET), Items.BUCKET));
+            case ELECTRICIAN -> List.of(best("a taser", s -> s.isOf(item("unbeta:taser")), item("unbeta:taser")));
+            case SPELUNKER -> List.of(of("unbeta:torch"), of(Items.IRON_PICKAXE));
             case BOMBER -> List.of(of(Items.TNT), of(Items.FLINT_AND_STEEL));
             default -> List.of();
         };
@@ -264,7 +280,7 @@ final class Keeping {
             if (br.now() % 100 >= BotConfig.get().thinkTicks) return false;   // recipes are costly: every 5 s
             Body b = br.body;
             for (Entry e : goals(br.traits().keep())) {
-                if (b.has(e.is())) continue;
+                if (b.has(e.is()) || e.is().test(b.bot.getOffHandStack()) || worn(b, e)) continue;
                 want = e;
                 if (Crafting.plan(b.bot, e.is(), Moves.tableAt(br, 8)) != null) {
                     because = "my Keep Method wants " + e.label() + ", and I can make it";
@@ -279,10 +295,16 @@ final class Keeping {
             return false;
         }
 
+        private static boolean worn(Body b, Entry e) {
+            for (ItemStack s : b.bot.getArmorItems()) if (!s.isEmpty() && e.is().test(s)) return true;
+            return false;
+        }
+
         /** Where the makings are: ore of the right metal, trees, gravel for flint, sheep for wool, chickens for feathers. */
         private boolean findNeed(Brain br, String label) {
             BlockPos at = br.bot().getBlockPos();
-            String metal = label.contains("iron") || label.equals("bucket") ? "Iron" : label.contains("gold") ? "Gold"
+            String metal = label.contains("diamond") ? "Diamond" : label.contains("taser") ? taserNeeds(br)
+                    : label.contains("iron") || label.equals("bucket") || label.contains("shield") ? "Iron" : label.contains("gold") ? "Gold"
                     : label.contains("copper") ? "Copper" : label.contains("torch") ? "Coal" : null;
             if (label.contains("flint and steel")) metal = br.body.count(Items.IRON_INGOT) == 0 ? "Iron" : null;
             if (metal != null) {
@@ -304,6 +326,13 @@ final class Keeping {
                 return mark != null;
             }
             return false;
+        }
+
+        /** A Taser is copper wire, redstone and a stick: whichever of the first two it's short of. */
+        private static String taserNeeds(Brain br) {
+            boolean copper = br.body.has(s -> Moves.id(s).getPath().startsWith("copper_") || s.isOf(Items.RAW_COPPER));
+            if (!copper) return "Copper";
+            return br.body.count(Items.REDSTONE) == 0 ? "Redstone" : null;
         }
 
         private boolean findPrey(Brain br, EntityType<?> type) {

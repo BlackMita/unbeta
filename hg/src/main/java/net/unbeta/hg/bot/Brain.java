@@ -34,6 +34,13 @@ public final class Brain {
     public final Notebook notebook = new Notebook();
     public final Senses senses;
     final Random random = new Random();
+    /** What it knows about Unbeta, or has found out. */
+    final Lore lore;
+    /** What its iron is for, once it has thought about it (Kit). */
+    List<Kit.Iron> ironPlan;
+    private Boolean holdNerve;
+    /** Infected, and has put its things away already. */
+    boolean stashedSick;
 
     private Reaction current;
     private final Deque<Reaction> queue = new ArrayDeque<>();
@@ -65,6 +72,8 @@ public final class Brain {
     private final Deque<Hearing.Sound> sounds = new ArrayDeque<>();
     /** Ticks it has been swimming (no ground under it): long swims call for a boat. */
     int swimTicks;
+    /** When it last swam a long way, and last made a boat. */
+    long longSwimAt = -10000, boatMadeAt = -10000;
     /** Ticks spent digging staircases and tunnels this round (there's a budget). */
     int excavated;
     /** Times monsters have killed it at night (from then on it hides at night). */
@@ -107,8 +116,8 @@ public final class Brain {
     long lastCraftAt;
     /** When each job last finished well, the last few times (to catch it doing the same job over and over). */
     private final Map<String, java.util.ArrayDeque<Long>> doneAt = new HashMap<>();
-    /** Jobs that are meant to come round again and again: chopping, planks, foraging, picking things up. */
-    private static final java.util.Set<String> REPEATABLE = java.util.Set.of("N1", "N2", "N7", "O1");
+    /** Jobs that are meant to come round again and again: chopping, planks, packing up its table, mining, going down caves, foraging, picking things up. */
+    private static final java.util.Set<String> REPEATABLE = java.util.Set.of("N1", "N2", "N3b", "N5", "N7", "N9", "N11", "N29", "O1");
 
     /** Its body found no way to anywhere from where it stands (set mid-walk, dealt with at the next tick). */
     boolean boxedIn;
@@ -128,7 +137,39 @@ public final class Brain {
 
     Brain(Body body) {
         this.body = body;
+        this.lore = new Lore(this);
         this.senses = new Senses(this);
+    }
+
+    Reaction current() {
+        return current;
+    }
+
+    /** Whether strongholds are worth the risk to it: some go for them, some don't. Its own opinion, made up once. */
+    boolean boldEnoughForHolds() {
+        if (holdNerve == null) {
+            double chance = switch (win()) {
+                case LOWER -> 0.9;
+                case MIDDLING -> 0.45;
+                case HIGHER -> 0.65;
+            };
+            if (traits().keep() == Traits.Keep.SPELUNKER || traits().keep() == Traits.Keep.PACK_RAT) chance = 1.0;
+            holdNerve = random.nextDouble() < chance;
+        }
+        return holdNerve;
+    }
+
+    private long nextProspect, prospectUntil;
+
+    /** Off looking for iron? Thought about every few minutes: some go, for three minutes or so. */
+    boolean prospecting() {
+        long now = now();
+        if (now < prospectUntil) return Kit.iron(body) == 0;
+        if (now < nextProspect) return false;
+        nextProspect = now + 4800 + random.nextInt(2400);
+        if (!body.has(Moves::pick) || Kit.iron(body) > 0 || Kit.nextIron(this) == null || random.nextInt(2) == 0) return false;
+        prospectUntil = now + 3600;
+        return true;
     }
 
     public DummyPlayer bot() {
@@ -170,9 +211,18 @@ public final class Brain {
         }
         sleptFor = 0;
         lastThought = now;
+        lore.feel();
+        if (lore.helpless()) {
+            // Stunned, or inside an Unlike Like: it can't do a thing, and knows it.
+            if (current != null) finish(current, Reaction.Outcome.FAILED, "can't move");
+            body.stopMoving();
+            watch.forget();
+            return;
+        }
         if (bot.isOnGround() && !bot.isInLava() && !bot.isTouchingWater()) lastSafe = bot.getBlockPos();
         if (bot.isOnGround()) fallRolled = false;
         swimTicks = bot.isTouchingWater() && !bot.isOnGround() && !bot.hasVehicle() ? swimTicks + 1 : 0;
+        if (swimTicks >= 60) longSwimAt = now;
 
         Round.Phase phase = Round.phase();
         boolean out = Round.isOut(bot);
@@ -276,7 +326,11 @@ public final class Brain {
         } finally {
             body.quiet = false;
         }
-        if (playing) lightReflexes();
+        if (Wary.mindingBees(this)) bot.setSprinting(false);
+        if (playing) {
+            lightReflexes();
+            Kit.habits(this, current != null && (current.eyesBusy() || current.tier.ordinal() >= Reaction.Tier.COMBAT.ordinal()));
+        }
         // Nothing pointed its eyes this tick: it looks about, as people do.
         if (!bot.hasVehicle() && body.gaze.commandedAge != bot.age
                 && Math.abs(bot.forwardSpeed) < 0.05F && Math.abs(bot.sidewaysSpeed) < 0.05F) body.gaze.idle(this);
@@ -339,7 +393,7 @@ public final class Brain {
         BotConfig cfg = BotConfig.get();
         boolean crafting = current != null && current.tags.contains(Reaction.Tag.CRAFTING);
         boolean excused = !playing || bot.isSleeping() || bot.hasVehicle() || now - respawnedAt < 100
-                || (current != null && current.tags.contains(Reaction.Tag.HIDING));
+                || (current != null && current.lyingLow());
         Watch.Tell tell = watch.sample(bot.getX(), bot.getY(), bot.getZ(), body.wantsToMove(), signature(), excused,
                 crafting ? cfg.frozenCraftingTicks : cfg.frozenTicks);
         if (tell == null) return;
@@ -439,7 +493,9 @@ public final class Brain {
             interrupted(current, now);
             finish(current, Reaction.Outcome.FAILED, "interrupted by " + pick.label());
             begin(pick, now);
-        } else if (!before.contains(pick.id)) {
+        } else if (!before.contains(pick.id) && !current.committed() && (pick.tier.ordinal() > Reaction.Tier.NEED.ordinal()
+                || Catalogue.rank(pick) < Catalogue.rank(current))) {
+            // (Nobody drops a job half done for one that matters less.)
             // Same tier, newly true.
             if (win() == Traits.Win.MIDDLING && pick.tier != Reaction.Tier.SURVIVAL) {
                 enqueue(pick);
@@ -502,6 +558,7 @@ public final class Brain {
 
     private void finish(Reaction r, Reaction.Outcome how, String why) {
         r.stopped(this);
+        Kit.lowerShield(body);
         body.stopMoving();
         body.stopBreaking();
         bot().setSneaking(false);
@@ -516,7 +573,8 @@ public final class Brain {
             // Each time running it gives up on the same thing, it leaves it longer: 15 s, 30 s, 1 min, 2 min.
             int streak = Math.min(4, failStreak.merge(r.id, 1, Integer::sum));
             cd = (long) cfg.failCooldownTicks << (streak - 1);
-            if (r.tier == Reaction.Tier.SURVIVAL) cd = streak >= 3 || why != null ? 100 : 20;
+            // (Looking for food and finding none can wait a little; a fire can't.)
+            if (r.tier == Reaction.Tier.SURVIVAL && !r.id.equals("S6") && !r.id.equals("S7")) cd = streak >= 3 || why != null ? 100 : 20;
         } else {
             cd = how == Reaction.Outcome.FAILED ? cfg.failCooldownTicks : cfg.doneCooldownTicks;
             if (how == Reaction.Outcome.DONE && why == null) failStreak.remove(r.id);
@@ -743,8 +801,12 @@ public final class Brain {
 
     // ------------------------------------------------------------------ what it shows
 
-    private void record(String line) {
+    /** -Dunbeta.botlog=true: everything every bot decides goes in the server log too (for testing). */
+    private static final boolean LOG = Boolean.getBoolean("unbeta.botlog");
+
+    void record(String line) {
         long t = now() / 20;
+        if (LOG) net.unbeta.hg.UnbetaHG.LOG.info("BOT {} ({}): {}", bot().getName().getString(), body.hands.grade, line);
         history.add(String.format("[%d:%02d] %s", (t / 60) % 1000, t % 60, line));
         while (history.size() > 20) history.remove(0);
     }
@@ -775,6 +837,9 @@ public final class Brain {
                 body.hands.aimError, body.hands.react, body.hands.footwork * 100, body.hands.hopper ? ", a hopper" : "",
                 Math.round(watch.stillShare() * 100)));
         out.add("Now: " + doing() + (current != null && !current.because.isEmpty() ? " - because " + current.because : ""));
+        out.add(lore.summary());
+        Kit.Iron iron = Kit.nextIron(this);
+        out.add(iron == null ? "Has all the iron it wanted." : "Its next iron is for " + iron.label + ".");
         if (!queue.isEmpty()) {
             StringBuilder q = new StringBuilder("Queued:");
             for (Reaction r : queue) q.append(' ').append(r.label()).append(';');

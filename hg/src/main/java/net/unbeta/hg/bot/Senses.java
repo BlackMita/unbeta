@@ -86,6 +86,8 @@ public final class Senses {
 
         // Living things, items and projectiles in the cone, in sight.
         double range = cfg.sightRange;
+        // Enderspecs: night vision.
+        boolean specs = bot.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD).isOf(net.unbeta.content.specs.Enderspecs.ITEM);
         Box box = bot.getBoundingBox().expand(range);
         List<Entity> candidates = world.getOtherEntities(bot, box, e -> e instanceof LivingEntity
                 || e instanceof ItemEntity || e instanceof ProjectileEntity || e instanceof net.minecraft.entity.ExperienceOrbEntity);
@@ -96,7 +98,7 @@ public final class Senses {
             Vec3d to = e.getEyePos().subtract(eye);
             double dist = to.length();
             double limit = range;
-            boolean dark = world.getLightLevel(e.getBlockPos()) <= 4 && !e.isOnFire();
+            boolean dark = world.getLightLevel(e.getBlockPos()) <= 4 && !e.isOnFire() && !specs;
             if (dark) limit = cfg.darkSightRange;
             if (!(e instanceof LivingEntity)) limit = Math.min(limit, 16);
             if (dist > limit) continue;
@@ -121,6 +123,7 @@ public final class Senses {
         inView.clear();
         inView.addAll(kept);
         for (Entity e : kept) if (e instanceof PlayerEntity p) notice(p, now);
+        brain.lore.watch();
 
         // Glance rays: blocks.
         int rays = Math.max(1, (int) Math.round(cfg.glanceRaysPerSecond * cfg.thinkTicks / 20.0));
@@ -145,8 +148,14 @@ public final class Senses {
             Notebook.Kind kind = classify(world, pos, state);
             BlockPos air = pos.offset(hit.getSide());
             // In the dark it can't make things out past a few blocks (lava and flames light themselves).
-            boolean seen = carriesLight || world.getLightLevel(air) > 2
+            boolean seen = carriesLight || specs || world.getLightLevel(air) > 2
                     || pos.getSquaredDistance(bot.getBlockPos()) <= cfg.darkGlanceRange * cfg.darkGlanceRange;
+            // A few marks are enough to know a stronghold by.
+            // (Stone bricks in the open, or by a rail, are only the old railway's.)
+            if (kind == Notebook.Kind.HOLD && !brain.notebook.has(kind, pos) && (!brain.lore.knows(Lore.Topic.STRONGHOLD)
+                    || !state.isOf(Blocks.OBSIDIAN) && (world.getLightLevel(net.minecraft.world.LightType.SKY, air) > 0
+                            || brain.notebook.nearest(Notebook.Kind.RAIL, pos, 24) != null)
+                    || brain.notebook.nearest(kind, pos, state.isOf(Blocks.OBSIDIAN) ? 2.5 : 5) != null)) kind = null;
             if (kind != null && (seen || kind == Notebook.Kind.LAVA || kind == Notebook.Kind.FLAME)) {
                 glimpses.add(new Glimpse(kind, pos.toImmutable(), describe(state)));
             }
@@ -155,6 +164,14 @@ public final class Senses {
                     && air.getY() < world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, air.getX(), air.getZ()) - 4
                     && brain.notebook.nearest(Notebook.Kind.CAVE, air, 6) == null) {
                 glimpses.add(new Glimpse(Notebook.Kind.CAVE, air.toImmutable(), "cave"));
+            }
+        }
+        // Doors and beds among mossy, cobwebbed stones: to those who know, that's no ordinary village.
+        if (brain.lore.knows(Lore.Topic.STRONGHOLD)) {
+            for (Glimpse g : List.copyOf(glimpses)) {
+                if (g.kind != Notebook.Kind.PLACED || brain.notebook.nearest(Notebook.Kind.HOLD, g.pos, 8) != null) continue;
+                if (brain.notebook.nearest(Notebook.Kind.COBBLE, g.pos, 16, m -> m.what.contains("Mossy")) == null) continue;
+                glimpses.add(new Glimpse(Notebook.Kind.HOLD, g.pos.up(3), "Haunted Village"));
             }
         }
         glimpses.sort(Comparator.comparingDouble(g -> g.pos.getSquaredDistance(bot.getBlockPos())));
@@ -234,9 +251,12 @@ public final class Senses {
         if (isFlame(state)) return Notebook.Kind.FLAME;
         if (state.isOf(Blocks.FURNACE)) return Notebook.Kind.FURNACE;
         if (state.isOf(Blocks.CHEST) || state.isOf(Blocks.TRAPPED_CHEST) || state.isOf(Blocks.BARREL)) return Notebook.Kind.CHEST;
+        if (state.isOf(Blocks.STONE_BRICKS) || state.isOf(Blocks.CRACKED_STONE_BRICKS) || state.isOf(Blocks.MOSSY_STONE_BRICKS)
+                || state.isOf(Blocks.OBSIDIAN)) return Notebook.Kind.HOLD;
         Identifier id = Registries.BLOCK.getId(state.getBlock());
         if (id.getNamespace().equals("unbeta")) {
             if (id.getPath().equals("clambox")) return Notebook.Kind.CLAMBOX;
+            if (id.getPath().equals("burnt_chest")) return Notebook.Kind.CHEST;
             if (id.getPath().equals("obsidian_door")) return Notebook.Kind.DOOR;
         }
         if (state.isIn(BlockTags.DOORS) || state.isIn(BlockTags.BEDS) || state.isOf(Blocks.LADDER)) return Notebook.Kind.PLACED;

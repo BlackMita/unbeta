@@ -32,8 +32,8 @@ final class Fight {
         float theirs = Math.max(1F, Body.weaponDamage(held));
         if (held.getItem() instanceof BowItem) theirs = 4F;
         int hits = br.notebook.hits.getOrDefault(foe.getUuid(), 0);
+        // Nobody can see a health bar: a guess from the hits it has landed, for monsters as for players.
         double health = Math.max(2, 20 - hits * mine * 0.8);
-        if (!(foe instanceof PlayerEntity)) health = foe.getHealth();
         double them = theirs * health * (1 + foe.getArmor() / 20.0);
         // Its own opinion of itself comes into it: a Rookie fancies its chances more than it should.
         return me / Math.max(1, them) * b.hands.judgement;
@@ -130,6 +130,14 @@ final class Fight {
                 if (swing && b.bot.isOnGround()) swing = br.random.nextInt(3) == 0;  // waits for the fall sometimes
             }
         }
+        // Between swings, those who know how keep a shield up; it comes down for the blow.
+        boolean block = !swing && !br.lore.novice() && win != Traits.Win.LOWER && d < 4 && b.bot.getAttackCooldownProgress(0.5F) < 0.7F;
+        if (block) {
+            Kit.raiseShield(b);
+            if (b.bot.isUsingItem()) b.bot.forwardSpeed *= 0.3F;
+        } else {
+            Kit.lowerShield(b);
+        }
         if (!swing) return false;
         b.bot.swingHand(Hand.MAIN_HAND);
         if (br.random.nextDouble() < miss * h.miss / skill) return false;
@@ -144,7 +152,7 @@ final class Fight {
     // ------------------------------------------------------------------ the bow
 
     static boolean hasBow(Body b) {
-        return b.has(s -> s.getItem() instanceof BowItem) && b.has(s -> s.isOf(Items.ARROW) || Moves.id(s).getPath().equals("heavens_arrow"));
+        return b.has(s -> s.getItem() instanceof BowItem) && b.has(s -> s.isIn(net.minecraft.registry.tag.ItemTags.ARROWS) || Moves.id(s).getPath().equals("heavens_arrow"));
     }
 
     /** Draws, leads a moving target a little, and looses. Returns true each time an arrow flies. */

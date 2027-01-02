@@ -134,6 +134,11 @@ final class Moves {
         return false;
     }
 
+    /** A crafting table to hand, or the wood to put one down right here. */
+    static boolean canTable(Brain br) {
+        return tableAt(br, 16) || wood(br.body) >= 4;
+    }
+
     /** Animals worth hunting for food (never the zombie kinds). */
     static boolean prey(Entity e) {
         if (!(e instanceof LivingEntity le) || le.isDead() || le.isBaby()) return false;
@@ -344,40 +349,6 @@ final class Moves {
 
         void leave() {
             leaving = true;
-        }
-    }
-
-    // ------------------------------------------------------------------ pillaring up
-
-    /** Jumps and places a block under itself, n times. */
-    static final class Pillar {
-        private final int height;
-        private int placed;
-        private double from;
-        private int tries;
-
-        Pillar(int height) {
-            this.height = height;
-        }
-
-        boolean done() {
-            return placed >= height;
-        }
-
-        Reaction.Outcome tick(Brain br) {
-            Body b = br.body;
-            if (done()) return Reaction.Outcome.DONE;
-            if (!b.hold(Moves::buildingBlock) || ++tries > 200) return Reaction.Outcome.FAILED;
-            b.stopMoving();
-            b.lookDown();
-            if (b.bot.isOnGround()) {
-                from = b.bot.getY();
-                b.bot.setJumping(true);
-                return Reaction.Outcome.RUNNING;
-            }
-            b.bot.setJumping(false);
-            if (b.bot.getY() > from + 1.0 && b.placeAt(BlockPos.ofFloored(b.bot.getX(), from, b.bot.getZ()))) placed++;
-            return Reaction.Outcome.RUNNING;
         }
     }
 

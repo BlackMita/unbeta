@@ -410,37 +410,46 @@ final class Combat {
         }
     }
 
-    // ------------------------------------------------------------------ C10 pillar up
+    // ------------------------------------------------------------------ C10 wall them off
 
-    static final class PillarUp extends Reaction {
-        PillarUp() { super("C10", "Pillar up", COMBAT, 8, true, HIDING); }
-        public Reaction fresh() { return new PillarUp(); }
+    /** Losing, with blocks on it: two of them between it and them, then away. (Unbeta won't let anyone pillar up.) */
+    static final class WallOff extends Reaction {
+        WallOff() { super("C10", "Wall them off", COMBAT, 5, true, FEARFUL); }
+        public Reaction fresh() { return new WallOff(); }
 
         private LivingEntity foe;
-        private final Moves.Pillar pillar = new Moves.Pillar(3);
+        private net.minecraft.util.math.Direction side;
+        private int placed, t;
+
+        public boolean committed() {
+            return placed < 2 && t < 16;
+        }
 
         public boolean trigger(Brain br) {
-            if (br.body.count(Moves::buildingBlock) < 3) return false;
+            if (br.body.count(Moves::buildingBlock) < 2) return false;
             LivingEntity a = br.bot().getAttacker();
-            if (!(a instanceof PlayerEntity) || br.bot().age - br.bot().getLastAttackedTime() > 40 || a.distanceTo(br.bot()) > 5) return false;
-            if (br.traits().keep() != Traits.Keep.BUILDER && Fight.winning(br, a)) return false;
+            if (!(a instanceof PlayerEntity) || br.bot().age - br.bot().getLastAttackedTime() > 40 || a.distanceTo(br.bot()) > 6) return false;
+            if (br.traits().keep() != Traits.Keep.BUILDER && (br.lore.novice() || Fight.winning(br, a))) return false;
             foe = a;
-            because = "losing to " + a.getName().getString() + ": up a pillar";
+            because = "losing to " + a.getName().getString() + ": blocks between us";
             return true;
         }
 
         public Outcome tick(Brain br) {
-            if (!pillar.done()) {
-                if (pillar.tick(br) == FAILED) return FAILED;
+            Body b = br.body;
+            if (side == null) {
+                Vec3d to = foe.getPos().subtract(b.bot.getPos());
+                side = net.minecraft.util.math.Direction.getFacing(to.x, 0, to.z);
+            }
+            if (placed < 2 && t++ < 16 && b.hold(Moves::buildingBlock)) {
+                b.stopMoving();
+                if (t % 4 == 0) {
+                    BlockPos at = b.bot.getBlockPos().offset(side).up(placed);
+                    if (!br.world().getBlockState(at).isReplaceable() || b.placeAt(at)) placed++;
+                }
                 return RUNNING;
             }
-            br.body.stopMoving();
-            br.body.lookAt(foe.getEyePos());
-            if (br.bot().distanceTo(foe) < 3.5 && br.bot().getAttackCooldownProgress(0.5F) > 0.9F) {
-                br.body.holdBestWeapon();
-                br.bot().attack(foe);
-                br.bot().swingHand(net.minecraft.util.Hand.MAIN_HAND);
-            }
+            b.flee(foe.getPos());
             return RUNNING;
         }
     }

@@ -8,6 +8,8 @@ import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
+import net.unbeta.content.lockey.LockeyInventories;
+import net.unbeta.content.lockey.LockeyItem;
 import net.minecraft.util.math.Vec3d;
 
 import static net.unbeta.hg.bot.Reaction.Outcome.DONE;
@@ -109,9 +111,22 @@ final class Opportunity {
         private int t;
 
         public boolean trigger(Brain br) {
-            if (br.traits().play() == Traits.Play.HOG || !Moves.emptySlot(br.body)) return false;
+            return br.traits().play() != Traits.Play.HOG && find(br, 32);
+        }
+
+        /** One particular chest it knows of (its vault, say). */
+        static Chest at(Brain br, BlockPos pos) {
+            br.notebook.note(Notebook.Kind.CHEST, pos, br.now(), "locked chest", br.bot().getBlockPos());
+            Chest c = new Chest();
+            c.chest = br.notebook.nearest(Notebook.Kind.CHEST, pos, 0.5);
+            return c.chest == null ? null : c;
+        }
+
+        /** The nearest chest it hasn't been through yet. */
+        boolean find(Brain br, double range) {
+            if (!Moves.emptySlot(br.body)) return false;
             BlockPos at = br.bot().getBlockPos();
-            chest = br.notebook.nearest(Notebook.Kind.CHEST, at, 32, m -> !br.notebook.opened.contains(m.pos)
+            chest = br.notebook.nearest(Notebook.Kind.CHEST, at, range, m -> !br.notebook.opened.contains(m.pos)
                     && !m.what.startsWith("my") && br.notebook.nearest(Notebook.Kind.DANGER, m.pos, 3) == null);
             if (chest == null) return false;
             because = "a chest at " + chest.pos.toShortString();
@@ -126,7 +141,27 @@ final class Opportunity {
             b.lookAt(Vec3d.ofCenter(chest.pos));
             if (t++ == 0) {
                 br.notebook.opened.add(chest.pos);
+                boolean locked = br.world().getBlockEntity(chest.pos) instanceof Inventory i && LockeyInventories.isLocked(i);
+                if (locked && Holds.hasKey(br)) {
+                    for (int k = 0; k < 36 && LockeyInventories.isLocked((Inventory) br.world().getBlockEntity(chest.pos)); k++) {
+                        if (!LockeyItem.isLockey(b.bot.getInventory().getStack(k))) continue;
+                        b.holdSlot(k);
+                        b.useOn(chest.pos);
+                    }
+                }
+                b.holdPlain();       // (a key in hand would lock it)
                 b.useOn(chest.pos);
+                if (br.world().getBlockEntity(chest.pos) instanceof Inventory i && LockeyInventories.isLocked(i)) {
+                    // It won't open, and says in chat where its key is, if anyone knows.
+                    br.lore.learn(Lore.Topic.STRONGHOLD, "found a chest that wants a key");
+                    br.notebook.vault = chest.pos;
+                    br.record("it's locked");
+                    java.util.UUID owner = net.unbeta.content.lockey.LockeyState.chestLockedBy(br.world(), chest.pos);
+                    BlockPos key = owner == null ? null : net.unbeta.content.lockey.LockeyLocator.find(br.world(), owner);
+                    if (key != null && !br.notebook.opened.contains(key)) br.notebook.note(Notebook.Kind.CHEST, key, br.now(), "chest with a key in it", key);
+                    br.chat(br.pickLine("its locked", "locked", "who has the key"));
+                    return FAILED;
+                }
                 return RUNNING;
             }
             if (t < 20 + br.random.nextInt(20)) return RUNNING;     // looks through it for 1 to 2 s

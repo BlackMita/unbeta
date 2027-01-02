@@ -67,6 +67,16 @@ public abstract class Reaction {
         return tags.contains(Tag.GATHERING) || tags.contains(Tag.CRAFTING) || tags.contains(Tag.AGGRESSIVE);
     }
 
+    /** Lying low: standing still is the whole idea (the watchdog leaves it be). */
+    public boolean lyingLow() {
+        return tags.contains(Tag.HIDING);
+    }
+
+    /** In the middle of something it won't be talked out of by anything but a worse danger. */
+    public boolean committed() {
+        return false;
+    }
+
     public String label() {
         return id + " " + name;
     }

@@ -178,8 +178,9 @@ final class Needs {
         private Orders.Craft c;
 
         public boolean trigger(Brain br) {
-            if (br.body.count(Moves::planks) < 4 || Moves.tableAt(br, 16)) return false;
-            because = "4 planks and no crafting table";
+            // Only to make something with: its first tools need one, and later jobs put one down themselves.
+            if (br.body.has(Moves::pick) || br.body.count(Moves::planks) < 4 || Moves.wood(br.body) < 9 || Moves.tableAt(br, 16)) return false;
+            because = "wood enough for a table and my first tools";
             return true;
         }
 
@@ -210,12 +211,14 @@ final class Needs {
 
         private BlockPos table;
         private boolean broken;
-        private int waited;
+        private int waited, spent;
 
         public boolean trigger(Brain br) {
             Body b = br.body;
+            // Not while it's busy: only between jobs, and not with a furnace still to make here.
+            if (br.current() != null || b.count(Items.COBBLESTONE) >= 8 && !Moves.furnaceAt(br, 32)) return false;
             if (b.myTables.isEmpty() || b.has(s -> s.isOf(Items.CRAFTING_TABLE))) return false;
-            if (br.now() - br.lastCraftAt < 300 || br.nearestFoe(16) != null) return false;
+            if (br.now() - br.lastCraftAt < 60 || !b.has(Moves::pick) || br.nearestFoe(16) != null) return false;
             BlockPos at = br.bot().getBlockPos();
             table = null;
             double best = 49;
@@ -239,6 +242,10 @@ final class Needs {
         public Outcome tick(Brain br) {
             Body b = br.body;
             if (b.has(s -> s.isOf(Items.CRAFTING_TABLE))) return DONE;
+            if (++spent > 160) {
+                b.myTables.remove(table);             // more trouble than it's worth: it leaves it
+                return FAILED;
+            }
             if (!broken) {
                 if (!br.world().getBlockState(table).isOf(Blocks.CRAFTING_TABLE)) {
                     b.myTables.remove(table);
@@ -313,17 +320,31 @@ final class Needs {
     }
 
     static final class IronTools extends Tools {
-        IronTools() { super("N6", "Iron tools"); }
+        IronTools() { super("N6", "Make something of iron"); }
         public Reaction fresh() { return new IronTools(); }
 
+        private Item next;
+        private Kit.Iron purpose;
+
         List<Item> wants(Brain br) {
-            return List.of(Items.IRON_PICKAXE, Items.IRON_SWORD);
+            return List.of(next);
         }
 
+        /** The next thing its iron is for, if it has enough and it's a thing made at a table. */
         public boolean trigger(Brain br) {
-            if (br.body.count(Items.IRON_INGOT) < 3 || br.body.has(s -> s.isOf(Items.IRON_PICKAXE))) return false;
-            if (!Moves.tableAt(br, 16)) return false;
-            because = br.body.count(Items.IRON_INGOT) + " iron ingots: an iron pick";
+            int have = br.body.count(Items.IRON_INGOT);
+            if (have == 0 || !Moves.canTable(br)) return false;
+            purpose = Kit.nextIron(br);
+            if (purpose == null || have < purpose.cost) return false;
+            next = switch (purpose) {
+                case SWORD -> Items.IRON_SWORD;
+                case LAVA -> Items.BUCKET;
+                case SHIELD -> Items.SHIELD;
+                case PICK -> Items.IRON_PICKAXE;
+                case ARMOUR -> null;                 // N18 sees to it
+            };
+            if (next == null || Crafting.plan(br.bot(), next, Moves.tableAt(br, 16)) == null) return false;
+            because = have + " iron: " + purpose.label;
             return true;
         }
     }
@@ -394,7 +415,7 @@ final class Needs {
         private final Orders.Craft c = new Orders.Craft(Items.FURNACE);
 
         public boolean trigger(Brain br) {
-            if (br.body.count(Items.COBBLESTONE) < 8 || Moves.furnaceAt(br, 32) || !Moves.tableAt(br, 16)) return false;
+            if (br.body.count(Items.COBBLESTONE) < 8 || Moves.furnaceAt(br, 32) || !Moves.canTable(br)) return false;
             because = "8 cobblestone and no furnace";
             return true;
         }
@@ -413,10 +434,15 @@ final class Needs {
         private Notebook.Mark ore;
         private boolean leftover;
 
-        static int worth(Notebook.Mark m) {
+        /** What this ore is to this bot: 0 best, over 4 not worth stopping for. */
+        static int worth(Brain br, Notebook.Mark m) {
             String w = m.what.toLowerCase();
-            if (w.contains("diamond")) return 0;
-            if (w.contains("iron")) return 1;
+            boolean taser = br.traits().keep() == Traits.Keep.ELECTRICIAN && !Kit.chargedTaser(br.body);
+            if (w.contains("diamond")) return Kit.wantsDiamonds(br) ? 0 : 9;
+            if (taser && w.contains("redstone")) return 1;
+            if (taser && w.contains("copper")) return 1;
+            if (w.contains("redstone")) return br.body.has(s -> s.isOf(net.unbeta.content.taser.Taser.TASER)) ? 3 : 9;
+            if (w.contains("iron")) return Kit.nextIron(br) != null ? 1 : 4;
             if (w.contains("coal")) return 2;
             if (w.contains("gold")) return 3;
             if (w.contains("copper")) return 4;
@@ -428,13 +454,17 @@ final class Needs {
             BlockPos at = br.bot().getBlockPos();
             Notebook.Mark best = null;
             for (Notebook.Mark m : br.notebook.all(Notebook.Kind.ORE)) {
-                if (worth(m) > 4 || m.pos.getSquaredDistance(at) > 24 * 24) continue;
-                if (best == null || worth(m) < worth(best)
-                        || (worth(m) == worth(best) && m.pos.getSquaredDistance(at) < best.pos.getSquaredDistance(at))) best = m;
+                int w = worth(br, m);
+                // It'll go further for iron it has a use for.
+                double far = w <= 1 ? 40 : 24;
+                if (w > 4 || m.pos.getSquaredDistance(at) > far * far) continue;
+                if (best == null || w < worth(br, best)
+                        || (w == worth(br, best) && m.pos.getSquaredDistance(at) < best.pos.getSquaredDistance(at))) best = m;
             }
             if (best == null) return false;
             ore = best;
-            because = best.what + " at " + best.pos.toShortString();
+            Kit.Iron use = best.what.toLowerCase().contains("iron") ? Kit.nextIron(br) : null;
+            because = best.what + " at " + best.pos.toShortString() + (use == null ? best.what.toLowerCase().contains("diamond") ? ", for a diamond sword" : "" : ", for " + use.label);
             return true;
         }
 
@@ -780,10 +810,14 @@ final class Needs {
         Armour() { super("N18", "Make armour", NEED, 30, false, CRAFTING); }
         public Reaction fresh() { return new Armour(); }
 
+        private static Item copper(String piece) {
+            return Registries.ITEM.get(new Identifier("unbeta", "copper_chainmail_" + piece));
+        }
+
         private static final Item[][] SETS = {
-                {Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_HELMET, Items.DIAMOND_BOOTS},
                 {Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_HELMET, Items.IRON_BOOTS},
                 {Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_HELMET, Items.GOLDEN_BOOTS},
+                {copper("chestplate"), copper("leggings"), copper("helmet"), copper("boots")},
                 {Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_HELMET, Items.LEATHER_BOOTS}};
 
         private Item piece;
@@ -797,14 +831,17 @@ final class Needs {
             Body b = br.body;
             // Working out recipes is costly: only every 5 seconds.
             if (br.now() % 100 >= BotConfig.get().thinkTicks) return false;
-            int mats = b.count(Items.IRON_INGOT) + b.count(Items.GOLD_INGOT) + b.count(Items.DIAMOND) + b.count(Items.LEATHER);
-            if (mats < 4 || !Moves.tableAt(br, 16)) return false;
+            int mats = b.count(Items.IRON_INGOT) + b.count(Items.GOLD_INGOT) + b.count(Items.COPPER_INGOT) + b.count(Items.LEATHER);
+            if (mats < 4 || !Moves.canTable(br)) return false;
+            // Iron it's saving for something else stays saved, unless there's plenty.
+            boolean spendIron = Kit.nextIron(br) == Kit.Iron.ARMOUR || b.count(Items.IRON_INGOT) >= 11;
             for (Item[] set : SETS) {
+                if (set[0] == Items.IRON_CHESTPLATE && !spendIron) continue;
                 for (Item it : set) {
                     ArmorItem a = (ArmorItem) it;
                     EquipmentSlot slot = a.getSlotType();
                     if (protection(b.bot.getEquippedStack(slot)) >= a.getProtection()) continue;
-                    if (Crafting.plan(b.bot, it, true) == null) continue;
+                    if (Crafting.plan(b.bot, it, Moves.tableAt(br, 16)) == null) continue;
                     piece = it;
                     because = "I can make " + it.getName().getString();
                     return true;

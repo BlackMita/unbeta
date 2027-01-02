@@ -25,7 +25,7 @@ public record Traits(Win win, Keep keep, Play play) {
         GILDED("Gilded"), SURVIVOR("Survivor"), LIGHTENER("Lightener"), MEDIC("Medic"), GLUTTON("Glutton"),
         BULWARK("Bulwark"), DUELIST("Duelist"), BUILDER("Builder"), HOMESTEADER("Homesteader"),
         BUCKETEER("Bucketeer"), SPELUNKER("Spelunker"), PEARL_DIVER("Pearl Diver"), PACK_RAT("Pack Rat"),
-        COPYCAT("Copycat"), GAMBLER("Gambler"), BOMBER("Bomber"), BANKER("Banker");
+        COPYCAT("Copycat"), GAMBLER("Gambler"), BOMBER("Bomber"), BANKER("Banker"), ELECTRICIAN("Electrician");
         public final String title;
         Keep(String title) { this.title = title; }
     }
