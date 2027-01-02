@@ -374,6 +374,9 @@ public class TermiteEntity extends net.minecraft.entity.mob.SpiderEntity {
             if (this.chewing >= 60) {
                 world.setBlockBreakingInfo(t.getId(), this.wood, -1);
                 world.breakBlock(this.wood, false, t);
+                if (t.random.nextFloat() < net.unbeta.content.sawdust.Sawdust.FROM_TERMITE) {
+                    net.minecraft.block.Block.dropStack(world, this.wood, new ItemStack(net.unbeta.content.sawdust.Sawdust.ITEM));
+                }
                 Termites.forget(world, this.wood);
                 t.fed(1.0F / WOOD_PER_BINGE);
                 t.binge--;

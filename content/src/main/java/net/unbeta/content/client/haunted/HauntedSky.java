@@ -20,7 +20,7 @@ import net.unbeta.content.haunted.StalkerEntity;
 
 /**
  * What a Haunted Village does to the world as you come near: the sky goes red by day, maroon at dusk and dawn, and
- * pitch black at night, with no sun, moon, stars or clouds; its water turns maroon and its grass yellow, as if dead.
+ * pitch black at night, with no sun, moon, stars or clouds; its water turns maroon and its grass and leaves yellow, as if dead.
  */
 public final class HauntedSky {
 

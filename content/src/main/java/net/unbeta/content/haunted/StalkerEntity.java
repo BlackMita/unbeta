@@ -54,7 +54,7 @@ import java.util.UUID;
  * arm, a leg or its head. It wanders in and out of the houses, opening and closing the doors, at times keeping away from
  * the others; it stops and stares at a player, not moving again until they look away or are far off; it lies in a bed
  * for some minutes. And now and then it sprints at a player and takes hold of them (StalkerGrip). It never hurts anyone,
- * nor leaves the village. Struck, it is gone.
+ * nor leaves the village. Struck, it is gone. Very rarely one is seen elsewhere (StalkerSightings).
  */
 public class StalkerEntity extends PathAwareEntity {
 
@@ -92,6 +92,116 @@ public class StalkerEntity extends PathAwareEntity {
         return MobEntity.createMobAttributes()
                 .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.25)
                 .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 48);
+    }
+
+    // ------------------------------------------------------------------ one seen far from any village
+
+    private StalkerSightings.Kind sighting;
+    private ServerPlayerEntity seer;
+    private boolean seen;
+
+    /** It is here only to be seen by this player: it does nothing else it does in a village. */
+    void sighting(StalkerSightings.Kind kind, ServerPlayerEntity by) {
+        this.sighting = kind;
+        this.seer = by;
+        this.goalSelector.clear(g -> true);
+        if (kind == StalkerSightings.Kind.FAR) this.goalSelector.add(0, new SwimGoal(this));
+    }
+
+    boolean wasSeen() {
+        return this.seen;
+    }
+
+    /** How near to the middle of their view it has to be for it to know it is being looked at (about 14 degrees). */
+    private static final double LOOKED_AT = 0.97;
+    private int since, hiding = -1;
+
+    private void sightingTick(ServerWorld world) {
+        ServerPlayerEntity p = this.seer;
+        if (p.isRemoved() || !p.isAlive() || p.getWorld() != world) {
+            this.discard();
+            return;
+        }
+        double facing = StalkerSightings.facing(p, this.getEyePos()), d = this.distanceTo(p);
+        if (this.sighting == StalkerSightings.Kind.BEHIND) {
+            if (this.seen) {
+                // Half a second, and it's gone.
+                if (++this.since >= 10) this.vanish();
+            } else if (facing > 0.6 && StalkerSightings.sees(world, p, this.getPos())) {
+                this.seen = true;
+                this.caveSound(p);
+            } else if (this.age > 20 * 40 || d > 12) {
+                this.discard();
+            }
+            return;
+        }
+        if (d < 10) {
+            this.vanish();
+            return;
+        }
+        boolean inView = StalkerSightings.watched(world, this.getPos());
+        if (this.hiding >= 0) {
+            // Walking off, for cover: gone the moment nobody can see it.
+            if (!inView) {
+                this.discard();
+                return;
+            }
+            if (++this.hiding > 20 * 60) this.vanish();
+            else if (this.getNavigation().isIdle() && this.hiding % 10 == 1) this.hide(world, p);
+            return;
+        }
+        if (!this.seen) {
+            if (facing > LOOKED_AT && StalkerSightings.sees(world, p, this.getPos())) {
+                this.seen = true;
+                this.getNavigation().stop();
+            } else if (this.age > 20 * 90 && !inView) {
+                this.discard();
+            } else if (this.getNavigation().isIdle() && this.random.nextInt(30) == 0) {
+                // About its business, out where it can be seen.
+                BlockPos to = StalkerSightings.ground(world, this.getBlockX() + this.random.nextInt(21) - 10, this.getBlockZ() + this.random.nextInt(21) - 10);
+                if (to != null && to.getSquaredDistance(p.getPos()) > 40 * 40 && StalkerSightings.clear(world, p, to.toCenterPos().add(0, 1, 0))) {
+                    this.getNavigation().startMovingTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.8);
+                }
+            }
+            return;
+        }
+        // It looks back, for three seconds.
+        this.getNavigation().stop();
+        this.getLookControl().lookAt(p, 30, 60);
+        if (++this.since >= 60) {
+            this.hiding = 0;
+            this.hide(world, p);
+        }
+    }
+
+    /** Makes for the nearest spot they can't see; or if there is none, straight away from them. */
+    private void hide(ServerWorld world, ServerPlayerEntity p) {
+        List<BlockPos> spots = new java.util.ArrayList<>();
+        for (int i = 0; i < 60; i++) {
+            BlockPos to = StalkerSightings.ground(world, this.getBlockX() + this.random.nextInt(49) - 24, this.getBlockZ() + this.random.nextInt(49) - 24);
+            if (to == null || to.getSquaredDistance(p.getPos()) < 24 * 24) continue;
+            Vec3d at = Vec3d.ofBottomCenter(to);
+            if (!StalkerSightings.clear(world, p, at.add(0, 1.7, 0)) && !StalkerSightings.clear(world, p, at.add(0, 0.4, 0))) spots.add(to);
+        }
+        spots.sort(java.util.Comparator.comparingDouble(s -> s.getSquaredDistance(this.getPos())));
+        for (int i = 0; i < Math.min(5, spots.size()); i++) {
+            Path path = this.getNavigation().findPathTo(spots.get(i), 0);
+            if (path != null && path.reachesTarget() && this.getNavigation().startMovingAlong(path, 1)) return;
+        }
+        Vec3d away = this.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize().multiply(14);
+        BlockPos to = StalkerSightings.ground(world, MathHelper.floor(this.getX() + away.x), MathHelper.floor(this.getZ() + away.z));
+        if (to != null) this.getNavigation().startMovingTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 1);
+    }
+
+    private void caveSound(ServerPlayerEntity p) {
+        p.networkHandler.sendPacket(new PlaySoundS2CPacket(SoundEvents.AMBIENT_CAVE, SoundCategory.AMBIENT, this.getX(), this.getEyeY(), this.getZ(),
+                2.0F, 1.0F, this.random.nextLong()));
+    }
+
+    /** Drawn from farther off than other things its size. */
+    @Override
+    public boolean shouldRender(double distance) {
+        return distance < 128 * 128;
     }
 
     void home(StructureStart start) {
@@ -189,6 +299,10 @@ public class StalkerEntity extends PathAwareEntity {
     @Override
     public void tick() {
         super.tick();
+        if (this.sighting != null) {
+            if (!this.isRemoved() && this.getWorld() instanceof ServerWorld world) this.sightingTick(world);
+            return;
+        }
         // Summoned in a village: it is that village's.
         if (this.village == null && this.age == 5 && this.getWorld() instanceof ServerWorld world) {
             StructureStart here = HauntedVillages.nearest(world, this.getBlockPos(), 0);

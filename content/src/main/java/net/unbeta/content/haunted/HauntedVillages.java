@@ -70,6 +70,7 @@ public final class HauntedVillages {
     public static void register() {
         StalkerGrip.register();
         StalkerAmbush.register();
+        StalkerSightings.register();
         TYPE = Registry.register(Registries.STRUCTURE_TYPE, ID, () -> HauntedVillageStructure.CODEC);
         ServerTickEvents.END_WORLD_TICK.register(world -> {
             for (ServerPlayerEntity player : world.getPlayers()) {

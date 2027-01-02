@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** By a Haunted Village: grass yellow, as if dead (whichever way the game, or the beta terrain, coloured it). */
+/** By a Haunted Village: grass and leaves yellow, as if dead (whichever way the game, or the beta terrain, coloured it). */
 @Mixin(BlockColors.class)
 public class HauntedColorsMixin {
 
@@ -21,7 +21,8 @@ public class HauntedColorsMixin {
     private void unbeta_deadGrass(BlockState state, BlockRenderView world, BlockPos pos, int tintIndex, CallbackInfoReturnable<Integer> cir) {
         if (pos == null || world == null) return;
         Block b = state.getBlock();
-        if (b != Blocks.GRASS_BLOCK && b != Blocks.GRASS && b != Blocks.FERN && b != Blocks.TALL_GRASS && b != Blocks.LARGE_FERN) return;
+        if (b != Blocks.GRASS_BLOCK && b != Blocks.GRASS && b != Blocks.FERN && b != Blocks.TALL_GRASS && b != Blocks.LARGE_FERN
+                && !(b instanceof net.minecraft.block.LeavesBlock)) return;
         int c = cir.getReturnValueI(), t = c == -1 ? c : HauntedSky.tint(c, pos, false);
         if (t != c) cir.setReturnValue(t);
     }
